@@ -232,7 +232,7 @@ test('end-of-picks: with every serving group selected, no chips remain — only 
   assert.ok(html.includes('Show everything'), 'Show everything exit');
 });
 
-test('edit mode: EDIT eyebrow, "Your topics", Cancel, APPLY · N, dialog label, and NO Skip', () => {
+test('edit mode: EDIT eyebrow, "Your topics", Cancel, scope tally + APPLY, dialog label, and NO Skip', () => {
   const html = renderPicker();
   assert.ok(html.includes('EDIT'), 'EDIT eyebrow');
   assert.ok(html.includes('Your topics'), 'heading');
@@ -242,16 +242,38 @@ test('edit mode: EDIT eyebrow, "Your topics", Cancel, APPLY · N, dialog label, 
   assert.ok(html.includes('role="dialog"'));
   assert.ok(html.includes('aria-label="Edit your topics"'));
   assert.ok(!html.includes('Skip topic selection'), 'no Skip in edit mode');
-  // APPLY carries the live selection count: 2 groups pre-populated → "2 TOPICS".
-  // (\D keeps the match dot- and comment-proof; the count is derived, never hardcoded.)
-  assert.match(html, /APPLY\D*2\D*TOPICS/, 'APPLY · 2 TOPICS');
+  // The footer tally carries the live selection count (ADR-0015 addendum —
+  // the embedded "· N TOPICS" CTA suffix is retired): 2 groups pre-populated
+  // → "2 TOPICS · M SUBTOPICS" with M derived from the taxonomy (HM + SP).
+  // (\D keeps the match dot- and comment-proof; nothing is hardcoded.)
+  const expectedSubtopics = DISCOVERY_CATEGORIES[HM].length + DISCOVERY_CATEGORIES[SP].length;
+  const tally = html.match(
+    new RegExp(`2\\D*TOPICS\\D*·\\D*${expectedSubtopics}\\D*SUBTOPICS`)
+  );
+  assert.ok(tally, `scope tally: 2 TOPICS · ${expectedSubtopics} SUBTOPICS`);
+  // The tally sits ABOVE the CTA row (the mockup's stack), and the APPLY
+  // button itself carries no embedded count.
+  assert.ok(tally.index !== undefined && tally.index < html.indexOf('APPLY'), 'tally above the CTA');
+  assert.ok(!/APPLY\D*\d\D*TOPICS/.test(html), 'APPLY carries no embedded count');
 });
 
-test('edit mode: APPLY reads singular for one group, plural for two', () => {
+test('edit mode: the scope tally reads singular for one group, plural for two', () => {
+  // The tally (not the CTA) carries the counts — ADR-0015 addendum. The
+  // subtopic side is derived from the taxonomy, never hardcoded.
+  const hmSubs = DISCOVERY_CATEGORIES[HM].length;
   const one = renderPicker({ initialFilter: { groups: [HM] } });
-  assert.match(one, /APPLY\D*1\D*TOPIC(?!S)/, 'one group → "APPLY · 1 TOPIC"');
+  assert.match(
+    one,
+    new RegExp(`1\\D*TOPIC(?!S)\\D*·\\D*${hmSubs}\\D*SUBTOPICS`),
+    `one group → "1 TOPIC · ${hmSubs} SUBTOPICS"`
+  );
+  const spSubs = DISCOVERY_CATEGORIES[SP].length;
   const two = renderPicker({ initialFilter: { groups: [HM, SP] } });
-  assert.match(two, /APPLY\D*2\D*TOPICS/, 'two groups → "APPLY · 2 TOPICS"');
+  assert.match(
+    two,
+    new RegExp(`2\\D*TOPICS\\D*·\\D*${hmSubs + spSubs}\\D*SUBTOPICS`),
+    `two groups → "2 TOPICS · ${hmSubs + spSubs} SUBTOPICS"`
+  );
 });
 
 test('edit mode: pre-populates the current prefs (exactly the persisted groups are selected)', () => {

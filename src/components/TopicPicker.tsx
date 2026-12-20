@@ -1,17 +1,26 @@
 /**
  * TopicPicker — the first-run topic picker overlay (ADR-0013 §5.5; story
- * e12s04; ADR-0015 refine-surface amendment). Full-screen modal: headline,
- * progress chrome, SKIP, a responsive card grid (3/2/1 columns), and the
- * CONTINUE footer CTA.
+ * e12s04; ADR-0015 refine-surface amendment + phone-parity addendum; story
+ * t_2cde5434). Full-screen modal: headline, progress chrome, SKIP, a
+ * responsive card grid (3/2/1 columns), and the footer CTA.
  *
- * Chrome is breakpoint-conditional (ADR-0015). Below md (<768px) the overlay
- * is the shipped dark canvas (#10231A) with light-on-dark copy, and refining
- * opens the portaled bottom sheet. At md and up the overlay adopts the light
- * paper theme (DESIGN.md: paper ground, forest-ink text, moss secondary copy)
- * and the refine surface is an INLINE ACCORDION: the refining card expands in
- * place to span the grid (2px riffle-green border, mint fill, chip tray,
- * COLLAPSE control) — no portal, no nested trap; the overlay's trap contains
- * it. Both modes (onboarding + edit) share one code path per breakpoint.
+ * One light theme at EVERY breakpoint (ADR-0015 addendum): paper ground
+ * #F7F5EE, forest-ink text, moss secondary copy (DESIGN.md) — the phone's
+ * dark canvas and slide-up sheet are retired. Refining is an inline accordion
+ * at every breakpoint: the refining card expands in place to span the grid
+ * (2px riffle-green border, mint fill, chip tray, collapse control) — no
+ * portal, no nested trap; the overlay's trap contains it. Esc collapses the
+ * expanded panel at every breakpoint. Both modes (onboarding + edit) share
+ * one code path.
+ *
+ * Recorded breakpoint divergences (ADR-0015 addendum §5, flagged for the
+ * owner): the phone caption reads the bare tally ("N OF M SUBTOPICS" /
+ * "ALL M SUBTOPICS", no "· FEED TUNED" suffix) and the phone collapse
+ * control is triangle-only (accessible name via aria-label) where md+ shows
+ * "Collapse ▲". The footer also splits: phone = tally above a full-width CTA
+ * (no hairline divider, no embedded counts); md+ = tally left, CTA right,
+ * hairline divider. All values are runtime-derived from the count helpers —
+ * nothing is hardcoded.
  *
  * Presentation only — this component never saves, closes itself, or fetches.
  * The single exit is `onDone(filter)`: CONTINUE mints
@@ -20,12 +29,9 @@
  * zero groups ≡ no filter ≡ SKIP ≡ `{ groups: [] }`).
  *
  * Focus containment (e07s02 seam): the overlay holds a focus trap while
- * open. Below md the refine surface — portaled to document.body so it sits
- * OUTSIDE the overlay subtree — holds its own trap while open, inerting the
- * overlay behind it, and carries an explicit close button because Esc is
- * unreachable on touch devices. At md+ the inline panel lives inside the
- * overlay subtree, so the overlay's trap alone contains it; Esc collapses the
- * expanded panel (the picker itself only closes via SKIP or CONTINUE).
+ * open, and at every breakpoint that trap also contains the inline accordion
+ * (inside this subtree) — the phone sheet's nested trap is retired. The
+ * picker itself only closes via SKIP or CONTINUE.
  *
  * `mode` selects the chrome: `onboarding` (e12s04 — STEP 2 OF 3, SKIP, CONTINUE)
  * or `edit` (e12s05 — "Your topics", an UNSAVED CHANGES indicator, CANCEL and
@@ -35,7 +41,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 import {
   DISCOVERY_CATEGORIES,
   TOPIC_PICKER_SHORT_LABELS,
@@ -49,7 +55,6 @@ import {
   buildTopicFilter,
   closeRefine,
   createTopicPickerState,
-  getFooterCounts,
   getFooterScopeCounts,
   getGroupState,
   getGroupSubtopicCount,
@@ -83,12 +88,30 @@ export interface TopicPickerProps {
   /** e12s05 edit mode only: the CANCEL exit. Discards the live selection
    *  without saving. Onboarding ignores it (SKIP mints `{ groups: [] }`). */
   onCancel?: () => void;
+  /** SSR test seam (ADR-0015 addendum): seed the picker into the refining
+   *  state for this group so renderToStaticMarkup tests can pin the expanded
+   *  card at mobile width. The app never passes it — refining is reached by
+   *  user interaction only. Routing goes through openRefine, so the seeded
+   *  group carries the machine's normal ALL-first selection. */
+  initialRefiningGroup?: NarrativeGroup | null;
 }
 
 /** Strip the raw Wikipedia "Category:" prefix so chips read cleanly
  *  (same pattern as feedService's parentCategory display). */
 function stripCategoryPrefix(category: string): string {
   return category.replace(/^Category:\s*/i, '');
+}
+
+/** Apply the SSR test seam (the app never passes initialRefiningGroup):
+ *  route a seeded refining group through openRefine so it carries the
+ *  machine's normal ALL-first selection. Groups outside the visible set are
+ *  ignored (the pruning effect handles late catalog arrivals). */
+function withSeededRefining(
+  s: TopicPickerState,
+  group: NarrativeGroup | null | undefined
+): TopicPickerState {
+  if (!group || !s.visibleGroups.includes(group)) return s;
+  return openRefine(s, group);
 }
 
 export function TopicPicker({
@@ -98,20 +121,22 @@ export function TopicPicker({
   servingGroups,
   onDone,
   onCancel,
+  initialRefiningGroup,
 }: TopicPickerProps) {
   const [state, setState] = useState<TopicPickerState>(() =>
-    createTopicPickerState(servingGroups, initialFilter)
+    withSeededRefining(
+      createTopicPickerState(servingGroups, initialFilter),
+      initialRefiningGroup
+    )
   );
   const overlayRef = useRef<HTMLDivElement>(null);
-  const surfaceRef = useRef<HTMLDivElement>(null);
-  const chipAreaRef = useRef<HTMLDivElement>(null);
   const wasOpenRef = useRef(false);
 
-  // ADR-0015: the refine surface's SHAPE is breakpoint-conditional. Below md
-  // the shipped dark bottom sheet renders (portaled, own trap); at md and up
-  // the refining card expands INLINE in the grid (light paper theme) and the
-  // overlay's existing trap contains it. One render path per breakpoint: the
-  // two chip trays never coexist in the DOM.
+  // ADR-0015 addendum: the refine surface is an inline accordion at EVERY
+  // breakpoint — one render path, no sheet. isMdUp now only drives the
+  // recorded divergences: the caption text ("· FEED TUNED" suffix at md+),
+  // the collapse control's label (word + glyph vs triangle-only), and the
+  // footer layout (stacked full-width CTA vs tally-left row).
   const isMdUp = useMediaQuery('(min-width: 768px)');
 
   const refiningGroup = state.selection.refiningGroup;
@@ -122,7 +147,12 @@ export function TopicPicker({
   useEffect(() => {
     if (open && !wasOpenRef.current) {
       wasOpenRef.current = true;
-      setState(createTopicPickerState(servingGroups, initialFilter));
+      setState(
+        withSeededRefining(
+          createTopicPickerState(servingGroups, initialFilter),
+          initialRefiningGroup
+        )
+      );
     } else if (!open) {
       wasOpenRef.current = false;
     }
@@ -161,8 +191,9 @@ export function TopicPicker({
   // Overlay containment: Tab stays inside the picker while open. The
   // background getter returns null because the picker renders inside the
   // app root (inerting it would inert the picker itself); the fixed
-  // full-screen overlay plus aria-modal already cover pointer and AT.
-  // At md+ this trap ALSO contains the inline accordion (inside this subtree).
+  // full-screen overlay plus aria-modal already cover pointer and AT. At
+  // EVERY breakpoint this trap also contains the inline accordion (inside
+  // this subtree) — the phone sheet's nested trap is retired.
   useFocusTrap(overlayRef, {
     active: open,
     getBackground: () => null,
@@ -172,19 +203,9 @@ export function TopicPicker({
       ) ?? null,
   });
 
-  // Refine-surface containment (mobile only): the portaled sheet sits OUTSIDE
-  // the overlay subtree, so inerting the overlay here cannot swallow it. At
-  // md+ the accordion lives INSIDE the overlay subtree — the overlay's trap
-  // already contains it, so no nested trap or inert is mounted (ADR-0015).
-  useFocusTrap(surfaceRef, {
-    active: surfaceOpen && !isMdUp,
-    getBackground: () => overlayRef.current,
-    initialFocus: () =>
-      chipAreaRef.current?.querySelector<HTMLElement>('button') ?? null,
-  });
-
-  // Esc closes the refine surface only — never the picker itself. Below md it
-  // collapses the sheet; at md+ it collapses the expanded accordion panel.
+  // Esc collapses the expanded accordion — never the picker itself. Same
+  // behaviour at every breakpoint (the phone sheet is retired;
+  // ADR-0015 addendum).
   useEffect(() => {
     if (!surfaceOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -203,9 +224,8 @@ export function TopicPicker({
     onDone(buildTopicFilter(s));
   };
 
-  const { groupCount, pickCount } = getFooterCounts(state);
-  // md+ footer counter (ADR-0015): the EFFECTIVE scope — an ALL group
-  // contributes its full subtopic count, not 0 picks.
+  // Footer counter (ADR-0015 + addendum; both footers use it): the EFFECTIVE
+  // scope — an ALL group contributes its full subtopic count, not 0 picks.
   const scope = getFooterScopeCounts(state);
 
   // e12s05 editor: dirty = the live selection diverged from the persisted
@@ -234,7 +254,7 @@ export function TopicPicker({
         : `all ${total} subtopics`;
 
     // Check circle — the SOLE select target (≥48px hit area), shared by the
-    // compact card and the md+ expanded accordion header.
+    // compact card and the expanded accordion header.
     const checkCircle = (
       <button
         type="button"
@@ -257,16 +277,29 @@ export function TopicPicker({
       </button>
     );
 
-    // md+ inline accordion (ADR-0015): the refining card expands in place and
-    // spans the full grid width IN DOCUMENT ORDER — no reordering, no portal,
-    // no second chip tray in the DOM. Picked chips read solid ink on white; in
-    // ALL state (zero explicit picks — the default when a topic first expands)
-    // EVERY chip renders included, because a strikethrough wall beside "ALL N
-    // SUBTOPICS" read as everything excluded (owner ruling 2026-12-19). In
-    // partial selections, unpicked chips are struck through and muted, but
-    // every chip stays a real aria-pressed toggle (never a disabled element).
-    if (isRefining && isMdUp) {
-      const caption = getRefineCaption(state, group);
+    // Inline accordion (ADR-0015 + addendum): the refining card expands in
+    // place and spans the full grid width IN DOCUMENT ORDER — no reordering,
+    // no portal, no second chip tray in the DOM. Same code path at EVERY
+    // breakpoint. Picked chips read solid ink on white; in ALL state (zero
+    // explicit picks — the default when a topic first expands) EVERY chip
+    // renders included, because a strikethrough wall beside "ALL N SUBTOPICS"
+    // read as everything excluded (owner ruling 2026-12-19). In partial
+    // selections, unpicked chips are struck through and muted, but every chip
+    // stays a real aria-pressed toggle (never a disabled element).
+    if (isRefining) {
+      // Caption divergence (ADR-0015 addendum §5, flagged for the owner):
+      // phones read the bare tally per the phone mockup; md+ keeps the
+      // ADR-0015 caption with its "· FEED TUNED" suffix. Both are
+      // runtime-derived from getRefineCounts — nothing is hardcoded.
+      const { picked: refinePicked, total: refineTotal } = getRefineCounts(
+        state,
+        group
+      );
+      const caption = isMdUp
+        ? getRefineCaption(state, group)
+        : refinePicked < refineTotal
+          ? `${refinePicked} OF ${refineTotal} SUBTOPICS`
+          : `ALL ${refineTotal} SUBTOPICS`;
       const currentPicks = picks ?? [];
       const allState = currentPicks.length === 0;
       return (
@@ -291,13 +324,18 @@ export function TopicPicker({
                 {caption}
               </span>
             </button>
+            {/* Collapse control — recorded divergence (addendum §5): md+
+                shows "Collapse ▲"; phones are triangle-only (44px target)
+                with the accessible name carried by aria-label. */}
             <button
               type="button"
               aria-label={`Collapse ${label} subtopics`}
               onClick={() => setState((s) => closeRefine(s))}
-              className="flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#18623D] transition-colors hover:bg-[#18623D]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D]"
+              className={`flex h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#18623D] transition-colors hover:bg-[#18623D]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] ${
+                isMdUp ? 'px-3' : 'w-11'
+              }`}
             >
-              Collapse
+              {isMdUp && 'Collapse'}
               <span aria-hidden="true">▲</span>
             </button>
           </div>
@@ -346,8 +384,9 @@ export function TopicPicker({
       >
         {checkCircle}
         {/* Card body — opens the refine surface; never toggles selection.
-            Below md the whole body (incl. the count line) is the REFINE
-            target; the REFINE pill shows on md+ for selected groups. */}
+            The whole body (incl. the count line) is the REFINE target at
+            every breakpoint; the REFINE pill shows on md+ for selected
+            groups. */}
         <button
           type="button"
           aria-label={`${label}, ${countText}, opens subtopic refine`}
@@ -380,114 +419,34 @@ export function TopicPicker({
     );
   };
 
-  // The portaled bottom sheet — MOBILE ONLY (renders below md). At md+ the
-  // inline accordion replaces it (ADR-0015); the sheet's classes are kept
-  // byte-for-byte because the mobile flow ships unchanged.
-  const renderSurface = () => {
-    if (!refiningGroup) return null;
-    const label = TOPIC_PICKER_SHORT_LABELS[refiningGroup];
-    const { picked, total } = getRefineCounts(state, refiningGroup);
-    const currentPicks = state.selection.picks[refiningGroup] ?? [];
-    return createPortal(
-      <div
-        ref={surfaceRef}
-        role="group"
-        aria-label={`Refine ${label} subtopics`}
-        className="fixed inset-x-0 bottom-0 z-[90] max-h-[75dvh] overflow-y-auto rounded-t-[24px] bg-white p-5 shadow-[0_-8px_24px_rgba(16,35,26,0.25)] md:inset-x-0 md:rounded-none md:border-t md:border-[#10231A]/12 lg:inset-y-0 lg:left-auto lg:right-0 lg:w-[26rem] lg:max-h-none lg:overflow-y-auto lg:rounded-none lg:border-t-0 lg:border-l"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#10231A]">
-            REFINE · {picked} OF {total} PICKED
-          </h2>
-          {/* Explicit close path for touch devices (Esc is keyboard-only);
-              the house pattern gives every overlay a visible close. */}
-          <button
-            type="button"
-            aria-label="Close refine"
-            onClick={() => setState((s) => closeRefine(s))}
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#10231A]/60 transition-colors hover:bg-[#10231A]/10 hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D]"
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <div ref={chipAreaRef} className="mt-3 flex flex-wrap gap-2">
-          {DISCOVERY_CATEGORIES[refiningGroup].map((category) => {
-            const isPicked = currentPicks.includes(category);
-            return (
-              <button
-                key={category}
-                type="button"
-                aria-pressed={isPicked}
-                onClick={() =>
-                  setState((s) => toggleRefinePick(s, refiningGroup, category))
-                }
-                className={`min-h-[44px] cursor-pointer rounded-full border px-4 font-sans text-[12px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] ${
-                  isPicked
-                    ? 'border-[#18623D] bg-[#CFE8D5] font-medium text-[#10231A]'
-                    : 'border-[#10231A]/12 bg-white text-[#10231A] hover:border-[#1F7A4D]'
-                }`}
-              >
-                {stripCategoryPrefix(category)}
-              </button>
-            );
-          })}
-        </div>
-        <div className="mt-4 border-t border-[#10231A]/12 pt-3">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-            YOUR FEED SO FAR
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {currentPicks.length === 0 ? (
-              <span className="rounded-full bg-[#CFE8D5] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-[#10231A]">
-                All {total} subtopics
-              </span>
-            ) : (
-              DISCOVERY_CATEGORIES[refiningGroup]
-                .filter((category) => currentPicks.includes(category))
-                .map((category) => (
-                  <span
-                    key={category}
-                    className="rounded-full bg-[#CFE8D5] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-[#10231A]"
-                  >
-                    {stripCategoryPrefix(category)}
-                  </span>
-                ))
-            )}
-          </div>
-        </div>
-      </div>,
-      document.body
-    );
-  };
-
   const dialog = (
     <div
       ref={overlayRef}
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'edit' ? 'Edit your topics' : 'Choose your topics'}
-      className="fixed inset-0 z-[85] flex flex-col bg-[#10231A] md:bg-[#F7F5EE]"
+      className="fixed inset-0 z-[85] flex flex-col bg-[#F7F5EE]"
     >
       <header className="flex shrink-0 items-start justify-between gap-4 px-5 pb-4 pt-5 md:px-8 md:pt-7">
         <div className="min-w-0">
           {mode === 'edit' ? (
             <>
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#F7F5EE]/60 md:text-[#5B6B61]">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
                 EDIT
               </p>
-              <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#F7F5EE] md:text-[#10231A]">
+              <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#10231A]">
                 Your topics
               </h1>
-              <p className="mt-2 font-sans text-[15px] leading-snug text-[#CFE8D5] md:text-[#5B6B61]">
+              <p className="mt-2 font-sans text-[15px] leading-snug text-[#5B6B61]">
                 Your feed only shows these topics.
               </p>
               {dirty && (
                 <p
                   role="status"
-                  className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#E8B84B] md:text-[#10231A]"
+                  className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#10231A]"
                 >
                   <span
-                    className="h-1.5 w-1.5 rounded-full bg-[#E8B84B] md:bg-[#10231A]"
+                    className="h-1.5 w-1.5 rounded-full bg-[#10231A]"
                     aria-hidden="true"
                   />
                   Unsaved changes
@@ -496,13 +455,13 @@ export function TopicPicker({
             </>
           ) : (
             <>
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#F7F5EE]/60 md:text-[#5B6B61]">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
                 STEP 2 OF 3
               </p>
-              <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#F7F5EE] md:text-[#10231A]">
+              <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#10231A]">
                 What pulls you down the rabbit hole?
               </h1>
-              <p className="mt-2 font-sans text-[15px] leading-snug text-[#CFE8D5] md:text-[#5B6B61]">
+              <p className="mt-2 font-sans text-[15px] leading-snug text-[#5B6B61]">
                 Pick a few topics. Riffle learns the rest as you flip.
               </p>
             </>
@@ -513,7 +472,7 @@ export function TopicPicker({
             type="button"
             aria-label="Skip topic selection"
             onClick={() => finishWith({ visibleGroups: state.visibleGroups, selection: EMPTY_SELECTION })}
-            className="h-11 min-h-[44px] shrink-0 cursor-pointer rounded-full px-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#F7F5EE]/60 transition-colors hover:text-[#F7F5EE] md:text-[#5B6B61] md:hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D]"
+            className="h-11 min-h-[44px] shrink-0 cursor-pointer rounded-full px-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61] transition-colors hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D]"
           >
             Skip
           </button>
@@ -560,41 +519,41 @@ export function TopicPicker({
           </div>
         </footer>
       ) : (
-        // Mobile footer — the shipped contract, unchanged (ADR-0015): centered
-        // CTA carrying the embedded "· N TOPICS" (and onboarding the
-        // "· N PICKS") suffix.
-        <footer className="flex shrink-0 items-center justify-center gap-3 border-t border-[#F7F5EE]/12 px-5 py-4 md:px-8">
-          {mode === 'edit' && (
+        // Phone footer (ADR-0015 addendum): the scope tally ABOVE a
+        // full-width CTA — no hairline divider, no embedded counts (the
+        // "· N PICKS" suffix is retired; the tally carries the counts).
+        // Edit mode puts CANCEL + APPLY on the same pattern; APPLY fills the
+        // row beside CANCEL (the mockup covers onboarding only).
+        <footer className="shrink-0 px-5 pb-5 pt-1">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+            {scope.groupCount} {scope.groupCount === 1 ? 'TOPIC' : 'TOPICS'}
+            {' · '}
+            {scope.subtopicCount}{' '}
+            {scope.subtopicCount === 1 ? 'SUBTOPIC' : 'SUBTOPICS'}
+          </p>
+          <div className="mt-3 flex items-center gap-3">
+            {mode === 'edit' && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="h-12 min-h-[44px] shrink-0 cursor-pointer rounded-full border border-[#10231A]/25 px-6 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#10231A]/70 transition-colors hover:border-[#10231A]/50 hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
+              >
+                Cancel
+              </button>
+            )}
             <button
               type="button"
-              onClick={onCancel}
-              className="h-12 min-h-[44px] cursor-pointer rounded-full border border-[#F7F5EE]/25 px-6 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#F7F5EE]/80 transition-colors hover:border-[#F7F5EE]/50 hover:text-[#F7F5EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
+              onClick={() => finishWith(state)}
+              className="h-12 min-h-[44px] flex-1 cursor-pointer rounded-xl bg-[#18623D] px-8 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#F7F5EE] transition-colors hover:bg-[#134C2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
             >
-              Cancel
+              {mode === 'edit' ? 'APPLY' : 'CONTINUE'}
+              <span className="ml-1" aria-hidden="true">
+                →
+              </span>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => finishWith(state)}
-            className="h-12 min-h-[44px] cursor-pointer rounded-full bg-[#18623D] px-8 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#F7F5EE] transition-colors hover:bg-[#134C2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
-          >
-            {mode === 'edit' ? (
-              <>
-                APPLY · {groupCount} {groupCount === 1 ? 'TOPIC' : 'TOPICS'}
-                <span className="hidden md:inline"> →</span>
-              </>
-            ) : (
-              <>
-                CONTINUE · {groupCount} TOPICS
-                <span className="md:hidden"> · {pickCount} PICKS</span>
-                <span className="hidden md:inline"> →</span>
-              </>
-            )}
-          </button>
+          </div>
         </footer>
       )}
-
-      {!isMdUp && renderSurface()}
     </div>
   );
 

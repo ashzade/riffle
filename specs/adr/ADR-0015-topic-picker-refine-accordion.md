@@ -54,3 +54,65 @@ On tablet (md ≥ 768px) and desktop, the topic picker's refine surface becomes 
 - **Accordion layout, keep the dark chrome.** Rejected by the owner: it would not match the supplied mockup and would preserve the dark-vs-DESIGN.md contradiction on the screens being redesigned.
 - **Light theme on every breakpoint including phones.** Deferred, not rejected on merit: it exceeds the owner's stated tablet/desktop scope and grows the test/a11y surface of one story; the mobile dark sheet ships untouched until a follow-up story extends the theme.
 - **Keep the side panel, add in-card quick chips.** Rejected: two refine surfaces over one `refiningGroup` state means duplicated chip DOM or mode-switching confusion; the accordion is the single-surface expression of the existing state model.
+
+---
+
+## Addendum (2026-12-19) — phones join the light theme and the inline accordion
+
+Story `t_2cde5434`. The owner approved a phone mockup
+(`docs/assets/onboarding/topic-selection-refine-inline-mobile.png`, committed
+with this addendum) showing the picker on a 375px viewport: light paper
+chrome, single-column stacked cards, and the in-grid expanded card with its
+chip tray. This extends ADR-0015's md+ treatment down to phones and retires
+the breakpoint split for the refine surface.
+
+**Decisions:**
+
+1. **Light theme at every breakpoint.** The phone's dark overlay chrome
+   (`bg-[#10231A]` with light-on-dark text) is retired. The picker/editor
+   overlay is paper `#F7F5EE` with forest-ink text at all widths — one theme,
+   no `md:` split. All existing DESIGN.md tokens; no new colors.
+2. **The phone slide-up sheet is removed.** No portal, no nested focus trap,
+   no inert machinery, no "YOUR FEED SO FAR" section, no X close button. The
+   inline accordion (in-grid expansion, full grid width, green border + mint
+   fill, wrapping chip tray) renders at every breakpoint from a single code
+   path — one render path per breakpoint is no longer needed because there is
+   only one path. The overlay's existing trap contains the panel everywhere.
+3. **Esc collapses the expanded panel at every breakpoint** (the md+ behavior
+   extends to phones; the sheet's Esc handler was already breakpoint-agnostic,
+   so this is the same effect with the sheet gone).
+4. **Footer (phone):** scope tally `N TOPIC(S) · M SUBTOPIC(S)` — the same
+   runtime formula as md+ (`getFooterScopeCounts`; ALL groups contribute their
+   full subtopic count; nothing hardcoded) — above a full-width dark-green
+   `#18623D` CONTINUE button (slightly rounded, side margins, white mono
+   uppercase, no hairline divider). The embedded `· N PICKS` suffix is removed;
+   the tally carries the counts. Edit mode gets the same treatment: EDIT
+   chrome, UNSAVED CHANGES indicator, CANCEL + full-width APPLY on the same
+   footer pattern. The md+ footer (tally left, CTA right, hairline divider) is
+   unchanged.
+5. **Recorded divergence (flagged for the owner).** The phone mockup's caption
+   reads the bare tally — `N OF M SUBTOPICS` or `ALL M SUBTOPICS` — without
+   the md+ caption's `· FEED TUNED` suffix, and the phone collapse control is
+   a triangle-only glyph (accessible name via `aria-label`) where md+ shows
+   "Collapse ▲". Both divergences follow the mockup; all values remain
+   runtime-derived from the existing count helpers. The owner may reverse
+   either in review; neither is hardcoded.
+6. **Superseded statements.** The out-of-scope note above ("The mobile (< md)
+   flow … confirmed as shipped, not modified. A future story may extend the
+   light theme to phones") is superseded by this addendum: this story is that
+   follow-up. The md+ footer contract, the state machine
+   (`topicPickerState.ts`), topic lists/labels, the filter contract, and
+   telemetry payloads are unchanged — presentation only.
+
+**Consequences (addendum):**
+
+- One theme, one refine surface, one Esc behavior — the breakpoint split that
+  the original decision deliberately test-pinned at both ends is retired for
+  the refine surface and the chrome; the footer keeps a phone/md+ layout split
+  (stacked full-width CTA vs. tally-left/CTA-right) per the mockup.
+- Tests pin the inline accordion at 375px (DOM coverage of the expanded card,
+  chip rules, footer formula, triangle-only collapse) and the retirement of
+  the sheet; the e12s04/e12s05 source-pin contracts are rewritten accordingly.
+- The a11y contrast gates already grade the cream ground at the phone
+  breakpoint (the page ground the gates measure); the picker now paints that
+  same ground, so no gate extension is required.

@@ -13,11 +13,13 @@
  *  2. RENDERED markup (renderToStaticMarkup, e02s03 pattern): the exact copy
  *     from the story spec, the 3/2/1 grid classes, the four card states, the
  *     check-circle-as-sole-select-target split, serving-catalog group hiding,
- *     and the fail-open taxonomy. Plus the ADR-0015 breakpoint seam: with a
- *     stubbed matchMedia the md+ scope counter is asserted and the mobile
- *     footer contract is pinned as unchanged. The refine surface itself
- *     (mobile portal / md+ inline accordion) is not SSR-reachable — its
- *     contract is pinned by source reads instead (same file, bottom section).
+ *     and the fail-open taxonomy. Plus the ADR-0015 addendum phone parity:
+ *     the phone footer (tally + full-width CTA), and the inline accordion at
+ *     375px reached through the SSR test seam (initialRefiningGroup) — the
+ *     expanded card, ALL-state chips, struck-but-tappable partial picks, and
+ *     the triangle-only collapse control. The sheet's retirement and the
+ *     recorded caption/collapse divergences are additionally pinned by source
+ *     reads (same file, bottom section).
  *  3. TELEMETRY WIRE (D-g): the real emitters run against a localStorage +
  *     fetch shim (tests/e12s03TopicPrefs.test.ts house pattern) and the
  *     flushed batch is asserted field-for-field — TOPIC_PICKER_SHOWN and
@@ -466,30 +468,49 @@ test('md+ footer counter (ADR-0015): runtime scope, singular-aware, no PICKS suf
   assert.match(one, new RegExp(`${HM_TOTAL}\\D*SUBTOPICS`), 'ALL group counts whole');
 });
 
-test('mobile matchMedia false: the shipped footer contract renders unchanged', () => {
-  // A real phone (matchMedia present, md query false) keeps the mobile branch.
+test('phone footer (ADR-0015 addendum): scope tally above a full-width CTA — no PICKS suffix', () => {
+  // A real phone (matchMedia present, md query false) keeps the phone branch.
   const html = renderWithViewport(375, false);
-  assert.match(html, /CONTINUE\D*0\D*TOPICS/, 'embedded count intact');
-  assert.ok(html.includes('PICKS'), 'mobile "· N PICKS" suffix intact');
+  // The tally carries the counts (runtime-derived, singular-aware):
+  // "0 TOPICS · 0 SUBTOPICS". \D* absorbs React's <!-- --> text separators.
+  assert.match(html, /0\D*TOPICS?\D*·\D*0\D*SUBTOPICS/, 'scope tally above the CTA');
+  // DOM order: the tally sits ABOVE the CTA row (the mockup's stack).
+  assert.ok(html.indexOf('SUBTOPICS') < html.indexOf('CONTINUE'), 'tally above the CTA');
+  // The "· N PICKS" suffix is retired — the tally carries the counts.
+  assert.ok(!html.includes('PICKS'), 'the "· N PICKS" suffix is retired');
+  // CONTINUE fills the row — full-width CTA per the phone mockup.
+  assert.ok(html.includes('CONTINUE'), 'CTA present');
+  assert.ok(html.includes('flex-1 cursor-pointer rounded-xl'), 'full-width CTA');
+  // No hairline divider on the phone footer (that is the md+ pattern).
+  assert.ok(!html.includes('border-t border-[#10231A]/12'), 'no hairline divider at phone width');
 });
 
-// The refine surface is breakpoint-conditional (ADR-0015): below md the
-// portaled bottom sheet ships unchanged; at md+ the refining card expands
-// INLINE in the grid (light paper theme) with no portal and no nested trap.
-// Neither path is SSR-reachable (refiningGroup has no prop seam), so both
-// contracts are pinned on the source (house pattern, tests/noDragSurface.test.ts).
-test('md+ inline accordion contract (source pin): in-grid expansion, chips, collapse, scope footer', () => {
+// The refine surface is ONE inline accordion at every breakpoint (ADR-0015
+// addendum): the phone sheet is retired, the dark canvas is gone, and the
+// only breakpoint-driven pieces are the recorded divergences — caption text,
+// collapse-control label, and footer layout. The accordion DOM is pinned at
+// 375px through the SSR test seam (initialRefiningGroup) below; the retired
+// machinery and the light chrome are pinned on the source (house pattern,
+// tests/noDragSurface.test.ts).
+test('inline accordion contract (source pin): one in-grid expansion path at EVERY breakpoint', () => {
   const src = readFileSync(new URL('../src/components/TopicPicker.tsx', import.meta.url), 'utf8');
-  // The breakpoint seam: a matchMedia hook drives the render decision.
+  // The breakpoint seam still drives the RECORDED divergences (caption text,
+  // collapse label, footer layout) — not the surface shape (addendum §5).
   assert.ok(src.includes('useMediaQuery'), 'media-query hook');
   assert.ok(src.includes('(min-width: 768px)'), 'md breakpoint query');
+  // ONE render path: the refining branch is no longer gated on isMdUp.
+  assert.ok(src.includes('if (isRefining) {'), 'single accordion path (no isMdUp gate)');
+  assert.ok(!src.includes('isRefining && isMdUp'), 'no breakpoint-gated surface shape');
   // The expanded card spans the grid in place — document order preserved.
   assert.ok(src.includes('md:col-span-full'), 'full-grid-width expansion');
   // 2px riffle-green border + mint fill.
   assert.ok(src.includes('border-2 border-[#1F7A4D] bg-[#CFE8D5]'), 'green border + mint fill');
-  // COLLAPSE control; body re-click and Esc route through closeRefine.
-  assert.ok(src.includes('Collapse'), 'COLLAPSE control');
+  // Collapse control: md+ word + glyph; phones triangle-only with the
+  // accessible name carried by aria-label (addendum §5 divergence).
+  assert.ok(src.includes("{isMdUp && 'Collapse'}"), 'md+ "Collapse" word');
   assert.ok(src.includes('▲'), 'collapse glyph');
+  assert.ok(src.includes('aria-label={`Collapse ${label} subtopics`}'), 'accessible name on the control');
+  // Body re-click and Esc route through closeRefine at every breakpoint.
   assert.ok(src.includes("e.key === 'Escape'"), 'Esc collapses the expanded panel');
   assert.ok(src.includes('closeRefine'), 'collapse routes through closeRefine');
   // Chip tray contract: ALL state (zero explicit picks — the default when a
@@ -507,32 +528,108 @@ test('md+ inline accordion contract (source pin): in-grid expansion, chips, coll
   assert.ok(tray.includes('line-through'), 'partial-selection not-picks keep strikethrough');
   assert.ok(!tray.includes('disabled'), 'chips are never disabled');
   // Caption + footer counter derive from the state helpers — nothing hardcoded.
-  assert.ok(src.includes('getRefineCaption'), 'caption helper');
-  assert.ok(src.includes('getFooterScopeCounts'), 'md+ scope counter helper');
-  // No nested trap / portal at md+: the surface trap is mobile-only and the
-  // portaled sheet never mounts at md+ (one chip tray in the DOM).
-  assert.ok(src.includes('surfaceOpen && !isMdUp'), 'surface trap is mobile-only');
-  assert.ok(src.includes('{!isMdUp && renderSurface()}'), 'portaled sheet renders below md only');
+  assert.ok(src.includes('getRefineCaption'), 'md+ caption helper');
+  assert.ok(src.includes('getRefineCounts'), 'phone caption derives from the same counts');
+  assert.ok(src.includes('getFooterScopeCounts'), 'scope counter helper (both footers)');
+  // Recorded phone caption divergence (addendum §5): bare tally, no
+  // "· FEED TUNED" suffix — runtime-derived from the same counts.
+  assert.ok(src.includes('OF ${refineTotal} SUBTOPICS'), 'phone "N OF M SUBTOPICS"');
+  assert.ok(src.includes('ALL ${refineTotal} SUBTOPICS'), 'phone "ALL M SUBTOPICS"');
 });
 
-test('mobile sheet contract (source pin): portal, chips, explicit close — unchanged below md', () => {
+test('phone sheet retired + light chrome everywhere (source pin): no portal sheet, no nested trap, paper ground', () => {
   const src = readFileSync(new URL('../src/components/TopicPicker.tsx', import.meta.url), 'utf8');
-  // The shipped mobile surface still portals OUTSIDE the overlay subtree.
-  assert.ok(src.includes('createPortal'));
-  assert.ok(src.includes('document.body'));
-  assert.ok(src.includes('rounded-t-[24px]'), 'mobile bottom sheet');
-  // Exact header + preview strip copy.
-  assert.ok(src.includes('REFINE · '), 'header "REFINE · N OF M PICKED"');
-  assert.ok(src.includes('PICKED'));
-  assert.ok(src.includes('YOUR FEED SO FAR'), 'preview strip label');
-  // Explicit close path for touch devices (Esc is keyboard-only).
-  assert.ok(src.includes('aria-label="Close refine"'));
-  // The surface sits above the overlay (z-[85]) and the chrome (z-[70]).
-  assert.ok(src.includes('z-[90]'));
-  // The overlay: dark canvas below md (the shipped contract), light paper at md+.
+  // The overlay: ONE light paper ground at every breakpoint — the dark canvas
+  // and its md: split are retired (addendum §1).
   assert.ok(src.includes('z-[85]'));
-  assert.ok(src.includes('bg-[#10231A]'));
-  assert.ok(src.includes('md:bg-[#F7F5EE]'), 'light paper theme at md+');
+  assert.ok(src.includes('flex flex-col bg-[#F7F5EE]'), 'paper ground at every breakpoint');
+  assert.ok(!src.includes('bg-[#10231A] md:bg-[#F7F5EE]'), 'no dark-canvas breakpoint split');
+  // Light header chrome at every width: no light-on-dark classes remain.
+  assert.ok(!src.includes('text-[#F7F5EE]/60'), 'no dark eyebrow');
+  assert.ok(!src.includes('text-[#CFE8D5]'), 'no dark subtitle');
+  assert.ok(!src.includes('md:text-[#10231A]'), 'no breakpoint-gated headline');
+  assert.ok(!src.includes('bg-[#E8B84B]'), 'no amber dirty dot (ink at every width)');
+  // The dialog itself still portals to body (the e12s05 stacking-context fix);
+  // the refine surface does NOT.
+  assert.ok(src.includes('createPortal(dialog, document.body)'), 'dialog portal intact');
+  // The sheet's machinery is gone at every width: no renderer, no refs, no
+  // preview strip, no explicit close, no bottom-sheet chrome, no z-[90] layer.
+  assert.ok(!src.includes('renderSurface'), 'no sheet renderer');
+  assert.ok(!src.includes('surfaceRef'), 'no sheet ref');
+  assert.ok(!src.includes('chipAreaRef'), 'no chip-area ref');
+  assert.ok(!src.includes('YOUR FEED SO FAR'), 'no preview strip');
+  assert.ok(!src.includes('Close refine'), 'no sheet close button');
+  assert.ok(!src.includes('rounded-t-[24px]'), 'no bottom sheet');
+  assert.ok(!src.includes('z-[90]'), 'no sheet stacking layer');
+  // No nested trap: the overlay's trap alone contains the accordion.
+  assert.ok(src.includes('useFocusTrap(overlayRef'), 'overlay trap');
+  assert.ok(!src.includes('useFocusTrap(surfaceRef'), 'no surface trap');
+});
+
+// ============================================================================
+// 2b. Expanded-card DOM at phone width (ADR-0015 addendum)
+// ============================================================================
+// The SSR test seam (initialRefiningGroup) routes through openRefine, so the
+// seeded group carries its normal ALL-first selection — exactly the state a
+// card-body tap produces. This makes the accordion DOM reachable at 375px
+// without a browser harness.
+
+function expandedCardHtml(group: NarrativeGroup, html: string): string {
+  const start = html.indexOf(`data-topic-card="${group}"`);
+  assert.ok(start !== -1, `card for ${group} rendered`);
+  return html.slice(start, html.indexOf('</article>', start));
+}
+
+test('expanded card at phone width (DOM): in-grid accordion, ALL-state chips, triangle-only collapse', () => {
+  const html = renderWithViewport(375, false, { initialRefiningGroup: HM });
+  // ONE expanded card among the nine — no portal sheet anywhere in the markup.
+  assert.equal((html.match(/data-topic-card="/g) ?? []).length, NARRATIVE_GROUPS.length);
+  assert.ok(!html.includes('YOUR FEED SO FAR'), 'no preview strip');
+  assert.ok(!html.includes('Close refine'), 'no sheet close button');
+  const card = expandedCardHtml(HM, html);
+  // Green border + mint fill + grid-width expansion (single column at 375px).
+  assert.ok(card.includes('border-2 border-[#1F7A4D] bg-[#CFE8D5]'), 'green border + mint fill');
+  assert.ok(card.includes('md:col-span-full'), 'grid-width expansion');
+  // ALL-state caption on the phone: bare tally, no "· FEED TUNED".
+  assert.ok(card.includes(`ALL ${HM_TOTAL} SUBTOPICS`), 'phone ALL caption');
+  assert.ok(!card.includes('FEED TUNED'), 'no md+ caption suffix at phone width');
+  // ALL-state chip rule: EVERY chip included — aria-pressed=true, no strike.
+  const pressed = [...card.matchAll(/aria-pressed="(true|false)"/g)].map((m) => m[1]);
+  assert.ok(pressed.length >= HM_TOTAL + 1, 'check circle + one chip per subtopic');
+  assert.ok(pressed.every((v) => v === 'true'), 'ALL state renders every chip included');
+  assert.ok(!card.includes('line-through'), 'no struck chips in ALL state');
+  // Triangle-only collapse control with the accessible name (no "Collapse"
+  // word at phone width — addendum §5 divergence).
+  assert.ok(card.includes('▲'), 'collapse glyph');
+  assert.ok(
+    card.includes(`aria-label="Collapse ${TOPIC_PICKER_SHORT_LABELS[HM]} subtopics"`),
+    'accessible name carries the control'
+  );
+  assert.ok(!card.includes('>Collapse<'), 'no "Collapse" word at phone width');
+});
+
+test('partial picks at phone width (DOM): struck chips stay real toggles', () => {
+  const picked = DISCOVERY_CATEGORIES[HM].slice(0, 2);
+  const html = renderWithViewport(375, false, {
+    initialFilter: { groups: [HM], categories: { [HM]: picked } },
+    initialRefiningGroup: HM,
+  });
+  const card = expandedCardHtml(HM, html);
+  // Phone caption reads the partial tally (no md+ suffix).
+  assert.ok(card.includes(`2 OF ${HM_TOTAL} SUBTOPICS`), 'phone partial caption');
+  assert.ok(!card.includes('FEED TUNED'), 'no md+ caption suffix at phone width');
+  // Picked chips: pressed, unstruck. Unpicked: struck BUT still real
+  // aria-pressed=false toggles — never disabled (owner ruling: the
+  // strikethrough is the "not picked" expression, not a disabled state).
+  const chipSegments = card.split('<button').slice(1).filter((b) => b.includes('line-through'));
+  assert.equal(chipSegments.length, HM_TOTAL - 2, 'every unpicked chip is struck');
+  for (const chip of chipSegments) {
+    assert.ok(chip.includes('aria-pressed="false"'), 'struck chip stays an aria-pressed toggle');
+    assert.ok(!chip.includes('disabled'), 'struck chip is never disabled');
+    assert.ok(chip.includes('cursor-pointer'), 'struck chip stays tappable');
+  }
+  const pressedChips = card.split('<button').slice(1).filter((b) => b.includes('bg-white'));
+  assert.ok(pressedChips.length >= 2, 'picked chips render the included style');
 });
 
 // ============================================================================

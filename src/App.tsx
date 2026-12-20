@@ -1611,8 +1611,9 @@ export default function App() {
 
       {/* e12s04 (ADR-0013 §5.5): first-run topic picker overlay. Portaled to
           body in the browser (inline under SSR for testable markup — ADR-0015);
-          the refine surface portals to body too. z-[85] sits above the chrome
-          (z-[70]) and Saved drawer (z-[80]). */}
+          the refine surface is an inline accordion inside the overlay (the
+          phone sheet's portal is retired — ADR-0015 addendum). z-[85] sits
+          above the chrome (z-[70]) and Saved drawer (z-[80]). */}
       <TopicPicker
         open={topicPickerOpen}
         mode="onboarding"
