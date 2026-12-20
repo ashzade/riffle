@@ -476,6 +476,10 @@ export function gateAndScore(
     // Phase 8.2: fold in the asset's accumulated index history (demote failing,
     // promote strong-dwell) so the learning loop shapes live picks too.
     withVisual.score += getAssetIndexAdjustment(c.keys);
+    // R10: bounded boost/penalty from the video judge's 0..1 relevance/quality rating.
+    if (typeof c.judgeScore === 'number' && Number.isFinite(c.judgeScore)) {
+      withVisual.score += (c.judgeScore - 0.5) * 0.25;
+    }
     gated.push(withVisual);
   }
   const judged = (opts.judge ?? isSemanticJudgeEnabled()) ? applySemanticJudge(gated, topic) : gated;

@@ -383,3 +383,308 @@ test('judgeVideoCandidates includes topic title and summary in the Gemini prompt
     else process.env.GEMINI_API_KEY = prevKey;
   }
 });
+
+test('judgeVideoCandidates uses local OpenAI-compatible LLM when AI_CURATION_LOCAL_URL is set, ignores Gemini cooldown, and ranks by score', async (t) => {
+  const { judgeVideoCandidates, isVideoJudgeEnabled } = await import('../server/videoJudge.js');
+  const { _clearLocalModelCache, _setAiCurationCooldownUntilMs } = await import('../server/aiCurator.js');
+
+  const origFetch = globalThis.fetch;
+  const origLocalUrl = process.env.AI_CURATION_LOCAL_URL;
+  const origLocalModel = process.env.AI_CURATION_LOCAL_MODEL;
+  const origGeminiKey = process.env.GEMINI_API_KEY;
+  const origFlag = process.env.MEDIA_FLAG_VIDEO_JUDGE;
+
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.AI_CURATION_LOCAL_MODEL;
+  delete process.env.MEDIA_FLAG_VIDEO_JUDGE;
+  process.env.AI_CURATION_LOCAL_URL = 'http://127.0.0.1:8000';
+  _clearLocalModelCache();
+  // Simulate an active Gemini quota cooldown — local LLM must still run.
+  _setAiCurationCooldownUntilMs(Date.now() + 60_000);
+
+  const calls: Array<{ url: string; body?: string }> = [];
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    const url = String(input);
+    calls.push({ url, body: typeof init?.body === 'string' ? init.body : undefined });
+    if (url.endsWith('/v1/models')) {
+      return json({ data: [{ id: 'local-test-model' }] });
+    }
+    return json({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              verdicts: [
+                { index: 0, relevant: true, relevanceScore: 6, productionQuality: 6, likelyAiGenerated: false },
+                { index: 1, relevant: true, relevanceScore: 10, productionQuality: 9, likelyAiGenerated: false },
+                { index: 2, relevant: false, likelyAiGenerated: false, rejectReason: 'off-topic' },
+              ],
+            }),
+          },
+        },
+      ],
+    });
+  }) as unknown as typeof fetch;
+
+  t.after(() => {
+    globalThis.fetch = origFetch;
+    _clearLocalModelCache();
+    _setAiCurationCooldownUntilMs(0);
+    if (origLocalUrl === undefined) delete process.env.AI_CURATION_LOCAL_URL;
+    else process.env.AI_CURATION_LOCAL_URL = origLocalUrl;
+    if (origLocalModel === undefined) delete process.env.AI_CURATION_LOCAL_MODEL;
+    else process.env.AI_CURATION_LOCAL_MODEL = origLocalModel;
+    if (origGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = origGeminiKey;
+    if (origFlag === undefined) delete process.env.MEDIA_FLAG_VIDEO_JUDGE;
+    else process.env.MEDIA_FLAG_VIDEO_JUDGE = origFlag;
+  });
+
+  assert.equal(isVideoJudgeEnabled(), true, 'local LLM enables video judge even without GEMINI_API_KEY');
+
+  const c0 = { title: 'Decent clip', description: 'a'.repeat(550), channelTitle: 'HistoryPod', durationSec: 180, views: 50000, likes: 1200 };
+  const c1 = { title: 'Best documentary', description: 'Direct explanation', channelTitle: 'PBS', durationSec: 240, views: 900000, likes: 45000 };
+  const c2 = { title: 'Wrong topic', description: 'Chemistry demo', channelTitle: 'Lab', durationSec: 20, views: 1000, likes: 10 };
+
+  const out = await judgeVideoCandidates([c0, c1, c2], {
+    topicTitle: 'Antikythera mechanism',
+    topicSummary: 'Ancient Greek analog computer discovered in a shipwreck.',
+  });
+
+  assert.equal(out.fallbackReason, undefined);
+  assert.ok(calls.some((c) => c.url.includes('/v1/models')), 'should auto-discover local model');
+  const chatCall = calls.find((c) => c.url.includes('/v1/chat/completions'));
+  assert.ok(chatCall?.body, 'should call /v1/chat/completions');
+  const reqBody = JSON.parse(chatCall.body);
+  assert.equal(reqBody.model, 'local-test-model');
+  const userMsg = JSON.stringify(reqBody.messages);
+  assert.ok(userMsg.includes('channel=HistoryPod'));
+  assert.ok(userMsg.includes('duration=180s'));
+  assert.ok(userMsg.includes('views=50000'));
+  assert.ok(userMsg.includes('likes=1200'));
+  assert.ok(!userMsg.includes('a'.repeat(520)), 'description should be capped at 500 chars');
+
+  assert.deepEqual(out.candidates, [c1, c0], 'survivors should be re-ranked descending by judge score');
+  const s1 = out.scores?.get(c1) ?? 0;
+  const s0 = out.scores?.get(c0) ?? 0;
+  assert.ok(Math.abs(s1 - (0.75 * 1.0 + 0.25 * 0.9)) < 1e-6);
+  assert.ok(Math.abs(s0 - (0.75 * 0.6 + 0.25 * 0.6)) < 1e-6);
+});
+
+test('commonsAdapter requests videoinfo and populates durationSec when extmetadata.Length is absent', async (t) => {
+  const origFetch = globalThis.fetch;
+  const requestedUrls: string[] = [];
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+
+  globalThis.fetch = (async (input: unknown) => {
+    const urlStr = String(input);
+    requestedUrls.push(urlStr);
+    const q = new URL(urlStr).searchParams.get('gsrsearch') || '';
+    if (!q.includes('filetype:video')) return json({ query: { pages: {} } });
+    return json({
+      query: {
+        pages: {
+          0: {
+            title: 'File:Antikythera mechanism gear demo.webm',
+            imageinfo: [
+              {
+                url: 'https://upload.wikimedia.org/commons/antikythera.webm',
+                thumburl: 'https://upload.wikimedia.org/commons/thumb/antikythera.webm.jpg',
+                mime: 'video/webm',
+                width: 1280,
+                height: 720,
+                extmetadata: { LicenseShortName: { value: 'CC BY 4.0' } },
+              },
+            ],
+            videoinfo: [{ duration: 17.319 }],
+          },
+        },
+      },
+    });
+  }) as unknown as typeof fetch;
+
+  const out = await commonsAdapter.search(makeTopic('Antikythera mechanism'), {
+    signal: new AbortController().signal,
+    rungsLeft: 2,
+  });
+
+  assert.ok(requestedUrls.length > 0);
+  const parsed = new URL(requestedUrls[0]);
+  assert.equal(parsed.searchParams.get('prop'), 'imageinfo|videoinfo');
+  assert.equal(parsed.searchParams.get('viprop'), 'url|mime|size|extmetadata');
+  const video = out.find((c) => c.kind === 'video');
+  assert.ok(video, 'expected video candidate');
+  assert.equal(video.durationSec, 17);
+});
+
+test('youtubeAdapter sends quality search filters and stamps judgeScore + provenance.rank', async (t) => {
+  const { youtubeAdapter } = await import('../server/mediaSources/youtube.js');
+  const { _setVideoJudgeAdapter } = await import('../server/videoJudge.js');
+
+  const origFetch = globalThis.fetch;
+  const origYtKey = process.env.YOUTUBE_API_KEY;
+  const origGeminiKey = process.env.GEMINI_API_KEY;
+  const origLocalUrl = process.env.AI_CURATION_LOCAL_URL;
+  process.env.YOUTUBE_API_KEY = 'test-youtube-api-key-12345';
+  process.env.GEMINI_API_KEY = 'test-gemini-key-for-yt';
+  delete process.env.AI_CURATION_LOCAL_URL;
+
+  const requestedUrls: string[] = [];
+  globalThis.fetch = (async (input: unknown) => {
+    const urlStr = String(input);
+    requestedUrls.push(urlStr);
+    if (urlStr.includes('/youtube/v3/search')) {
+      return json({
+        items: [
+          {
+            id: { videoId: 'vidA1111111' },
+            snippet: {
+              title: 'Bathyscaphe Trieste dive overview',
+              description: 'Bathyscaphe Trieste Mariana Trench dive',
+              channelTitle: 'OceanHistoryA',
+            },
+          },
+          {
+            id: { videoId: 'vidB2222222' },
+            snippet: {
+              title: 'Bathyscaphe Trieste full engineering breakdown',
+              description: 'Detailed Bathyscaphe Trieste engineering',
+              channelTitle: 'OceanHistoryB',
+            },
+          },
+        ],
+      });
+    }
+    if (urlStr.includes('/youtube/v3/videos')) {
+      return json({
+        items: [
+          {
+            id: 'vidA1111111',
+            snippet: {
+              title: 'Bathyscaphe Trieste dive overview',
+              description: 'Bathyscaphe Trieste Mariana Trench dive',
+              channelTitle: 'OceanHistoryA',
+              channelId: 'chA',
+              defaultAudioLanguage: 'en',
+            },
+            contentDetails: { duration: 'PT3M0S' },
+            statistics: { viewCount: '100000', likeCount: '4000' },
+            status: { embeddable: true },
+          },
+          {
+            id: 'vidB2222222',
+            snippet: {
+              title: 'Bathyscaphe Trieste full engineering breakdown',
+              description: 'Detailed Bathyscaphe Trieste engineering',
+              channelTitle: 'OceanHistoryB',
+              channelId: 'chB',
+              defaultAudioLanguage: 'en',
+            },
+            contentDetails: { duration: 'PT4M0S' },
+            statistics: { viewCount: '120000', likeCount: '6000' },
+            status: { embeddable: true },
+          },
+        ],
+      });
+    }
+    if (urlStr.includes('/youtube/v3/channels')) {
+      return json({
+        items: [
+          { id: 'chA', snippet: { publishedAt: '2015-01-01T00:00:00Z' }, statistics: { subscriberCount: '500000' } },
+          { id: 'chB', snippet: { publishedAt: '2016-01-01T00:00:00Z' }, statistics: { subscriberCount: '400000' } },
+        ],
+      });
+    }
+    return json({});
+  }) as unknown as typeof fetch;
+
+  _setVideoJudgeAdapter({
+    async generateJson() {
+      return JSON.stringify({
+        verdicts: [
+          { index: 0, relevant: true, relevanceScore: 6, productionQuality: 5, likelyAiGenerated: false },
+          { index: 1, relevant: true, relevanceScore: 10, productionQuality: 10, likelyAiGenerated: false },
+        ],
+      });
+    },
+  });
+
+  t.after(() => {
+    globalThis.fetch = origFetch;
+    _setVideoJudgeAdapter(null);
+    if (origYtKey === undefined) delete process.env.YOUTUBE_API_KEY;
+    else process.env.YOUTUBE_API_KEY = origYtKey;
+    if (origGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = origGeminiKey;
+    if (origLocalUrl === undefined) delete process.env.AI_CURATION_LOCAL_URL;
+    else process.env.AI_CURATION_LOCAL_URL = origLocalUrl;
+  });
+
+  const topic = makeTopic('Bathyscaphe Trieste', {
+    summary: 'Bathyscaphe Trieste deep-sea submersible that reached Challenger Deep in 1960.',
+  });
+  const out = await youtubeAdapter.search(topic, {
+    signal: new AbortController().signal,
+    rungsLeft: 1,
+    mode: 'ingest',
+  });
+
+  const searchUrl = requestedUrls.find((u) => u.includes('/youtube/v3/search'));
+  assert.ok(searchUrl, 'should call search.list');
+  const sp = new URL(searchUrl).searchParams;
+  assert.equal(sp.get('relevanceLanguage'), 'en');
+  assert.equal(sp.get('videoDefinition'), 'high');
+  assert.equal(sp.get('safeSearch'), 'strict');
+
+  assert.equal(out.length, 2);
+  assert.equal(out[0].youtubeVideoId, 'vidB2222222');
+  assert.equal(out[0].provenance.rank, 0);
+  assert.equal(out[0].judgeScore, 1);
+  assert.equal(out[1].youtubeVideoId, 'vidA1111111');
+  assert.equal(out[1].provenance.rank, 1);
+  assert.ok(Math.abs((out[1].judgeScore ?? 0) - (0.75 * 0.6 + 0.25 * 0.5)) < 1e-6);
+});
+
+test('gateAndScore applies bounded judgeScore adjustment', () => {
+  const topic = makeTopic('Antikythera mechanism', {
+    summary: 'Ancient Greek analog computer.',
+  });
+  const lowJudged = makeCandidate({
+    source: 'youtube',
+    tier: 3,
+    kind: 'video',
+    durationSec: 120,
+    url: 'https://i.ytimg.com/vi/low11111111/hqdefault.jpg',
+    thumbnailUrl: 'https://i.ytimg.com/vi/low11111111/hqdefault.jpg',
+    keys: ['yt:low11111111'],
+    youtubeVideoId: 'low11111111',
+    title: 'Antikythera mechanism overview',
+    license: 'YouTube embed (non-CC)',
+    features: { relevance: 0.9, quality: 0.8, visual: 0.5 },
+    judgeScore: 0.2,
+  });
+  const highJudged = makeCandidate({
+    source: 'youtube',
+    tier: 3,
+    kind: 'video',
+    durationSec: 120,
+    url: 'https://i.ytimg.com/vi/high2222222/hqdefault.jpg',
+    thumbnailUrl: 'https://i.ytimg.com/vi/high2222222/hqdefault.jpg',
+    keys: ['yt:high2222222'],
+    youtubeVideoId: 'high2222222',
+    title: 'Antikythera mechanism overview',
+    license: 'YouTube embed (non-CC)',
+    features: { relevance: 0.9, quality: 0.8, visual: 0.5 },
+    judgeScore: 0.95,
+  });
+
+  const ranked = gateAndScore([lowJudged, highJudged], topic, { deadUrls: new Set(), judge: false });
+  assert.equal(ranked.length, 2);
+  assert.equal(ranked[0].youtubeVideoId, 'high2222222');
+  assert.equal(ranked[1].youtubeVideoId, 'low11111111');
+  const diff = (ranked[0].score ?? 0) - (ranked[1].score ?? 0);
+  assert.ok(diff > 0.15 && diff <= 0.25, `expected bounded judgeScore delta (~0.1875), got ${diff}`);
+});
+

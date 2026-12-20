@@ -157,6 +157,8 @@ export interface YouTubeCandidate extends MediaCandidate {
   _ytScore: number;
   _ytStart?: number;
   _ytViews: number;
+  _ytLikes?: number;
+  _ytChannelTitle?: string;
   _ytChannelId?: string;
 }
 
@@ -526,7 +528,7 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
         );
       };
       const searchUrl =
-        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
+        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&relevanceLanguage=en&videoDefinition=high&safeSearch=strict&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
       const { data, status } = await enqueueYouTubeCall(() => fetchYouTubeJson(searchUrl, 'search'));
       // Count every search.list call actually issued against the daily budget
       // (a local cooldown skip never hit the API). Without this the budget
@@ -646,6 +648,8 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
           _ytScore: score,
           _ytStart: start,
           _ytViews: views,
+          _ytLikes: likes,
+          _ytChannelTitle: channel,
           _ytChannelId: String(detail.snippet?.channelId ?? ''),
         });
       }
@@ -664,13 +668,27 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
     // R10 (D6): one judge call per search, BEFORE the cache write — the cache
     // stores final, judged candidates.
     const preJudge = candidates.length;
-    const judged = await judgeVideoCandidates(candidates, {
+    const judgeInput = candidates.map((c) => ({
+      ref: c,
+      title: c.title,
+      description: c.description,
+      channelTitle: c._ytChannelTitle,
+      durationSec: c.durationSec,
+      views: c._ytViews,
+      likes: c._ytLikes,
+    }));
+    const judged = await judgeVideoCandidates(judgeInput, {
       topicTitle: topic.title,
       topicSummary: topic.summary,
     });
     const judgeDropped = preJudge - judged.candidates.length;
     if (judgeDropped > 0) bump('judge', judgeDropped);
-    candidates = judged.candidates;
+    candidates = judged.candidates.map((item, rank) => {
+      const s = judged.scores?.get(item);
+      const next = { ...item.ref, provenance: { ...item.ref.provenance, rank } };
+      if (s !== undefined) next.judgeScore = s;
+      return next;
+    });
 
     const willCache = trueEmpty || candidates.length > 0; // D6: transient empties are never cached
     logger.info(

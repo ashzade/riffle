@@ -309,6 +309,8 @@ export interface MediaCandidate {
   youtubeVideoId?: string;
   /** YouTube-only: license mode the candidate was found under (Phase 5.1). */
   licenseMode?: 'embeddable';
+  /** Optional 0..1 relevance/quality score returned by the video judge (R10). */
+  judgeScore?: number;
 }
 
 /** The topic profile every adapter is routed against (Phase 6.0). */

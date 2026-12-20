@@ -26,7 +26,11 @@ interface CommonsPage {
     width?: number;
     height?: number;
     size?: number;
+    duration?: number;
     extmetadata?: Record<string, { value?: string }>;
+  }>;
+  videoinfo?: Array<{
+    duration?: number;
   }>;
 }
 
@@ -72,8 +76,9 @@ async function searchCommons(
     gsrsearch: `${query} ${opts.fileType ? `filetype:${opts.fileType}` : ''} ${opts.incategory ? `incategory:${opts.incategory}` : ''}`.trim(),
     gsrnamespace: '6',
     gsrlimit: String(opts.limit ?? 10),
-    prop: 'imageinfo',
+    prop: 'imageinfo|videoinfo',
     iiprop: 'url|mime|size|extmetadata',
+    viprop: 'url|mime|size|extmetadata',
     iiurlwidth: '960',
     format: 'json',
     origin: '*',
@@ -87,8 +92,9 @@ async function searchCommonsByTitles(titles: string[], ctx: AdapterBudget): Prom
   const params = new URLSearchParams({
     action: 'query',
     titles: titles.join('|'),
-    prop: 'imageinfo',
+    prop: 'imageinfo|videoinfo',
     iiprop: 'url|mime|size|extmetadata',
+    viprop: 'url|mime|size|extmetadata',
     iiurlwidth: '960',
     format: 'json',
     origin: '*',
@@ -149,10 +155,20 @@ function pageToCandidate(
     thumbnailUrl: info.thumburl || info.url,
     width: info.width,
     height: info.height,
-    // R3: the extmetadata response already carries Length — parse it here so
-    // the shared R1 gate can reject videos of unknown or over-cap length.
-    // Malformed/absent stays undefined → rejected for videos, ignored for images.
-    durationSec: kind === 'video' ? parseCommonsLength(info.extmetadata?.Length?.value) : undefined,
+    // R3: Commons frequently omits extmetadata.Length on valid videos while
+    // populating videoinfo[].duration — read videoinfo/imageinfo duration
+    // first, falling back to extmetadata.Length. Absent stays undefined →
+    // rejected for videos (R1), ignored for images.
+    durationSec:
+      kind === 'video'
+        ? (() => {
+            const rawDur = page.videoinfo?.[0]?.duration ?? info.duration;
+            if (typeof rawDur === 'number' && Number.isFinite(rawDur) && rawDur >= 0) {
+              return Math.floor(rawDur);
+            }
+            return parseCommonsLength(info.extmetadata?.Length?.value);
+          })()
+        : undefined,
     title: filename,
     description: description || undefined,
     categories,

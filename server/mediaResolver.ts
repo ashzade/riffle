@@ -239,7 +239,7 @@ function isVideoFirstEnabled(): boolean {
 function videoPreferThreshold(): number {
   const raw = process.env.MEDIA_VIDEO_PREFER_THRESHOLD;
   const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
-  return Number.isFinite(parsed) ? parsed : 0.6;
+  return Number.isFinite(parsed) ? parsed : 0.68;
 }
 
 /**
@@ -257,14 +257,32 @@ async function filterUnjudgedVideos(
     (c) => c.kind === 'video' && c.source !== 'youtube' && !isTrustedCandidate(c)
   );
   if (unjudged.length === 0) return candidates;
-  const { candidates: kept } = await judgeVideoCandidates(unjudged, {
+  const judgeInput = unjudged.map((c) => ({
+    ref: c,
+    title: c.title,
+    description: c.description,
+    durationSec: c.durationSec,
+  }));
+  const judged = await judgeVideoCandidates(judgeInput, {
     topicTitle: profile.title,
     topicSummary: profile.summary,
   });
-  const keptSet = new Set(kept);
-  const dropped = new Set(unjudged.filter((c) => !keptSet.has(c)));
-  if (dropped.size === 0) return candidates;
-  return candidates.filter((c) => !dropped.has(c));
+  const keptRefs = new Set(judged.candidates.map((item) => item.ref));
+  const dropped = new Set(unjudged.filter((c) => !keptRefs.has(c)));
+  const scoreAdjustments = new Map<GatedCandidate, number>();
+  for (const item of judged.candidates) {
+    const s = judged.scores?.get(item);
+    if (s !== undefined) scoreAdjustments.set(item.ref, s);
+  }
+  if (dropped.size === 0 && scoreAdjustments.size === 0) return candidates;
+  const next = candidates
+    .filter((c) => !dropped.has(c))
+    .map((c) => {
+      const s = scoreAdjustments.get(c);
+      if (s === undefined) return c;
+      return { ...c, judgeScore: s, score: c.score + (s - 0.5) * 0.25 };
+    });
+  return scoreAdjustments.size > 0 ? next.sort((a, b) => b.score - a.score) : next;
 }
 
 // ---------------------------------------------------------------------------
