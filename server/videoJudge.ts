@@ -35,6 +35,10 @@ export interface VideoJudgeResult<T> {
 }
 
 export interface VideoJudgeOptions {
+  /** Topic title the candidate videos must directly depict. */
+  topicTitle?: string;
+  /** Short article/slide context for disambiguating tangential matches. */
+  topicSummary?: string;
   /** Test seam: injected adapter (same contract as aiCurator's). */
   adapter?: AiGenerateAdapter;
   maxRetries?: number;
@@ -45,13 +49,14 @@ export interface VideoJudgeOptions {
 }
 
 const JUDGE_SYSTEM_INSTRUCTION = [
-  'You vet YouTube videos for a mobile trivia deck about a specific topic.',
-  'For each candidate, judge whether it is genuinely on-topic and worth showing.',
-  'Reject (relevant=false) when the video is: an off-topic match that only shares words',
-  'with the topic; an AI-generated or TTS content-farm video; a slideshow/compilation with',
-  'no substance; or clickbait-without-substance. Set likelyAiGenerated=true only when the',
-  'content is machine-generated slop (TTS narration over stock/slideshow visuals, synthetic',
-  'voice, template titles). productionQuality is a 1-10 note only — it never rejects.',
+  'You vet candidate videos for a mobile trivia deck about a specific topic.',
+  'For each candidate, judge whether it directly depicts the given topic and is worth showing.',
+  'Reject (relevant=false) when the video is: an off-topic or merely tangentially related match',
+  '(for example, a chemistry demo of spontaneous combustion for a topic about spontaneous human',
+  'combustion, or a clip that shares some words while missing the core subject); an AI-generated',
+  'or TTS content-farm video; a slideshow/compilation with no substance; or clickbait-without-substance.',
+  'Set likelyAiGenerated=true only when the content is machine-generated slop (TTS narration over',
+  'stock/slideshow visuals, synthetic voice, template titles). productionQuality is a 1-10 note only — it never rejects.',
 ].join(' ');
 
 const JUDGE_RESPONSE_SCHEMA = {
@@ -168,10 +173,12 @@ export async function judgeVideoCandidates<T extends VideoJudgeCandidate>(
 
   const window = Math.min(opts.judgeWindow ?? 5, candidates.length);
   const judged = candidates.slice(0, window);
-  const prompt = [
-    'Candidates (index | title | description):',
-    ...judged.map((c, i) => `[${i}] ${c.title ?? ''} | ${(c.description ?? '').slice(0, 300)}`),
-  ].join('\n');
+  const promptLines: string[] = [];
+  if (opts.topicTitle) promptLines.push(`Topic: ${opts.topicTitle}`);
+  if (opts.topicSummary) promptLines.push(`Context: ${opts.topicSummary.slice(0, 400)}`);
+  promptLines.push('Candidates (index | title | description):');
+  promptLines.push(...judged.map((c, i) => `[${i}] ${c.title ?? ''} | ${(c.description ?? '').slice(0, 300)}`));
+  const prompt = promptLines.join('\n');
 
   const maxRetries = opts.maxRetries ?? 2;
   const baseBackoffMs = opts.backoffMs ?? 1200;

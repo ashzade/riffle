@@ -664,7 +664,10 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
     // R10 (D6): one judge call per search, BEFORE the cache write — the cache
     // stores final, judged candidates.
     const preJudge = candidates.length;
-    const judged = await judgeVideoCandidates(candidates);
+    const judged = await judgeVideoCandidates(candidates, {
+      topicTitle: topic.title,
+      topicSummary: topic.summary,
+    });
     const judgeDropped = preJudge - judged.candidates.length;
     if (judgeDropped > 0) bump('judge', judgeDropped);
     candidates = judged.candidates;

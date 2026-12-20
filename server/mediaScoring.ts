@@ -265,6 +265,7 @@ export function passHardGates(
     deadUrls?: Set<string>;
     blockCommercial?: boolean;
     topicTitle?: string;
+    topicTokens?: string[];
     disambiguator?: string;
     sensitiveSubject?: boolean;
   } = {}
@@ -296,12 +297,23 @@ export function passHardGates(
   // Enforce parenthetical disambiguator (e.g. "The Chase (Doctor Who)") on
   // all non-trusted search candidates at the single choke point so bare-name
   // collisions ("Abergavenny Steeple Chase") cannot slip through any adapter.
-  if (!isTrustedCandidate(c) && opts.disambiguator) {
-    const disambTokens = tokenizeTopic(opts.disambiguator);
-    if (disambTokens.length > 0) {
-      const text = `${c.title} ${c.description || ''} ${(c.categories || []).join(' ')}`;
-      const { matchedDisamb } = nameCoverage(text, [], disambTokens);
-      if (!passesDisambiguatorGate(disambTokens, matchedDisamb)) {
+  if (!isTrustedCandidate(c)) {
+    const text = `${c.title} ${c.description || ''} ${(c.categories || []).join(' ')}`;
+    if (opts.disambiguator) {
+      const disambTokens = tokenizeTopic(opts.disambiguator);
+      if (disambTokens.length > 0) {
+        const { matchedDisamb } = nameCoverage(text, [], disambTokens);
+        if (!passesDisambiguatorGate(disambTokens, matchedDisamb)) {
+          return { ok: false, reason: 'relevance_name' };
+        }
+      }
+    }
+    // For short, specific titles (2-4 tokens, e.g. "Spontaneous human combustion"),
+    // partial overlap like 2/3 drops a defining word and lets tangential videos
+    // (e.g. white-phosphorus spontaneous combustion demos) win video-first selection.
+    if (c.kind === 'video' && opts.topicTokens && opts.topicTokens.length >= 2 && opts.topicTokens.length <= 4) {
+      const { coverage } = nameCoverage(text, opts.topicTokens);
+      if (coverage < 0.75) {
         return { ok: false, reason: 'relevance_name' };
       }
     }
@@ -452,6 +464,7 @@ export function gateAndScore(
       deadUrls: dead,
       blockCommercial: opts.blockCommercial,
       topicTitle: opts.topicTitle ?? topic.title,
+      topicTokens: topic.tokens,
       disambiguator: topic.disambiguator,
       sensitiveSubject: opts.sensitiveSubject,
     });

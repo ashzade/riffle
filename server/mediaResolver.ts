@@ -20,10 +20,12 @@ import { normalizeTopic, fetchWikipediaAliases } from './mediaQuery.js';
 import {
   gateAndScore,
   GatedCandidate,
+  isTrustedCandidate,
   meetsQualityThreshold,
   classifyUnsafeMedia,
   cardFriendlyStartSec,
 } from './mediaScoring.js';
+import { isVideoJudgeEnabled, judgeVideoCandidates } from './videoJudge.js';
 import { resolveEntity } from './wikidataService.js';
 import { lookupIndexedAsset, recordResolution } from './mediaIndex.js';
 import {
@@ -238,6 +240,31 @@ function videoPreferThreshold(): number {
   const raw = process.env.MEDIA_VIDEO_PREFER_THRESHOLD;
   const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
   return Number.isFinite(parsed) ? parsed : 0.6;
+}
+
+/**
+ * Runs the Gemini video judge on non-trusted, non-YouTube video candidates
+ * (Commons, Internet Archive, NASA, Pixabay). YouTube already judges its own
+ * results inside `youtubeAdapter`, so skipping it avoids a duplicate call.
+ * Fails open automatically when no key is set or the judge is in cooldown.
+ */
+async function filterUnjudgedVideos(
+  candidates: GatedCandidate[],
+  profile: TopicProfile
+): Promise<GatedCandidate[]> {
+  if (!isVideoJudgeEnabled()) return candidates;
+  const unjudged = candidates.filter(
+    (c) => c.kind === 'video' && c.source !== 'youtube' && !isTrustedCandidate(c)
+  );
+  if (unjudged.length === 0) return candidates;
+  const { candidates: kept } = await judgeVideoCandidates(unjudged, {
+    topicTitle: profile.title,
+    topicSummary: profile.summary,
+  });
+  const keptSet = new Set(kept);
+  const dropped = new Set(unjudged.filter((c) => !keptSet.has(c)));
+  if (dropped.size === 0) return candidates;
+  return candidates.filter((c) => !dropped.has(c));
 }
 
 // ---------------------------------------------------------------------------
@@ -576,13 +603,16 @@ export async function resolveMediaForCard(
       pushStep(trace, { tier: 1, source: 'commons_entity', status: 'hit', candidates: entityMedia.length, rejected: [], ms: 0 });
     }
   }
-  const scored = dropExcluded(
-    gateAndScore(rawCandidates, profile, {
-      deadUrls,
-      topicTitle: title,
-      sensitiveSubject: opts.sensitiveSubject,
-    }),
-    opts
+  const scored = await filterUnjudgedVideos(
+    dropExcluded(
+      gateAndScore(rawCandidates, profile, {
+        deadUrls,
+        topicTitle: title,
+        sensitiveSubject: opts.sensitiveSubject,
+      }),
+      opts
+    ),
+    profile
   );
 
   const goodEnough = mediaGoodEnough();
@@ -630,13 +660,16 @@ export async function resolveMediaForCard(
       }
       pushStep(trace, r.step);
     }
-    const huntScored = dropExcluded(
-      gateAndScore(results.flatMap((r) => r.candidates), profile, {
-        deadUrls,
-        topicTitle: title,
-        sensitiveSubject: opts.sensitiveSubject,
-      }),
-      opts
+    const huntScored = await filterUnjudgedVideos(
+      dropExcluded(
+        gateAndScore(results.flatMap((r) => r.candidates), profile, {
+          deadUrls,
+          topicTitle: title,
+          sensitiveSubject: opts.sensitiveSubject,
+        }),
+        opts
+      ),
+      profile
     );
     if (huntScored.length > 0) {
       const huntBest = huntScored[0];
@@ -854,13 +887,18 @@ export async function searchMediaCandidates(
 
   for (const r of results) pushStep(trace, r.step);
 
-  const gated = dropExcluded(
-    gateAndScore(results.flatMap((r) => r.candidates), profile, {
-      deadUrls,
-      topicTitle: title,
-      sensitiveSubject: opts.sensitiveSubject,
-    }),
-    opts
+  const gated = (
+    await filterUnjudgedVideos(
+      dropExcluded(
+        gateAndScore(results.flatMap((r) => r.candidates), profile, {
+          deadUrls,
+          topicTitle: title,
+          sensitiveSubject: opts.sensitiveSubject,
+        }),
+        opts
+      ),
+      profile
+    )
   ).slice(0, Math.max(1, limit));
 
   trace.outcome = gated.length > 0 ? (gated[0].kind === 'video' ? 'video' : 'image') : 'text_dominant';

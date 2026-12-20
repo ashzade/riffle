@@ -297,3 +297,89 @@ test('wikipediaAdapter fetches the full disambiguated article title', async (t) 
     `all Wikipedia lookups must keep the disambiguator, got: ${JSON.stringify(titles)}`
   );
 });
+
+test('passHardGates rejects tangential short-title videos missing a core word', () => {
+  const topic = makeTopic('Spontaneous human combustion', {
+    summary:
+      'Writing in The British Medical Journal in 1938, coroner Gavin Thurston describes the phenomenon.',
+  });
+  const whitePhosphorus = makeCandidate({
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    durationSec: 17,
+    url: 'https://upload.wikimedia.org/commons/spontaneous-phosphorus.webm',
+    thumbnailUrl: 'https://upload.wikimedia.org/commons/thumb/spontaneous-phosphorus.webm.jpg',
+    keys: ['https://upload.wikimedia.org/commons/spontaneous-phosphorus.webm'],
+    title: 'Spontaneous combustion of white phosphorus upon exposure to air',
+    description: 'Spontaneous combustion of white phosphorus upon exposure to air',
+    provenance: { query: 'Spontaneous human combustion', rung: 0, rank: 0 },
+  });
+
+  const rejected = passHardGates(whitePhosphorus, {
+    deadUrls: new Set(),
+    topicTitle: topic.title,
+    topicTokens: topic.tokens,
+    disambiguator: topic.disambiguator,
+  });
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.reason, 'relevance_name');
+
+  const direct = makeCandidate({
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    durationSec: 60,
+    url: 'https://upload.wikimedia.org/commons/shc.webm',
+    thumbnailUrl: 'https://upload.wikimedia.org/commons/thumb/shc.webm.jpg',
+    keys: ['https://upload.wikimedia.org/commons/shc.webm'],
+    title: 'Spontaneous human combustion documentary excerpt',
+    description: 'Historical cases of spontaneous human combustion',
+    provenance: { query: 'Spontaneous human combustion', rung: 0, rank: 0 },
+  });
+  assert.equal(
+    passHardGates(direct, {
+      deadUrls: new Set(),
+      topicTitle: topic.title,
+      topicTokens: topic.tokens,
+      disambiguator: topic.disambiguator,
+    }).ok,
+    true
+  );
+});
+
+test('judgeVideoCandidates includes topic title and summary in the Gemini prompt', async () => {
+  const { judgeVideoCandidates } = await import('../server/videoJudge.js');
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test-key-for-judge';
+  const prompts: string[] = [];
+  try {
+    const out = await judgeVideoCandidates(
+      [
+        {
+          title: 'Spontaneous combustion of white phosphorus upon exposure to air',
+          description: 'Chemistry demonstration on filter paper',
+        },
+      ],
+      {
+        topicTitle: 'Spontaneous human combustion',
+        topicSummary: 'Historical reports and coroner commentary in The British Medical Journal.',
+        adapter: {
+          async generateJson({ prompt }) {
+            prompts.push(prompt);
+            return JSON.stringify({
+              verdicts: [{ index: 0, relevant: false, likelyAiGenerated: false, rejectReason: 'chemistry demo, not human' }],
+            });
+          },
+        },
+      }
+    );
+    assert.equal(prompts.length, 1);
+    assert.ok(prompts[0].includes('Topic: Spontaneous human combustion'));
+    assert.ok(prompts[0].includes('Context: Historical reports and coroner commentary'));
+    assert.deepEqual(out.candidates, []);
+  } finally {
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});
