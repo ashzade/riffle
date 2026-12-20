@@ -30,6 +30,12 @@ import {
   getRankingConfig,
 } from './qualityScore.js';
 import {
+  computeTrendBoost,
+  getCachedTrendSnapshot,
+  getTrendBoostMaxMultiplier,
+  getTrendBoostMaxSlots,
+} from './trendBooster.js';
+import {
   consumeSessionDampeningSlots,
   countDeviceSignals,
   getActiveSessionDampenings,
@@ -893,6 +899,27 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       userCategoryAffinity: useNewScoring ? softPers.catAff : legacyPers.catAff,
     };
   });
+
+  // Opt-in Wikimedia Topviews theme boost (FF_WIKIMEDIA_TREND_BOOST):
+  // gently lifts up to `maxSlots` non-dampened matching evergreen topics per
+  // batch without ever overriding safety gates or thumbs-down dampening.
+  if (flags.wikimediaTrendBoost) {
+    const trendSnapshot = getCachedTrendSnapshot(now);
+    const maxSlots = getTrendBoostMaxSlots();
+    const maxMultiplier = getTrendBoostMaxMultiplier();
+    if (trendSnapshot && maxSlots > 0 && maxMultiplier > 1) {
+      const matched = scoredCards
+        .filter((sc) => !sc.isDampened)
+        .map((sc) => ({ sc, boost: computeTrendBoost(sc.card, trendSnapshot, maxMultiplier) }))
+        .filter((item) => item.boost.matched)
+        .sort((a, b) => b.sc.finalScore - a.sc.finalScore)
+        .slice(0, maxSlots);
+      for (const { sc, boost } of matched) {
+        sc.finalScore *= boost.multiplier;
+        sc.calibratedFinalScore *= boost.multiplier;
+      }
+    }
+  }
 
   // -------------------------------------------------------------------------
   // V1 feed ordering (docs/v2/phase_3 task 2):

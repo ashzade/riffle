@@ -117,6 +117,10 @@ export interface FeedFeatureFlags {
    * cold-start topics from intrinsic media/deck quality while prioritizing the
    * 5 DCR conversion events. */
   evergreenDcrRanking: boolean;
+  /** Opt-in (default off): Daily-cached Wikimedia Topviews theme boost
+   * (FF_WIKIMEDIA_TREND_BOOST). Gently boosts up to 1–2 matching evergreen
+   * topics per batch without turning the feed into breaking news. */
+  wikimediaTrendBoost: boolean;
 }
 
 export interface FeedConfig {
@@ -244,6 +248,7 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
     // FF_TOPIC_ONBOARDING env var governs the rollout.
     topicOnboarding: false,
     evergreenDcrRanking: false,
+    wikimediaTrendBoost: false,
   },
 };
 
@@ -341,6 +346,8 @@ export function applyFeedConfigEnvOverrides(env: Record<string, string | undefin
   if (ffTopicOnboarding !== undefined) flagOverrides.topicOnboarding = ffTopicOnboarding;
   const ffEvergreenDcr = parseBoolEnv(env.FF_EVERGREEN_DCR_RANKING);
   if (ffEvergreenDcr !== undefined) flagOverrides.evergreenDcrRanking = ffEvergreenDcr;
+  const ffTrendBoost = parseBoolEnv(env.FF_WIKIMEDIA_TREND_BOOST);
+  if (ffTrendBoost !== undefined) flagOverrides.wikimediaTrendBoost = ffTrendBoost;
 
   configureFeedConfig({ ...numOverrides, flags: flagOverrides });
 }

@@ -26,6 +26,7 @@ import { initAuditLog } from './server/auditLog.js';
 import { initAnalyticsStore, getAnalyticsDashboardMetrics, flushAnalyticsStore } from './server/analyticsStore.js';
 import { applyEnvOverrides } from './server/qualityScore.js';
 import { applyFeedConfigEnvOverrides, getFeedConfig } from './src/config/feedConfig.js';
+import { startTrendRefresh } from './server/trendBooster.js';
 import {
   initContentPool,
   refreshContentPool,
@@ -316,6 +317,10 @@ async function startServer() {
     refreshContentPool().catch((err) => console.error('[Pool] scheduled refresh failed:', err?.message || err));
   }, POOL_REFRESH_HOURS * 60 * 60 * 1000);
   rotationTimer.unref();
+
+  if (getFeedConfig().flags.wikimediaTrendBoost) {
+    startTrendRefresh();
+  }
 
   // Archive JSON snapshot (docs/v2/phase_1): export the permanent archive to
   // data/archive-snapshot.json daily so it is recoverable without Postgres.
