@@ -52,10 +52,10 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
   const hasNext = currentIndex < totalCards - 1;
 
   return (
-    <footer className="w-full shrink-0 z-30 select-none px-5 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-[#10231A]/8">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 w-full">
+    <footer className="w-full shrink-0 z-30 select-none px-3.5 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-[#10231A]/8">
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full">
         {/* Left: Prev arrow (slide > 0) + Skip ↓ pill */}
-        <div className="flex items-center justify-start gap-1.5 min-w-0">
+        <div className="flex items-center justify-start gap-1.5 shrink-0">
           {hasPrev && (
             <button
               type="button"
@@ -72,7 +72,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           <button
             type="button"
             onClick={onScrollNextTopic}
-            className="relative riffle-hit-44-wide inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#10231A]/15 bg-white hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
+            className="relative riffle-hit-44-wide inline-flex items-center gap-1 h-9 px-2.5 sm:px-3 rounded-full border border-[#10231A]/15 bg-white hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
             title="Skip to the next topic"
           >
             <span>Skip</span>
@@ -80,11 +80,11 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           </button>
         </div>
 
-        {/* Center: progress dot bar indicator + 1/N monospace counter */}
-        <div className="flex items-center justify-center gap-2.5 shrink-0">
-          <div className="group/dots flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Topic slides">
-          {totalCards <= 7 ? (
-            <div className="flex items-center gap-1.5 shrink-0">
+        {/* Center: progress dot bar indicator */}
+        <div className="flex flex-1 min-w-0 items-center justify-center">
+          <div className="group/dots flex items-center shrink-0" role="tablist" aria-label="Topic slides">
+          {totalCards <= 5 ? (
+            <div className="flex items-center gap-0 sm:gap-1.5 shrink-0">
               {Array.from({ length: totalCards }).map((_, i) => (
 // story: e06s02 — the button is the target, the span is the paint.
 // The dot used to be sized by the classes on the button itself, which made the pressable area
@@ -112,7 +112,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
               ))}
             </div>
           ) : (
-            <div className="flex items-center gap-1 shrink-0">
+            <div className="flex items-center gap-0 sm:gap-1 shrink-0">
               {getInstagramDotIndices(currentIndex, totalCards).map(({ index, scaleClass, opacityClass }) => (
                 // story: e06s02 — same split as above: 24x24 target, scaled paint.
                 <button
@@ -142,7 +142,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           <button
             type="button"
             onClick={hasNext ? onNextFact : onScrollNextTopic}
-            className="relative riffle-hit-44-wide h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-mono font-medium tracking-[0.06em] transition-all cursor-pointer active:scale-95 bg-[#18623D] text-[#F7F5EE] hover:bg-[#134C2F] shadow-xs shrink-0"
+            className="relative riffle-hit-44-wide h-9 px-3.5 sm:px-4 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-mono font-medium tracking-[0.06em] transition-all cursor-pointer active:scale-95 bg-[#18623D] text-[#F7F5EE] hover:bg-[#134C2F] shadow-xs shrink-0"
             title={hasNext ? 'Advance to next slide' : 'Finished topic — jump to next topic'}
           >
             {isLoadingNextTopic && !hasNext ? (
