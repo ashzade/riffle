@@ -112,6 +112,11 @@ export interface FeedFeatureFlags {
    * off means zero behavior change; e12s04/rollout flips it on via the server's
    * FF_* env vars (GET /api/flags serves the whole flags object). */
   topicOnboarding: boolean;
+  /** Opt-in (default off): Evergreen intrinsic-prior + Bayesian DCR ranking
+   * (FF_EVERGREEN_DCR_RANKING). Replaces news-style recency decay and seeds
+   * cold-start topics from intrinsic media/deck quality while prioritizing the
+   * 5 DCR conversion events. */
+  evergreenDcrRanking: boolean;
 }
 
 export interface FeedConfig {
@@ -238,6 +243,7 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
     // flag off means zero behavior change (plan §8); the server's
     // FF_TOPIC_ONBOARDING env var governs the rollout.
     topicOnboarding: false,
+    evergreenDcrRanking: false,
   },
 };
 
@@ -333,6 +339,8 @@ export function applyFeedConfigEnvOverrides(env: Record<string, string | undefin
   if (ffPrompt !== undefined) flagOverrides.optionalDislikeReasonPrompt = ffPrompt;
   const ffTopicOnboarding = parseBoolEnv(env.FF_TOPIC_ONBOARDING);
   if (ffTopicOnboarding !== undefined) flagOverrides.topicOnboarding = ffTopicOnboarding;
+  const ffEvergreenDcr = parseBoolEnv(env.FF_EVERGREEN_DCR_RANKING);
+  if (ffEvergreenDcr !== undefined) flagOverrides.evergreenDcrRanking = ffEvergreenDcr;
 
   configureFeedConfig({ ...numOverrides, flags: flagOverrides });
 }

@@ -22,6 +22,7 @@ import {
 } from './metricsStore.js';
 import {
   calculateCalibratedGlobalQuality,
+  calculateEvergreenDcrQuality,
   calculateFinalScore,
   calculateGlobalQuality,
   calculatePersonalRelevance,
@@ -839,6 +840,29 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     const calibratedFinalScore =
       calculateFinalScore(calibratedGlobalQuality, softPers.rel, alphaEff) * sessionMultiplier;
 
+    const useEvergreenDcr = flags.evergreenDcrRanking;
+    const evergreenGlobalQuality = useEvergreenDcr
+      ? calculateEvergreenDcrQuality(
+          metric,
+          card,
+          useNewScoring ? evalDisapproval.dampener : 1,
+          rankCfg,
+          now
+        )
+      : calibratedGlobalQuality;
+    const activeGlobalQuality = useEvergreenDcr
+      ? evergreenGlobalQuality
+      : useNewScoring
+        ? calibratedGlobalQuality
+        : legacyGlobalQuality;
+    const activePersonalRel = useNewScoring ? softPers.rel : legacyPers.rel;
+    const activeFinalScore = useEvergreenDcr
+      ? calculateFinalScore(evergreenGlobalQuality, activePersonalRel, alphaEff) *
+        (useNewScoring ? sessionMultiplier : 1)
+      : useNewScoring
+        ? calibratedFinalScore
+        : legacyFinalScore;
+
     return {
       card,
       categoryKey,
@@ -846,12 +870,14 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
         cardDisplayCategory(card.metadata?.parentCategory, card.metadata?.narrativeGroup)
       ),
       dominantMediaType,
-      globalQuality: useNewScoring ? calibratedGlobalQuality : legacyGlobalQuality,
-      personalRelevance: useNewScoring ? softPers.rel : legacyPers.rel,
-      finalScore: useNewScoring ? calibratedFinalScore : legacyFinalScore,
-      calibratedGlobalQuality,
+      globalQuality: activeGlobalQuality,
+      personalRelevance: activePersonalRel,
+      finalScore: activeFinalScore,
+      calibratedGlobalQuality: useEvergreenDcr ? evergreenGlobalQuality : calibratedGlobalQuality,
       calibratedPersonalRelevance: softPers.rel,
-      calibratedFinalScore,
+      calibratedFinalScore: useEvergreenDcr
+        ? calculateFinalScore(evergreenGlobalQuality, softPers.rel, alphaEff) * sessionMultiplier
+        : calibratedFinalScore,
       dampener: evalDisapproval.dampener,
       relativeDislike: evalDisapproval.relativeDislike,
       anchorExcluded: evalDisapproval.anchorExcluded,

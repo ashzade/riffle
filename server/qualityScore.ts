@@ -33,6 +33,19 @@ export interface RankingConfig {
   explorationFraction: number;
   // Freshness decay: finalQuality = quality / (daysSinceAdded + 1)^exponent.
   decayExponent: number;
+  // Gentle decay exponent used when FF_EVERGREEN_DCR_RANKING is enabled.
+  evergreenDecayExponent: number;
+  // Pseudo-impression weight K for the intrinsic editorial prior in evergreen DCR scoring.
+  evergreenPriorStrength: number;
+  // DCR-first weights (excludes external sourceClicks; dwell is a soft tie-breaker).
+  evergreenWeights: {
+    completion: number;
+    goDeeper: number;
+    saves: number;
+    shares: number;
+    positiveFeedback: number;
+    dwell: number;
+  };
   // Relevance blend: relevance = categoryWeight·categoryAffinity +
   // relatedWeight·relatedOverlap (both normalized to [0,1]).
   relevance: { categoryWeight: number; relatedWeight: number };
@@ -82,6 +95,16 @@ export const DEFAULT_RANKING_CONFIG: RankingConfig = {
   coldStartFraction: 0.2,
   explorationFraction: 0.2,
   decayExponent: 1.2,
+  evergreenDecayExponent: 0.05,
+  evergreenPriorStrength: 20,
+  evergreenWeights: {
+    completion: 0.24,
+    goDeeper: 0.28,
+    saves: 0.22,
+    shares: 0.14,
+    positiveFeedback: 0.06,
+    dwell: 0.06,
+  },
   relevance: { categoryWeight: 0.6, relatedWeight: 0.4 },
   personalReasonThreshold: 0.4,
   antiGaming: {
@@ -107,6 +130,7 @@ export function configureRanking(overrides: Partial<RankingConfig>): void {
     ...config,
     ...overrides,
     weights: { ...config.weights, ...(overrides.weights || {}) },
+    evergreenWeights: { ...config.evergreenWeights, ...(overrides.evergreenWeights || {}) },
     relevance: { ...config.relevance, ...(overrides.relevance || {}) },
     antiGaming: {
       ...config.antiGaming,
@@ -137,6 +161,14 @@ export function applyEnvOverrides(): void {
   }
   if (env.RANK_COLD_START_THRESHOLD) {
     overrides.coldStartThreshold = Math.max(0, Number(env.RANK_COLD_START_THRESHOLD));
+  }
+  if (env.RANK_EVERGREEN_DECAY_EXPONENT !== undefined && env.RANK_EVERGREEN_DECAY_EXPONENT !== '') {
+    const val = Number(env.RANK_EVERGREEN_DECAY_EXPONENT);
+    if (Number.isFinite(val) && val >= 0) overrides.evergreenDecayExponent = val;
+  }
+  if (env.RANK_EVERGREEN_PRIOR_STRENGTH !== undefined && env.RANK_EVERGREEN_PRIOR_STRENGTH !== '') {
+    const val = Number(env.RANK_EVERGREEN_PRIOR_STRENGTH);
+    if (Number.isFinite(val) && val >= 0) overrides.evergreenPriorStrength = val;
   }
   if (Object.keys(overrides).length > 0) configureRanking(overrides);
 }
@@ -244,6 +276,129 @@ export function calculateCalibratedGlobalQuality(
 ): number {
   const baseQuality = calculateBaseGlobalQuality(record, cfg, now);
   return baseQuality * Math.max(0, Math.min(1, dampener));
+}
+
+/**
+ * Minimal structural view of a topic/archive-stub card used to compute an
+ * intrinsic editorial readiness prior with zero extra DB queries.
+ */
+export interface IntrinsicQualityCard {
+  mediaType?: 'video' | 'image' | 'text_dominant';
+  mediaTier?: number;
+  imageUrl?: string;
+  videoUrl?: string;
+  youtubeVideoId?: string;
+  facts?: readonly unknown[];
+  declaredCardCount?: number;
+  takeaways?: readonly unknown[];
+  relatedTopics?: readonly unknown[];
+  topicQualityScore?: number;
+  addedAt?: string;
+  hookSection?: { rawText?: string };
+  metadata?: { archiveFactCount?: number };
+}
+
+/**
+ * Deterministic [0, 1] intrinsic editorial quality prior for cold-start and
+ * evergreen ranking (no engagement history required). Works identically on
+ * hydrated pool cards and compact archive stubs (using metadata.archiveFactCount).
+ */
+export function calculateIntrinsicQualityPrior(card?: IntrinsicQualityCard | null): number {
+  if (!card) return 0.5;
+
+  // 1. Visual hook / media readiness (40%)
+  const hasPlayableVideo = Boolean(card.videoUrl || card.youtubeVideoId);
+  let mediaScore = 0.25;
+  if (card.mediaType === 'video' && hasPlayableVideo) {
+    if (card.mediaTier === 1 || card.mediaTier === 2) mediaScore = 1.0;
+    else if (card.mediaTier === 3) mediaScore = 0.9;
+    else mediaScore = 0.75;
+  } else if (card.mediaType === 'image' && card.imageUrl) {
+    mediaScore = 0.65;
+  }
+
+  // 2. Deck depth & completeness (30%)
+  const liveFacts = Array.isArray(card.facts) ? card.facts.length : 0;
+  const archiveFacts = card.metadata?.archiveFactCount ?? 0;
+  const fallbackFacts = card.declaredCardCount ? Math.max(0, card.declaredCardCount - 2) : 0;
+  const factCount = liveFacts > 0 ? liveFacts : archiveFacts > 0 ? archiveFacts : fallbackFacts;
+  let depthScore = factCount >= 8 ? 1.0 : factCount >= 7 ? 0.85 : factCount >= 5 ? 0.65 : 0.2;
+  if (Array.isArray(card.takeaways) && card.takeaways.length >= 3) depthScore += 0.1;
+  if (Array.isArray(card.relatedTopics) && card.relatedTopics.length >= 1) depthScore += 0.05;
+  depthScore = clamp01(depthScore);
+
+  // 3. Source/article quality prior (20%, 0–100 scale; neutral 0.5 when absent)
+  const topicScore =
+    typeof card.topicQualityScore === 'number' && Number.isFinite(card.topicQualityScore) && card.topicQualityScore > 0
+      ? clamp01(card.topicQualityScore / 100)
+      : 0.5;
+
+  // 4. Hook tightness (10%)
+  const hookLen = (card.hookSection?.rawText || '').trim().length;
+  const hookScore = hookLen >= 60 && hookLen <= 260 ? 1.0 : hookLen > 0 ? 0.5 : 0.2;
+
+  return clamp01(0.4 * mediaScore + 0.3 * depthScore + 0.2 * topicScore + 0.1 * hookScore);
+}
+
+/**
+ * Evergreen DCR-first quality score (behind FF_EVERGREEN_DCR_RANKING).
+ *
+ * Uses a Bayesian posterior anchored to the card's intrinsic editorial prior
+ * so cold-start topics rank by content readiness immediately, then hands off
+ * smoothly to real Depth Conversion Rate signals (completion, goDeeper, saves,
+ * shares, light positive feedback + soft dwell tie-breaker; external
+ * sourceClicks excluded from primary DCR rank). Applies a gentle evergreen
+ * decay curve instead of crushing older archive gems.
+ */
+export function calculateEvergreenDcrQuality(
+  record: CardMetricRecord,
+  card: IntrinsicQualityCard | null | undefined,
+  dampener: number,
+  cfg: RankingConfig = config,
+  now: number = Date.now()
+): number {
+  const prior = calculateIntrinsicQualityPrior(card);
+  const imp = Math.max(0, record.impressions);
+  const k = Math.max(0, cfg.evergreenPriorStrength);
+
+  let empirical = prior;
+  if (imp > 0) {
+    const w = cfg.evergreenWeights;
+    const weightSum =
+      Math.abs(w.completion) +
+      Math.abs(w.goDeeper) +
+      Math.abs(w.saves) +
+      Math.abs(w.shares) +
+      Math.abs(w.positiveFeedback) +
+      Math.abs(w.dwell);
+    const completionRate = clamp01(record.completions / imp);
+    const goDeeperRate = clamp01(record.goDeeper / imp);
+    const saveRate = clamp01(record.saves / imp);
+    const shareRate = clamp01(record.shares / imp);
+    const positiveRate = clamp01(record.positiveFeedback / imp);
+    const avgDwellMs = record.dwellSamples > 0 ? record.activeDwellMs / record.dwellSamples : 0;
+    const normalizedDwell = clamp01(avgDwellMs / MAX_DWELL_MS);
+    const hook3sRate = clamp01(record.hookViewed3s / imp);
+    const dwellSignal = clamp01(0.5 * hook3sRate + 0.5 * normalizedDwell);
+
+    const raw =
+      w.completion * completionRate +
+      w.goDeeper * goDeeperRate +
+      w.saves * saveRate +
+      w.shares * shareRate +
+      w.positiveFeedback * positiveRate +
+      w.dwell * dwellSignal;
+    empirical = weightSum > 0 ? clamp01(raw / weightSum) : prior;
+  }
+
+  const posterior = imp + k > 0 ? (empirical * imp + prior * k) / (imp + k) : prior;
+
+  const createdMs =
+    Date.parse(record.createdAt || '') || Date.parse(card?.addedAt || '') || now;
+  const daysSinceAdded = Math.max(0, (now - createdMs) / (1000 * 60 * 60 * 24));
+  const decay = Math.pow(daysSinceAdded + 1, Math.max(0, cfg.evergreenDecayExponent));
+
+  return (posterior / decay) * clamp01(dampener);
 }
 
 /**
