@@ -4,17 +4,39 @@
 
 Read CONVENTIONS.md before any GitHub or git operation.
 
+## Feature & Spec-Change Pipeline
+When the user requests a feature, behavior change, or UI tweak, follow these 5 phases in order without skipping steps:
+
+1. **Spec Sync & Changelog (Gate 1):**
+   - Read `specs/state.yaml`, relevant files in `specs/`, `PRODUCT.md`, and `DESIGN.md` (if present).
+   - Update the matching spec file(s) so requirements accurately reflect the requested behavior, and append a dated entry under `## Changelog` at the bottom of each modified spec.
+   - Show the user a plain-English summary of the spec diff and ask for approval before creating a branch or planning code.
+2. **Plan & Architecture Audit (Gate 2):**
+   - Follow `bigpowers` (`plan-work`) on a feature branch (never `main`).
+   - Run the read-only `agent_team` planning graph (`bp-plan-graph.json`: planner → architect critic) to generate and audit the implementation and test plan in `specs/`. *(If `PI_WEB_HOSTNAME` is set, run this critique pass in-parent and note why).*
+   - Present the concise plan (including edge cases and regression tests) and ask for approval before writing code.
+3. **Implementation (`develop-tdd`):**
+   - Implement the approved plan using minimal, DRY edits and named exports.
+   - Add or update unit/integration tests (`node:test` via `npm test`) covering new behavior and edge cases.
+4. **Code, UX & Regression Audit:**
+   - Run full Preflight: `npm run typecheck && npm run lint && npm test`.
+   - For any UI/component change, run `npx impeccable detect` on modified UI files, run an `impeccable` review (`audit` and `polish`), and run `bp-review-graph.json` (`ui-design-critic` + architect critic).
+   - Run Playwright regression and accessibility checks (`npx playwright test`). Update visual snapshots only if the spec explicitly requested a layout/design change.
+5. **Live Browser Dog-Fooding & Land:**
+   - Start the dev server (`npm run dev` if not already running) and use `pi-playwright` to test the exact user flow in a mobile-first viewport (`390x844`) and desktop viewport—verifying primary behavior, fallback states, and zero console/network errors.
+   - Capture screenshots of the verified states for the user (per learned preference), update `specs/state.yaml`, and land via `GIT_BIGPOWERS_LAND=1 bash scripts/land-branch.sh <branch> "<msg>"`.
+
 ## Development Workflow
 - Always follow the `bigpowers` methodology for planning, coding, debugging, and verification in this repository.
 - Before starting any task or after an interruption, read `specs/state.yaml` and load the matching `bigpowers` skill (such as `survey-context`, `plan-work`, or the skill listed in `handoff.next_skill`).
 - Use `agent_team` (`/skill:pi-multiagent`) for read-only planning, architecture critique, and Impeccable UI/UX design reviews (`bp-planner`, `bp-architect-critic`, `ui-design-critic`), then execute code changes, tests, and `scripts/land-branch.sh` in the parent session.
 - Scope every run to ONE story (`eNNsNN`) at a time and stop after landing.
 
-
 ## Front-End & UI Design Quality
 - When creating or modifying any front-end, UI, layout, or styling code, load the `impeccable` skill and respect `PRODUCT.md` and `DESIGN.md` if present.
 - After front-end changes, before final verification, run an `impeccable` review pass (`audit` and `polish`).
-- Also run `npx impeccable detect` on modified UI files to catch anti-patterns, spacing/contrast issues, and layout bugs.
+- Run `npx impeccable detect` on modified UI files to catch anti-patterns, spacing/contrast issues, and layout bugs.
+- Verify UI behavior and visual baselines with `pi-playwright` / `npx playwright test` on mobile (`390x844`) and desktop viewports before landing.
 
 <!-- BEGIN bigpowers:context-routing -->
 ## Context Routing
