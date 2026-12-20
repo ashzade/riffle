@@ -16,18 +16,17 @@ import { stripSuppressedMedia, getSuppressionVersion } from '../services/mediaSu
  * Maximum fact cards in a topic's BASE deck (docs/riffle-improvements.md §3):
  * the standardized structure is 1 hook + 5–10 facts + 1 takeaways card, so
  * the deck never exceeds hook + 10 facts before the user acts. The base deck
- * is static — it does NOT grow while the user scrolls. The only growth path
- * is the explicit "Dive deeper" / Keep reading action on the Key Takeaways
- * card, which appends a batch of chapter cards (App `handleKeepReading`).
+ * is static — it does NOT grow while the user scrolls. ADR-0016 removed the
+ * "Dive deeper" chapter-append path; nothing grows the deck client-side.
  */
 export const MAX_FACT_CARDS = 11;
 
 /**
- * True when a card was appended by the Keep reading / "Dive deeper" flow
- * (App `handleKeepReading` → `chaptersToFeedCards`, ids shaped
- * `${topicId}::chapter-${chapterIndex}-${passageIndex}`). These are the
- * user's explicitly-requested extensions and are never capped by
- * MAX_FACT_CARDS — only the base deck is.
+ * True when a card is a chapter-extension slide — id shaped
+ * `${topicId}::chapter-${chapterIndex}-${passageIndex}`, the shape the
+ * (now-removed, ADR-0016) "Dive deeper" flow appended. Decks ingested
+ * before that removal still carry these cards, so they are still
+ * recognized: never capped by MAX_FACT_CARDS — only the base deck is.
  */
 export function isChapterExtensionCard(card: Pick<FeedCard, 'id'>): boolean {
   return /::chapter-\d+-\d+$/.test(card.id);
@@ -168,8 +167,8 @@ export function buildSummaryCard(topic: TopicDirectoryItem, base?: FeedCard): Fe
 export function getDeckContentCards(topic: Pick<TopicDirectoryItem, 'cards' | 'sourceOrigin'>): FeedCard[] {
   const baseCards = topic.cards.filter((c) => !isChapterExtensionCard(c));
   const extensionCards = topic.cards.filter((c) => isChapterExtensionCard(c));
-  // Chapter-extension cards are already one passage per slide (chaptersToFeedCards)
-  // and are returned verbatim — no re-chunking, no cap.
+  // Chapter-extension cards are already one passage per slide and are
+  // returned verbatim — no re-chunking, no cap.
   return [...modularizeTopicCards(baseCards).slice(0, MAX_FACT_CARDS), ...extensionCards];
 }
 

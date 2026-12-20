@@ -367,7 +367,6 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
     // the funnel, not credited as depth.
     if (
       event.eventType === 'DEEP_DIVE_EXPAND' ||
-      event.eventType === 'GO_DEEPER_OPEN' ||
       event.eventType === 'RELATED_TOPIC_CLICK' ||
       event.eventType === 'TOPIC_COMPLETE' ||
       event.eventType === 'TOPIC_SAVE' ||

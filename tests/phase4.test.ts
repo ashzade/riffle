@@ -5,74 +5,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { chaptersToFeedCards } from '../src/utils/chapterCards.js';
-import type { TopicChapterDTO } from '../src/services/feedService.js';
 import { getDeckContentCards, MAX_FACT_CARDS } from '../src/utils/topicDeck.js';
 import { getArchiveStore } from '../server/archiveStore.js';
 import { buildArticleChapters, resolveArchiveTopicId } from '../server/chapterExtraction.js';
 import type { FeedCard } from '../src/types/index.js';
-
-// ============================================================================
-// 4.4 Keep reading — chapter → slide conversion
-// ============================================================================
-
-const CHAPTERS: TopicChapterDTO[] = [
-  {
-    chapterIndex: 0,
-    sectionTitle: 'Aftermath',
-    passages: [
-      'The discovery reshaped how historians understand the era entirely.',
-      'New evidence surfaced decades later in a forgotten attic.',
-      '', // empty passage must be skipped
-      'Archives confirm the account with three independent sources.',
-    ],
-    mediaUrl: 'https://example.org/ch0.mp4',
-    mediaType: 'video',
-    mediaAttribution: 'NASA',
-  },
-  {
-    chapterIndex: 1,
-    sectionTitle: 'Legacy',
-    passages: [
-      'Its legacy persists in modern research and public memory today.',
-      'Museums now display the original artifacts from the site.',
-    ],
-  },
-];
-
-test('chaptersToFeedCards: one passage = one slide, stable ids, empty skipped', () => {
-  const cards = chaptersToFeedCards(CHAPTERS, 'topic_a', 'Topic A', 'https://en.wikipedia.org/wiki/Topic_A');
-  // 3 non-empty + 2 non-empty
-  assert.equal(cards.length, 5);
-  assert.equal(cards[0].id, 'topic_a::chapter-0-0');
-  assert.equal(cards[2].id, 'topic_a::chapter-0-3'); // empty passage 1 skipped; ids track the passage slot
-  assert.equal(cards[3].id, 'topic_a::chapter-1-0');
-  assert.ok(cards.every((c) => c.topicId === 'topic_a'));
-  assert.ok(cards.every((c) => c.cardType === 'statement'));
-  assert.ok(cards.every((c) => c.sourceUrl === 'https://en.wikipedia.org/wiki/Topic_A'));
-});
-
-test('chaptersToFeedCards: chapter media rides on the first slide only', () => {
-  const cards = chaptersToFeedCards(CHAPTERS, 'topic_a', 'Topic A', 'https://x');
-  assert.equal(cards[0].mediaUrl, 'https://example.org/ch0.mp4');
-  assert.equal(cards[0].videoUrl, 'https://example.org/ch0.mp4');
-  assert.equal(cards[0].mediaType, 'video');
-  assert.equal(cards[0].mediaAttribution, 'NASA');
-  assert.equal(cards[0].focusTag, 'Aftermath');
-  // Second slide of the same chapter: no duplicate media
-  assert.equal(cards[1].mediaUrl, undefined);
-  assert.equal(cards[1].videoUrl, undefined);
-  assert.equal(cards[1].focusTag, 'Aftermath');
-  // Chapter 1 has no media
-  assert.equal(cards[3].mediaUrl, undefined);
-  assert.equal(cards[3].focusTag, 'Legacy');
-});
-
-test('chaptersToFeedCards: stable across calls (append-only identity)', () => {
-  const a = chaptersToFeedCards(CHAPTERS, 't', 'T', 'u');
-  const b = chaptersToFeedCards(CHAPTERS, 't', 'T', 'u');
-  assert.deepEqual(a.map((c) => c.id), b.map((c) => c.id));
-});
 
 // ============================================================================
 // 4.4 Keep reading — static base deck + explicit chapter extension

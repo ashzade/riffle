@@ -11,7 +11,7 @@
  *     a tree without GA.
  *  2. ENABLED: with an ID, init loads gtag.js once, runs the standard
  *     dataLayer + config sequence, and fires exactly one page_view.
- *  3. CONTRACT: the seven telemetryService recorders mirror the funnel into
+ *  3. CONTRACT: the six telemetryService recorders mirror the funnel into
  *     GA with the pinned event names and parameters — topic_id/card_id plus
  *     channel (share) and gesture (deep_dive) — and nothing else (the free
  *     text a recorder carries first-party must not leak into GA).
@@ -97,14 +97,13 @@ function firedEvents(globals: GaGlobals): unknown[][] {
   );
 }
 
-/** The seven recorders, in funnel order — the ADR-0014 contract surface. */
+/** The six recorders, in funnel order — the ADR-0014 contract surface. */
 function fireFunnelRecorders(): void {
   telemetryQueue.recordTopicView('card-1', 'topic-1');
   telemetryQueue.recordCardView('card-2', 'topic-1');
   telemetryQueue.recordTopicComplete('card-3', 'topic-1');
   telemetryQueue.recordShare('card-4', 'topic-1', 'url');
   telemetryQueue.recordDeepDive('card-5', 'topic-1');
-  telemetryQueue.recordGoDeeperOpen({ cardId: 'card-6', topicId: 'topic-1' });
   // relatedTitle is free text: first-party only, must never reach GA.
   telemetryQueue.recordRelatedTopicClick('card-7', 'topic-1', {
     relatedTitle: 'Free text that must not leak into GA',
@@ -164,7 +163,7 @@ test('with an ID: gtag.js loads once, configures, and fires exactly one page_vie
 // 3. The contract — recorders mirror the funnel into GA, parameters pinned
 // ============================================================================
 
-test('the seven recorders mirror the pinned funnel contract into GA', () => {
+test('the six recorders mirror the pinned funnel contract into GA', () => {
   const { globals, service } = fakeGa('G-TESTID1');
   service.init();
   setGaServiceForTests(service);
@@ -177,7 +176,6 @@ test('the seven recorders mirror the pinned funnel contract into GA', () => {
       ['event', 'topic_complete', { card_id: 'card-3', topic_id: 'topic-1' }],
       ['event', 'share', { card_id: 'card-4', topic_id: 'topic-1', channel: 'url' }],
       ['event', 'deep_dive', { card_id: 'card-5', topic_id: 'topic-1', gesture: 'expand' }],
-      ['event', 'deep_dive', { card_id: 'card-6', topic_id: 'topic-1', gesture: 'go_deeper_open' }],
       ['event', 'deep_dive', { card_id: 'card-7', topic_id: 'topic-1', gesture: 'related_click' }],
     ]);
   } finally {
@@ -215,7 +213,6 @@ test('first-party telemetry is identical with GA on and with GA off', async () =
     'TOPIC_COMPLETE',
     'SHARE',
     'DEEP_DIVE_EXPAND',
-    'GO_DEEPER_OPEN',
     'RELATED_TOPIC_CLICK',
   ]);
 });

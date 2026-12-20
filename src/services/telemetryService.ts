@@ -219,7 +219,7 @@ export function deckOpenTriggerForAdvance(origin?: 'keyboard'): DeckOpenTrigger 
   return origin === 'keyboard' ? 'keyboard' : 'button';
 }
 
-/** story: e02s01 — input for the footer tap that is the moment DCR measures. */
+/** story: e02s02 — field shape the deck-open funnel stage builds on. */
 export interface DepthConversionInput {
   cardId: string;
   topicId?: string;
@@ -237,23 +237,6 @@ export interface DeckOpenInput extends DepthConversionInput {
 function definedFields(fields: Record<string, unknown>): Record<string, unknown> | undefined {
   const kept = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
   return Object.keys(kept).length > 0 ? kept : undefined;
-}
-
-/**
- * The exact payload the footer CTA puts on the wire for a depth conversion.
- *
- * A pure function so tests/diveDeeperDcr.test.ts can hand it to the real server
- * intake. The client's event name and the server's switch statement are a
- * contract, and until e02s02 nothing in the suite crossed it — which is how
- * DECK_OPENED ended up inside the north-star numerator.
- */
-export function buildDepthConversionEvent(input: DepthConversionInput): Omit<ClientQueuedEvent, 'deviceId'> {
-  return {
-    cardId: input.cardId,
-    topicId: input.topicId,
-    eventType: 'GO_DEEPER_OPEN',
-    metadata: definedFields({ pool: input.pool, isResurfaced: input.isResurfaced }),
-  };
 }
 
 /** story: e02s02 — the deck-open stage payload: measured, never credited as depth. */
@@ -621,17 +604,6 @@ class TelemetryClientQueue {
       eventType: 'GESTURE_ERROR',
       metadata: { direction },
     });
-  }
-
-  /**
-   * The depth conversion the north-star DCR measures (e02s01): the reader tapped
-   * "Dive deeper" on the takeaways card and a chapter actually arrived. This used
-   * to fire on the first carousel swipe, which is why deck open looked like depth.
-   * Server side, telemetryQueue counts it into depthConvertedSessions.
-   */
-  recordGoDeeperOpen(input: DepthConversionInput) {
-    this.enqueue(buildDepthConversionEvent(input));
-    gaTrack('deep_dive', { card_id: input.cardId, topic_id: input.topicId, gesture: 'go_deeper_open' });
   }
 
   /**

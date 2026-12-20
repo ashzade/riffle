@@ -10,8 +10,6 @@ import type { NarrativeGroup } from '../data/curationConfig';
 import { telemetryQueue } from '../services/telemetryService';
 import { ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
-import { chapterFooterState, type TopicChapterState } from '../utils/chapterPromise';
-import { isChapterExtensionCard } from '../utils/topicDeck';
 import { prefersReducedMotion } from '../hooks/useReducedMotion';
 import { useFocusTrap, isAnyOverlayTrapped } from '../hooks/useFocusTrap';
 
@@ -123,15 +121,6 @@ interface FeedContainerProps {
   onHelpOpened?: (trigger: 'swipe' | 'keyboard' | 'a11y') => void;
   /** Called when vertical topic navigation occurs (swipe vs button) */
   onVerticalNavigation?: (method: 'swipe' | 'button') => void;
-  /**
-   * V1 "Dive deeper" (docs/v2/phase_4 task 4): per-topic chapter state
-   * (App-owned) — hasMore drives the CTA, loading the inline spinner.
-   */
-  keepReadingTopicState?: Record<string, TopicChapterState>;
-  /** Fetch the next chapter batch for a topic. */
-  keepReadingForTopic?: (topicId: string) => void;
-  /** Advance request for the horizontal carousel (first new slide). */
-  keepReadingAdvanceTopic?: { topicId: string; cardId: string; nonce: number };
 
   /** Number of topics read today, shown on the terminal loading screen */
   readTodayCount?: number;
@@ -179,9 +168,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   onOnboardingComplete,
   onHelpOpened,
   onVerticalNavigation,
-  keepReadingTopicState,
-  keepReadingForTopic,
-  keepReadingAdvanceTopic,
   readTodayCount = 0,
   isFirstVisit,
   feedExhaustion = null,
@@ -878,16 +864,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               }
             : undefined;
 
-          // e02s03: one derivation for what this deck may claim about chapters, so
-          // "the supply ran out" cannot be read as coverage of every chapter the article has.
-          const footer = chapterFooterState({
-            keepReading: keepReadingTopicState?.[topic.id],
-            topicChaptersRemaining: topic.chaptersRemaining,
-            // Deck truth, not session state: a chapter slide is in the deck only if it
-            // was appended. Consumption is what earns the coverage claim (e02s03).
-            chaptersConsumed: Boolean(topic.cards?.some(isChapterExtensionCard)),
-          });
-
           return (
             <TopicRow
               key={topic.id}
@@ -924,22 +900,13 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               onOpenHelp={openHelp}
               savedTopicIds={savedTopicIds ?? savedCardIds}
               onToggleSave={onToggleSave ?? onSaveToggle}
-              // V1 "Dive deeper" (docs/v2/phase_4 task 4)
-              hasMoreChapters={footer.hasMoreChapters}
-              keepReadingLoading={keepReadingTopicState?.[topic.id]?.loading ?? false}
-              keepReadingError={keepReadingTopicState?.[topic.id]?.error}
-              onKeepReading={keepReadingForTopic ? () => keepReadingForTopic(topic.id) : undefined}
-              keepReadingAdvance={
+              slideAdvance={
                 jumpSlideTargetRef.current &&
                 jumpSlideTargetRef.current.topicId === topic.id &&
                 jumpSlideTargetRef.current.nonce === jumpToTopicRequest?.nonce
                   ? jumpSlideTargetRef.current
-                  : keepReadingAdvanceTopic && keepReadingAdvanceTopic.topicId === topic.id
-                    ? keepReadingAdvanceTopic
-                    : undefined
+                  : undefined
               }
-              fullArticleCovered={footer.fullArticleCovered}
-              chaptersUnavailable={footer.chaptersUnavailable}
               transitionStyle={transitionStyle}
               onRegisterHorizontalNav={registerHorizontalNav}
             />

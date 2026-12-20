@@ -122,22 +122,3 @@ test('e02s02: a deck open contributes no per-device personalization signal', () 
   assert.equal(signals.get(cardId)?.goDeeper ?? 0, 0, 'a deck open must not steer the next feed via card affinity');
   assert.equal(signals.get(topicId)?.goDeeper ?? 0, 0, 'a deck open must not steer the next feed via topic interest');
 });
-
-test('e02s02: a deliberate go-deeper still converts (guard against over-removal)', () => {
-  const device = 'e02s02-dev-guard';
-  const before = getDepthConversionRate();
-
-  enqueueTelemetryEvent({
-    deviceId: device,
-    cardId: 'e02s02-card-guard',
-    topicId: 'e02s02-topic-guard',
-    eventType: 'GO_DEEPER_OPEN',
-  });
-
-  const after = getDepthConversionRate();
-  assert.equal(
-    after.depthConvertedSessions,
-    before.depthConvertedSessions + 1,
-    'removing DECK_OPENED must not remove GO_DEEPER_OPEN, which is the moment DCR measures'
-  );
-});

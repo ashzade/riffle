@@ -156,26 +156,3 @@ test(
     assert.ok(body.topic?.id, 'retired payload carries the topic');
   }
 );
-
-test(
-  'HTTP: /api/topics/:id/chapters streams ordered chapter pages',
-  { skip: !BASE ? 'set PHASE6_TEST_BASE=http://localhost:PORT to run HTTP checks' : false, timeout: 20000 },
-  async () => {
-    const { pool } = await import('../src/db/index.js');
-    const r = await pool!.query(`
-      SELECT t.id AS tid, COUNT(*) AS n
-      FROM topics t JOIN topic_chapters ch ON ch.topic_id = t.id
-      WHERE t.retired_at IS NULL
-      GROUP BY t.id ORDER BY n DESC LIMIT 1
-    `);
-    assert.ok(r.rows.length > 0, 'test DB must contain a topic with chapters');
-    const { tid, n } = r.rows[0] as { tid: string; n: string };
-    const res = await fetch(`${BASE}/api/topics/${tid}/chapters?after=0&limit=10`);
-    assert.equal(res.status, 200);
-    const body: any = await res.json();
-    assert.ok(Array.isArray(body.chapters));
-    assert.equal(body.chapters.length, Math.min(10, Number(n)));
-    const idxs = body.chapters.map((c: any) => c.chapterIndex);
-    assert.deepEqual(idxs, [...idxs].sort((a, b) => a - b), 'chapters arrive in index order');
-  }
-);

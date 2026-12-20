@@ -5,7 +5,7 @@
  * module loads Google's gtag.js and mirrors the reader funnel into GA4: one
  * `page_view` per app load plus five custom events — `topic_view`,
  * `card_view`, `topic_complete`, `share`, and `deep_dive` — emitted from the
- * telemetryService recorders, with the three depth-conversion gestures
+ * telemetryService recorders, with the two depth-conversion gestures
  * distinguished by a `gesture` parameter.
  *
  * Unset or empty ID (the shipped default) means every entry point is a
@@ -21,8 +21,8 @@
 /** The five funnel events GA mirrors — one choke point each, in telemetryService. */
 export type GaEventName = 'topic_view' | 'card_view' | 'topic_complete' | 'share' | 'deep_dive';
 
-/** The three depth-conversion gestures, distinguished on the `deep_dive` event. */
-export type GaGesture = 'expand' | 'go_deeper_open' | 'related_click';
+/** The two depth-conversion gestures, distinguished on the `deep_dive` event. */
+export type GaGesture = 'expand' | 'related_click';
 
 /** GA event parameters — content identifiers only (ADR-0014 privacy constraints). */
 export interface GaEventParams {

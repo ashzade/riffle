@@ -72,9 +72,6 @@ export interface RiffleCardMetadata {
   // V1 feed ordering flags (docs/v2/phase_3 task 2).
   isTodaysTopic?: boolean;
   isNewSinceLastVisit?: boolean;
-  // V1 "Dive deeper" (docs/v2/phase_4 task 4): chapters remaining past the
-  // initial deck (absent = the article is fully covered by the deck).
-  chaptersRemaining?: number;
   // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): 3–5 resolved,
   // valid, non-retired related topics stamped server-side at delivery.
   relatedResolved?: RelatedTopicRef[];
@@ -606,12 +603,11 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     isResurfaced: card.metadata.isResurfaced,
     isTodaysTopic: card.metadata.isTodaysTopic,
     isNewSinceLastVisit: card.metadata.isNewSinceLastVisit,
-    // V1 (docs/v2/phase_4): dispute kicker + Keep-reading availability.
+    // V1 (docs/v2/phase_4): dispute kicker.
     // Pool / archive cards carry the kicker in metadata; live cards carry it
     // top-level. Read both (V1 gap F-02: links showed no dispute label).
     disputeLabel: card.disputeLabel ?? card.metadata?.disputeLabel,
     contentNote: card.contentNote ?? card.metadata?.contentNote ?? null,
-    chaptersRemaining: card.metadata?.chaptersRemaining,
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',
     leadAttribution: card.leadAttribution || 'Via Wikipedia',
     videoUrl: card.videoUrl,
@@ -899,42 +895,6 @@ export async function fetchSharedTopic(cardId: string): Promise<SharedTopicResul
   } catch (err) {
     console.warn('Failed to resolve shared topic:', err);
     return { kind: 'unknown' };
-  }
-}
-
-/** Ordered post-deck chapter (docs/v2/phase_2 task 2 ingestion). */
-export interface TopicChapterDTO {
-  chapterIndex: number;
-  sectionTitle: string | null;
-  passages: string[];
-  mediaUrl?: string | null;
-  mediaType?: 'video' | 'image' | 'text_dominant' | null;
-  mediaAttribution?: string | null;
-}
-
-export interface ChaptersResponse {
-  chapters: TopicChapterDTO[];
-  hasMore: boolean;
-}
-
-/**
- * "Dive deeper" (docs/v2/phase_4 task 4): fetch the next batch of chapters
- * of a topic's source article, paginated after `afterIndex`.
- */
-export async function fetchTopicChapters(
-  topicId: string,
-  afterIndex = -1,
-  limit = 10
-): Promise<ChaptersResponse | null> {
-  try {
-    const res = await fetch(
-      `/api/topics/${encodeURIComponent(topicId)}/chapters?afterIndex=${afterIndex}&limit=${limit}`
-    );
-    if (!res.ok) return null;
-    return (await res.json()) as ChaptersResponse;
-  } catch (err) {
-    console.warn('Failed to fetch topic chapters:', err);
-    return null;
   }
 }
 

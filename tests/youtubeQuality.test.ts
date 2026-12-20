@@ -422,6 +422,12 @@ test('R10: fallback keep-all on invalid JSON, flag off, no key, cooldown', () =>
     delete process.env.MEDIA_FLAG_VIDEO_JUDGE;
   }
 
+  // The no-key and cooldown postures are Gemini-path behaviors: a configured
+  // local LLM (AI_CURATION_LOCAL_URL) takes precedence and would skip both
+  // early returns. Clear it for this block (and restore it after) so the
+  // assertions are deterministic regardless of the host's AI-curation config.
+  const prevLocalUrl = process.env.AI_CURATION_LOCAL_URL;
+  delete process.env.AI_CURATION_LOCAL_URL;
   const prevKey = process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_API_KEY;
   try {
@@ -442,6 +448,7 @@ test('R10: fallback keep-all on invalid JSON, flag off, no key, cooldown', () =>
     assert.ok(isAiCurationInCooldown());
   } finally {
     _setAiCurationCooldownUntilMs(0);
+    if (prevLocalUrl !== undefined) process.env.AI_CURATION_LOCAL_URL = prevLocalUrl;
   }
 }));
 
@@ -459,12 +466,22 @@ test('R10: bounded retries on retryable errors, then keep-all; success after ret
 }));
 
 test('R10 (D5): a 429 opens the SHARED aiCurator cooldown and keeps all', () => withGeminiKey(async () => {
-  const f = fakeAdapter([new Error('429 rate limit exhausted')]);
-  const out = await judgeVideoCandidates([jc(1)], { adapter: f.adapter, maxRetries: 0 });
-  assert.equal(out.fallbackReason, 'quota');
-  assert.deepEqual(out.candidates.map((c) => c.title), ['video 1']);
-  assert.ok(isAiCurationInCooldown(), 'shared cooldown must be open');
-  _setAiCurationCooldownUntilMs(0);
+  // D5's shared cooldown is a Gemini-path behavior: a configured local LLM
+  // (AI_CURATION_LOCAL_URL) takes precedence and would skip opening it. Clear
+  // it for this test (and restore it after) so the assertion is deterministic
+  // regardless of the host's AI-curation config.
+  const prevLocalUrl = process.env.AI_CURATION_LOCAL_URL;
+  delete process.env.AI_CURATION_LOCAL_URL;
+  try {
+    const f = fakeAdapter([new Error('429 rate limit exhausted')]);
+    const out = await judgeVideoCandidates([jc(1)], { adapter: f.adapter, maxRetries: 0 });
+    assert.equal(out.fallbackReason, 'quota');
+    assert.deepEqual(out.candidates.map((c) => c.title), ['video 1']);
+    assert.ok(isAiCurationInCooldown(), 'shared cooldown must be open');
+  } finally {
+    _setAiCurationCooldownUntilMs(0);
+    if (prevLocalUrl !== undefined) process.env.AI_CURATION_LOCAL_URL = prevLocalUrl;
+  }
 }));
 
 test('R10: judge never throws — adapter that rejects synchronously still keeps all', () => withGeminiKey(async () => {

@@ -6,7 +6,7 @@ import { getCategoryGradient } from '../../utils/categoryGradients';
 import { CardMoreMenu } from '../CardMoreMenu';
 import { telemetryQueue } from '../../services/telemetryService';
 import { getDeckTakeaways, getDeckReadSeconds } from '../../utils/topicDeck';
-import { chapterPromiseCopy, endOfDeckCopy } from '../../utils/chapterPromise';
+import { END_NOTE_GENERIC } from '../../utils/chapterPromise';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideBackButton } from '../WideCardFooterControls';
 import { RiffleLogo } from '../RiffleLogo';
@@ -39,21 +39,6 @@ interface SummaryCardProps {
   totalCards?: number;
   onPrevFact?: () => void;
   isLoadingNextTopic?: boolean;
-  /**
-   * V1 "Dive deeper" (docs/v2/phase_4 task 4): the article continues past
-   * this deck — render the primary "Dive deeper — Next chapter" CTA.
-   */
-  hasMoreChapters?: boolean;
-  keepReadingLoading?: boolean;
-  keepReadingError?: string;
-  onKeepReading?: () => void;
-  /** The deck now covers the full article (no chapters remain). */
-  fullArticleCovered?: boolean;
-  /**
-   * e02s03: a dive deeper asked for chapters and the source had none. The deck
-   * ran out of supply — which is not the same claim as covering every chapter.
-   */
-  chaptersUnavailable?: boolean;
 }
 
 /**
@@ -61,10 +46,9 @@ interface SummaryCardProps {
  * injected as the final card (N+1) of every topic deck. 3 extracted
  * takeaways + estimated read time + "Keep exploring" rail.
  *
- * Footer hierarchy: this card is the deck's depth-conversion moment — a
- * reader who reached it is interested. When chapters remain, "Dive deeper"
- * owns the thumb-zone footer and up-next drops to a quiet row beneath it;
- * otherwise the standard up-next pill remains, as on every other card.
+ * Footer (ADR-0016): the standard up-next pill, as on every other card. The
+ * "Dive deeper" chapter CTA that once owned this thumb zone is removed — a
+ * deck now ends with the generic end-of-deck line, never a chapter promise.
  */
 export const SummaryCard: React.FC<SummaryCardProps> = ({
   card,
@@ -77,12 +61,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   cardIndex = 0,
   onPrevFact,
   isLoadingNextTopic = false,
-  hasMoreChapters,
-  keepReadingLoading,
-  keepReadingError,
-  onKeepReading,
-  fullArticleCovered,
-  chaptersUnavailable,
   saved = false,
   onToggleSave,
 }) => {
@@ -111,108 +89,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   const sourceLabel = topic.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic.cards[0]?.sourceUrl;
   const effectiveCardId = canonicalCardId ?? topic.cardId ?? card.id;
-
-  // Depth conversion owns the footer: when chapters remain, "Dive deeper"
-  // is the card's primary action and the up-next pill yields to a quiet row.
-  const hasDiveDeeper = Boolean(hasMoreChapters && onKeepReading);
-
-  const renderDiveDeeper = (wide: boolean) => (
-    <button
-      type="button"
-      onClick={onKeepReading}
-      disabled={keepReadingLoading}
-      className={`inline-flex items-center justify-center gap-2 min-h-[52px] px-6 rounded-full bg-[#18623D] hover:bg-[#134C2F] disabled:opacity-60 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-[0.99] shadow-xs disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2 flex-1 ${
-        wide ? 'max-w-[420px]' : 'min-w-0'
-      }`}
-      aria-label="Dive deeper — load the next chapter"
-    >
-      {keepReadingLoading ? (
-        <>
-          <span
-            className="w-4 h-4 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin riffle-motion"
-            aria-hidden
-          />
-          Loading chapter…
-        </>
-      ) : (
-        <>
-          <span>Dive deeper</span>
-          <ArrowRight className="w-4 h-4" />
-        </>
-      )}
-    </button>
-  );
-
-  // e02s03: `topic.chaptersRemaining` is already the server's count of chapters left
-  // AFTER this deck, so the serve-time promise is that number and cannot exceed the
-  // supply. The clamp for chapters actually consumed lives in App's dive deeper; here
-  // subtracting the deck length would silence the promise entirely (proved on a
-  // headless run: 8-card deck, 30 chapters left, nothing promised).
-  const promiseText = chapterPromiseCopy(topic?.chaptersRemaining ?? 0, Boolean(hasMoreChapters));
-  const chapterPromise = promiseText ? (
-    <p className="px-1.5 text-[11px] font-mono tracking-[0.02em] text-[#5B6B61] leading-[1.5]">
-      {promiseText}
-    </p>
-  ) : null;
-
-  const keepReadingErrorLine =
-    hasDiveDeeper && keepReadingError && !keepReadingLoading ? (
-      <p className="px-1.5 text-[12px] font-sans text-[#8A6420]" role="status">
-        {keepReadingError}
-      </p>
-    ) : null;
-
-  // Quiet up-next: same destination, half the voice — rendered only when
-  // "Dive deeper" holds the footer.
-  const renderQuietUpNext = () => (
-    <button
-      type="button"
-      onClick={handleUpNextClick}
-      className="w-full min-h-[40px] inline-flex items-center gap-2.5 px-1.5 text-left rounded-full text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-      aria-label={`Up next: ${nextTopic?.displayName ?? 'next topic'}`}
-    >
-      <span className="shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em]">
-        Next{nextTopic?.feedReason ? ` · ${nextTopic.feedReason}` : ''}
-      </span>
-      <span className="min-w-0 flex-1 font-display font-semibold text-[14px] leading-tight truncate text-[#10231A]">
-        {nextTopic?.displayName ?? 'Next topic'}
-      </span>
-      {isLoadingNextTopic ? (
-        <span
-          className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#5B6B61]/30 border-t-[#10231A] animate-spin riffle-motion shrink-0"
-          aria-hidden
-        />
-      ) : (
-        <ArrowRight className="w-4 h-4 shrink-0" />
-      )}
-    </button>
-  );
-
-  // Wide: up-next keeps pill geometry but drops to an outlined ghost beside
-  // the solid primary — horizontal room fits both honestly.
-  const renderQuietUpNextWide = () => (
-    <button
-      type="button"
-      onClick={handleUpNextClick}
-      className="shrink-0 min-w-0 max-w-[360px] inline-flex items-center gap-2.5 min-h-[44px] pl-4 pr-3 rounded-full border border-[#1F7A4D]/40 hover:border-[#1F7A4D] hover:bg-[#CFE8D5]/40 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-      aria-label={`Up next: ${nextTopic?.displayName ?? 'next topic'}`}
-    >
-      <span className="shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-        Up next
-      </span>
-      <span className="min-w-0 font-display font-semibold text-[14px] leading-tight truncate text-[#18623D]">
-        {nextTopic?.displayName ?? 'Next topic'}
-      </span>
-      {isLoadingNextTopic ? (
-        <span
-          className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#5B6B61]/30 border-t-[#10231A] animate-spin riffle-motion shrink-0"
-          aria-hidden
-        />
-      ) : (
-        <ArrowRight className="w-4 h-4 shrink-0 text-[#18623D]" />
-      )}
-    </button>
-  );
 
   const contentNoteBlock = topic.contentNote ? (
     <p className="text-[11px] font-mono font-medium uppercase tracking-[0.12em] text-[#5B6B61]">
@@ -428,13 +304,13 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     </button>
   );
 
-  // One end-of-topic message family: earned coverage, exhausted supply, or a
-  // deck that never had a chapter supply (endOfDeckCopy picks between them).
-
+  // ADR-0016: one end-of-deck line, true of every ending — where the reader
+  // is, not what the deck covered. Rendered under the takeaways when there
+  // are any; when there are none it stands alone (see takeawaysList).
   const endNote =
-    !hasDiveDeeper && takeaways.length > 0 ? (
+    takeaways.length > 0 ? (
       <p className="relative z-10 font-sans text-[14px] sm:text-[15px] leading-[1.6] text-[#5B6B61]">
-        {endOfDeckCopy({ fullArticleCovered, chaptersUnavailable })}
+        {END_NOTE_GENERIC}
       </p>
     ) : null;
 
@@ -458,13 +334,13 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           </li>
         ))}
       </ul>
-    ) : hasDiveDeeper ? null : (
+    ) : (
       <p className={`font-sans font-normal text-[#5B6B61] leading-[1.6] relative z-10 ${wide ? 'text-[17px]' : 'text-[15px]'}`}>
-        {endOfDeckCopy({ fullArticleCovered, chaptersUnavailable })}
+        {END_NOTE_GENERIC}
       </p>
     );
 
-  const keepReadingBlock =
+  const endNoteBlock =
     contentNoteBlock || endNote ? (
       <>
         {contentNoteBlock && <div className="relative z-10">{contentNoteBlock}</div>}
@@ -488,7 +364,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             </h3>
             <div className="flex flex-col gap-5 select-text">
               {takeawaysList(true)}
-              {keepReadingBlock}
+              {endNoteBlock}
               {renderKeepExploring(true)}
             </div>
             </div>
@@ -497,21 +373,8 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           <div className="shrink-0 mt-5 border-t border-[#E1E3DC] pt-5">
             <div className="flex items-center gap-2.5 flex-wrap">
               <WideBackButton currentIndex={cardIndex} onPrevFact={onPrevFact} />
-              {hasDiveDeeper ? (
-                <>
-                  {renderDiveDeeper(true)}
-                  {renderQuietUpNextWide()}
-                </>
-              ) : (
-                renderUpNextPill(true)
-              )}
+              {renderUpNextPill(true)}
             </div>
-            {hasDiveDeeper && (
-              <div className="mt-1.5 flex flex-col gap-1">
-                {chapterPromise}
-                {keepReadingErrorLine}
-              </div>
-            )}
             <p className="mt-2 text-[11px] font-mono tracking-[0.06em] text-[#5B6B61]">
               ← → flip cards · ↑ ↓ next topic
             </p>
@@ -537,14 +400,13 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           </h3>
 
           <div className="mb-5 select-text">{takeawaysList(false)}</div>
-          <div className="flex flex-col gap-3 mb-5">{keepReadingBlock}</div>
+          <div className="flex flex-col gap-3 mb-5">{endNoteBlock}</div>
           {renderKeepExploring(false)}
         </div>
 
-        {/* Footer: depth conversion first. Dive deeper (when chapters
-            remain) shares the thumb zone with back; up-next yields to a
-            quiet row beneath. Otherwise the standard pill stands alone. */}
-        <div className="shrink-0 px-4 pb-4 pt-1 sm:px-5 sm:pb-5 flex flex-col gap-1.5">
+        {/* Footer (ADR-0016): back + the standard up-next pill — the Dive
+            Deeper chapter CTA that once owned this thumb zone is removed. */}
+        <div className="shrink-0 px-4 pb-4 pt-1 sm:px-5 sm:pb-5">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -556,15 +418,8 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            {hasDiveDeeper ? renderDiveDeeper(false) : renderUpNextPill(false)}
+            {renderUpNextPill(false)}
           </div>
-          {hasDiveDeeper ? (
-            <>
-              {chapterPromise}
-              {renderQuietUpNext()}
-              {keepReadingErrorLine}
-            </>
-          ) : null}
         </div>
       </div>
     </article>
