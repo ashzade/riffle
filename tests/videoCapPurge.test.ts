@@ -6,7 +6,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { commonsFileName, findOverCapViolations, type StoredVideoRow } from '../server/videoCapPurge.ts';
+import {
+  commonsFileName,
+  findOverCapViolations,
+  resolveCommonsDurations,
+  type StoredVideoRow,
+} from '../server/videoCapPurge.ts';
+import { WIKIMEDIA_USER_AGENT } from '../server/wikimediaShared.ts';
 
 const CAP = 600;
 
@@ -52,4 +58,26 @@ test('findOverCapViolations treats a video exactly at the cap as allowed', () =>
   ];
   const violations = findOverCapViolations(rows, () => CAP, CAP);
   assert.equal(violations.length, 0);
+});
+
+test('resolveCommonsDurations sends WIKIMEDIA_USER_AGENT header and parses durations', async () => {
+  let seenUserAgent: string | undefined;
+  const mockFetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    const headers = new Headers(init?.headers);
+    seenUserAgent = headers.get('User-Agent') ?? undefined;
+    return new Response(
+      JSON.stringify({
+        query: {
+          pages: [
+            { title: 'File:Short clip.webm', videoinfo: [{ duration: 42.5 }] },
+          ],
+        },
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  }) as typeof fetch;
+
+  const durations = await resolveCommonsDurations(['Short_clip.webm'], mockFetch);
+  assert.equal(seenUserAgent, WIKIMEDIA_USER_AGENT);
+  assert.equal(durations.get('Short clip.webm'), 42.5);
 });

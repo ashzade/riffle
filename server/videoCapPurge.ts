@@ -17,6 +17,8 @@
  * (the YouTube quality gate re-checks them on its own cadence).
  */
 
+import { WIKIMEDIA_USER_AGENT } from './wikimediaShared.js';
+
 export interface StoredVideoRow {
   id: number;
   topicId: string;
@@ -95,7 +97,9 @@ export async function resolveCommonsDurations(
     // MediaWiki takes only ONE titles param and pipe-joins within it — repeated
     // params silently keep just the last title (that was the dry-run bug).
     url.searchParams.set('titles', batch.map((n) => `File:${n}`).join('|'));
-    const res = await fetchImpl(url);
+    const res = await fetchImpl(url, {
+      headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
+    });
     if (!res.ok) throw new Error(`Commons videoinfo HTTP ${res.status}`);
     const json = (await res.json()) as {
       query?: {
