@@ -26,6 +26,7 @@
 import { getArchiveStore, type ArchiveTopicRow, currentUtcDateStr } from './archiveStore.js';
 import { archiveDeckToCard } from './archiveDeck.js';
 import { evaluateTopicEligibility, SAFETY_SIGNALS_VERSION } from './eligibility.js';
+import { evaluateServerGenericTopic } from './genericTopicFilter.js';
 import { MIN_FACTS, deckMeetsFactFloor, normalizeTopicKey } from './textUtils.js';
 import type { RiffleCard, RiffleCardMetadata, RiffleMediaType } from './types.js';
 import { NARRATIVE_GROUPS, type NarrativeGroup } from '../src/data/curationConfig.js';
@@ -91,9 +92,17 @@ function trustedStoredSignals(row: ArchiveTopicRow): boolean {
  */
 export function evaluateArchiveServability(
   row: ArchiveTopicRow
-): { servable: boolean; reason?: 'no_deck' | 'safety' | 'safety_unverified'; reasons?: string[] } {
+): { servable: boolean; reason?: 'no_deck' | 'safety' | 'safety_unverified' | 'generic_topic'; reasons?: string[] } {
   if (row.retiredAt !== null) return { servable: false, reason: 'no_deck' };
   if ((row.factCount ?? 0) < MIN_FACTS) return { servable: false, reason: 'no_deck' };
+  const genericVerdict = evaluateServerGenericTopic(row.title);
+  if (genericVerdict.excluded) {
+    return {
+      servable: false,
+      reason: 'generic_topic',
+      reasons: [genericVerdict.reason || 'blocked_term'],
+    };
+  }
 
   const categories = row.categories || [];
   const verdict = evaluateTopicEligibility({

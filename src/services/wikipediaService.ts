@@ -17,6 +17,7 @@ import {
   isDisallowedContemporaryTopic,
   CandidateExtraction,
 } from '../utils/snippetPipeline';
+import { isGenericTopicTitle } from '../utils/genericTopicFilter';
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -591,6 +592,7 @@ export async function fetchRandomHistoricalTopics(
 
           // Qualification checks
           if (!data.title || !data.extract || data.extract.length < 120) return null;
+          if (isGenericTopicTitle(data.title)) return null;
           if (isDisallowedContemporaryTopic(data.extract) || isDisallowedContemporaryTopic(data.title)) return null;
           if (isTopicSeen(data.title, seenKeys, batchKeys)) return null;
 
@@ -697,6 +699,7 @@ async function refillCategoryQueue(category: string): Promise<string[]> {
     .map((m) => m.title)
     .filter((t): t is string => Boolean(t))
     .filter((title) => !/(^List of|_\(disambiguation\)$|_\(disambiguation\)\b)/.test(title))
+    .filter((title) => !isGenericTopicTitle(title))
     .filter((title) => !isDisallowedContemporaryTopic(title));
 
   categoryMemberQueue.set(category, titles);
@@ -855,6 +858,7 @@ export async function fetchDiscoveryTopics(
           // different canonical article than the category member name, so
           // display the canonical title (not the member name).
           const canonical = summary.title || title;
+          if (isGenericTopicTitle(canonical)) return null;
           const sourceUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(canonical)}`;
           return { canonical, summaryText, thumbnail: summary.thumbnail, sourceUrl };
         })

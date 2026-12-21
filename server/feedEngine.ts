@@ -12,6 +12,10 @@ import {
   getServingCandidates,
   cardSafetyVerdict,
 } from './servingIndex.js';
+import {
+  isServerGenericTopicExcluded,
+  loadGenericTopicConfig,
+} from './genericTopicFilter.js';
 import { getArchiveStore, currentUtcDateStr } from './archiveStore.js';
 import { stripReportedMediaFromCard } from './reportedMediaStore.js';
 import { DISCOVERY_CATEGORIES, type NarrativeGroup } from '../src/data/curationConfig.js';
@@ -668,6 +672,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   // ADR-0013: with an ACTIVE topic filter the strict match applies BEFORE
   // scoring. D4's shared/deep-link card bypasses the filter ONLY — it must
   // still pass the fact floor, safety gate, and seen/downvote exclusions.
+  const genericTopicConfig = loadGenericTopicConfig();
   const sharedRef = request.sharedTopicId;
   const eligibleCards = uniquePool.filter(
     (card) =>
@@ -675,6 +680,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       // V1 gap F-03: nothing reaches a reader without the safety gate, even a
       // card that is already in the pool (the pool predates the probes).
       cardSafetyVerdict(card).ok &&
+      !isServerGenericTopicExcluded(card.title, genericTopicConfig) &&
       !seenSet.has(card.id) &&
       !seenTitleKeys.has(normalizeTopicKey(card.title)) &&
       !downvotedIds.has(card.id) &&

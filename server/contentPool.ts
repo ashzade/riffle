@@ -475,6 +475,11 @@ import {
   type SensitivityConfig,
   type SensitivityVerdict,
 } from './sensitivityFilter.js';
+import {
+  loadGenericTopicConfig,
+  isServerGenericTopicExcluded,
+  type GenericTopicConfig,
+} from './genericTopicFilter.js';
 
 import { db } from '../src/db/index.ts';
 import { topics, cards } from '../src/db/schema.ts';
@@ -1863,6 +1868,7 @@ export interface HarvestRunState {
   existingIds: Set<string>;
   existingTitles: Set<string>;
   sensitivityConfig: SensitivityConfig;
+  genericTopicConfig?: GenericTopicConfig;
   currentYear: number;
   targetNewCards: number;
   perGroupCap: number;
@@ -1944,6 +1950,7 @@ async function walkCategoryMemberPages(
       .filter((t): t is string => typeof t === 'string' && t.length > 0 && !t.startsWith('List of'))
       .filter((t) => !NON_ARTICLE_NAMESPACE_RE.test(t))
       .filter((t) => !isTitleExcludedForGroup(group, t))
+      .filter((t) => !isServerGenericTopicExcluded(t, state.genericTopicConfig))
       // ADR-0011 Gate A (title-only, no categories yet): the
       // fetch-saving gate — excluded titles never reach batch
       // metadata or the per-title fetch.
@@ -1966,6 +1973,7 @@ async function walkCategoryMemberPages(
           recentPageviews: meta?.recentPageviews,
           isFeatured: meta?.isFeatured,
           isGood: meta?.isGood,
+          skipGenericFilter: true,
         });
         return { title: t, meta, tq };
       })
@@ -2067,6 +2075,7 @@ export async function refreshContentPool(): Promise<void> {
     // ADR-0011: platform-wide sensitivity filter. Config is re-read once per
     // run; currentYear is injected so the filter itself never reads the clock.
     const sensitivityConfig = loadSensitivityConfig();
+    const genericTopicConfig = loadGenericTopicConfig();
     const currentYear = new Date().getUTCFullYear();
     const newCards: RiffleCard[] = [];
     const TARGET_NEW_CARDS = 36;
@@ -2076,6 +2085,7 @@ export async function refreshContentPool(): Promise<void> {
       existingIds,
       existingTitles,
       sensitivityConfig,
+      genericTopicConfig,
       currentYear,
       targetNewCards: TARGET_NEW_CARDS,
       perGroupCap: PER_GROUP_CAP,

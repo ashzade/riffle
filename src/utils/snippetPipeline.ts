@@ -8,6 +8,8 @@
  *  - Startup pool cleaner & quality evaluation (`server/evalQuality.ts`)
  */
 
+import { isGenericTopicTitle } from './genericTopicFilter';
+
 export const CURRENT_QUALITY_VERSION = 2;
 
 export type RejectReason =
@@ -1477,6 +1479,8 @@ export interface TopicQualitySignals {
   langLinksCount?: number;
   recentPageviews?: number;
   sectionTitles?: string[];
+  /** True when the caller already applied a config-aware generic-topic gate. */
+  skipGenericFilter?: boolean;
 }
 
 export interface TopicQualityResult {
@@ -1501,6 +1505,11 @@ export function scoreTopicQuality(
 ): TopicQualityResult {
   const reasons: string[] = [];
   let score = 0;
+
+  if (!signals.skipGenericFilter && isGenericTopicTitle(signals.title || '')) {
+    reasons.push('generic_broad_topic');
+    return { score: 0, passed: false, reasons };
+  }
 
   if (LOW_YIELD_TOPIC_RE.test(signals.title || '')) {
     reasons.push('low_yield_title_pattern');
