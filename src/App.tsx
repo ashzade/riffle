@@ -1424,7 +1424,7 @@ export default function App() {
             title="Saved topics"
             // story: e06s02 — 44px at mobile, 36px from `md:` up: the desktop header measured 36x36 against
             // the house floor. The utility restores 44 without changing the visible button at any width.
-            className="relative riffle-hit-44 h-11 w-11 md:h-9 md:w-9 rounded-full bg-[#F7F5EE]/95 backdrop-blur border border-[#10231A]/10 shadow-[0_6px_20px_rgba(16,35,26,0.15)] flex items-center justify-center cursor-pointer hover:border-[#1F7A4D] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+            className="relative riffle-hit-44 h-11 w-11 md:h-9 md:w-9 rounded-full bg-[#F7F5EE]/95 backdrop-blur flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
           >
             <LibraryBig className={`w-[18px] h-[18px] ${savedCardIds.size > 0 ? 'text-[#18623D]' : 'text-[#5B6B61]'}`} />
             {savedCardIds.size > 0 && (

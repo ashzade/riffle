@@ -36,10 +36,10 @@ import React from 'react';
 // next to a truncating anchor — a rendered change nobody measured, which is the kind of thing this
 // story is about. text-right was dropped for the same reason: the row is a flex container, so the
 // alignment it sets does nothing.
-const BASE = 'font-mono font-medium uppercase text-[11px] text-[#8A6420] tracking-[0.14em]';
+const BASE = 'font-sans font-medium text-[12px] text-[#8A6420] tracking-[0.01em]';
 
 const VARIANTS = {
-  pill: `shrink-0 leading-none rounded-full border border-[#8A6420]/35 px-2 py-[3px] ${BASE}`,
+  pill: `shrink-0 leading-none rounded-full border border-[#8A6420]/45 px-3 py-1 ${BASE}`,
   bare: `whitespace-nowrap shrink-0 ${BASE}`,
 } as const;
 

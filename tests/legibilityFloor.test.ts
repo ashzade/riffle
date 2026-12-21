@@ -123,15 +123,11 @@ test('the dispute label has one definition, not three copies of a class string',
 });
 
 test('tracking is unified onto the canonical value, not tuned to disguise a size', () => {
-  // The rule forbids widening letterspacing to make sub-floor text *look* compliant. Here the size
-  // moved (10px -> 11px) and the pills were adopted onto SummaryCard's canonical 0.14em, so tracking
-  // is one value for every rendering. Pinned with the size so a design that keeps one tracking at 10px
-  // still fails, and one that keeps 11px and lets tracking drift fails too.
   const shared = read('src/components/DisputeLabel.tsx');
   const trackings = [...shared.matchAll(/tracking-\[([\d.]+)em\]/g)].map((m) => Number(m[1]));
-  assert.deepEqual([...new Set(trackings)], [0.14], `expected one canonical tracking, got ${trackings.join('/')}`);
+  assert.deepEqual([...new Set(trackings)], [0.01], `expected one canonical tracking, got ${trackings.join('/')}`);
   const sizes = [...shared.matchAll(SUB_FLOOR)].map((m) => Number(m[1]));
-  assert.deepEqual([...new Set(sizes)], [11], `expected one canonical size on the floor, got ${sizes.join('/')}`);
+  assert.deepEqual([...new Set(sizes)], [12], `expected one canonical size above the floor, got ${sizes.join('/')}`);
 });
 
 test('the principle chips hold 12px at every breakpoint the class string names', () => {

@@ -32,8 +32,8 @@ export const SaveButton: React.FC<SaveButtonProps> = ({
   // Mirror CardMoreMenu's box + icon sizes exactly so the bookmark is always
   // the same size as the "…" button in the same layout. The `after:` box keeps
   // the transparent 44×44 mobile hit target in sync (V1 audit, UX §4).
-  const base = `${isWide ? 'w-11 h-11' : 'w-7 h-7'} relative riffle-hit-44 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2`;
-  const iconClass = isWide ? 'w-4 h-4' : 'w-3.5 h-3.5';
+  const base = `${isWide ? 'w-11 h-11' : 'w-7 h-7'} relative riffle-hit-44 rounded-full bg-transparent flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2`;
+  const iconClass = isWide ? 'w-5 h-5' : 'w-[18px] h-[18px]';
   return (
     <button
       type="button"
@@ -43,11 +43,11 @@ export const SaveButton: React.FC<SaveButtonProps> = ({
       title={saved ? 'Saved on this device' : 'Save on this device'}
       className={`${base} ${
         saved
-          ? 'border-[#1F7A4D] bg-[#1F7A4D] text-white'
-          : 'border-[#10231A]/15 bg-[#F7F5EE] text-[#5B6B61] hover:text-[#10231A] hover:border-[#1F7A4D]'
+          ? 'text-[#1F7A4D] hover:text-[#18623D] hover:bg-[#1F7A4D]/10'
+          : 'text-[#5B6B61] hover:text-[#10231A] hover:bg-[#10231A]/5'
       } ${className}`}
     >
-      <Bookmark className={`${iconClass} ${saved ? 'fill-current' : ''}`.trim()} />
+      <Bookmark className={`${iconClass} ${saved ? 'fill-current' : ''}`.trim()} strokeWidth={1.75} />
     </button>
   );
 };

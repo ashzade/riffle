@@ -182,8 +182,7 @@ test('the statement/twist surface renders its copy, category label, sourcing lin
   // The twist IS the card's reason to exist: the copy must render verbatim —
   // stripCitations/ensureTerminalPunctuation may clean, never drop or rewrite.
   assert.ok(html.includes(TWIST_COPY), 'the twist copy the statement exists to deliver must render');
-  // Content-derived category label (never positional): TIMELINE must survive.
-  assert.ok(html.includes('TIMELINE'), 'the category label must render on the source row');
+  assert.ok(html.includes('Chernobyl disaster'), 'the topic title must render on the statement surface');
   // The sourcing wedge / trust guarantee: every card credits where it came from.
   assert.ok(
     html.includes('Read the full source article on Wiki'),

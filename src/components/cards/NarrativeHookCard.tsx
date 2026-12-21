@@ -44,20 +44,6 @@ interface NarrativeHookCardProps {
   hasMoreChapters?: boolean;
 }
 
-/**
- * One voice for the hook card's category line regardless of dataset casing:
- * enum-style ALL_CAPS values ("CULTURAL_LORE") are rewritten to sentence case
- * ("Cultural lore"); values already written in prose casing are preserved.
- */
-function normalizeCategoryLabel(raw: string): string {
-  const spaced = raw.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!spaced) return spaced;
-  const looksLikeEnum = spaced === spaced.toUpperCase() && /[A-Z]/.test(spaced);
-  if (!looksLikeEnum) return spaced;
-  const lower = spaced.toLowerCase();
-  return lower.charAt(0).toUpperCase() + lower.slice(1);
-}
-
 function describeReasonDetail(reason: string): string {
   if (reason === 'Skipped earlier — still curious?') {
     return 'You passed over this earlier without diving in — here is a second look.';
@@ -163,7 +149,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   // ADR-0005: the exact source revision this deck was cut from, as an oldid permalink. A reader
   // affordance only — no click handler, no telemetry (phase-0 guardrail #1, ADR-0003).
   const sourceRevisionHref = sourceRevisionUrl(sourceUrl, card.sourceRevisionId);
-  const categoryText = normalizeCategoryLabel(topic?.category || card.focusTag || 'PRIMARY OVERVIEW');
 
   const handleWikiClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -349,40 +334,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       </div>
     ) : null;
 
-  // Unified source + category line (mockup): a single outbound link to the
-  // source ("WIKIPEDIA DYK ⧉") with Save + the "…" menu pinned right.
-  // Rendered above the topic title in every layout.
+  // Top action row: dispute pill (when present) + optional revision marker left,
+  // bare Save + "…" icons right. The outbound source link sits inline on the title.
   const renderSourceCategoryRow = (wide: boolean) => (
     <div className={`flex items-center justify-between shrink-0 mb-2.5 ${wide ? 'gap-3' : 'gap-2'}`}>
-      <div className="flex min-w-0 items-baseline gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         {dispute && <DisputeLabel label={dispute} variant="pill" />}
-        {topic && sourceUrl ? (
-          <a
-            href={sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={handleWikiClick}
-            title={`Read “${categoryText}” on ${sourceLabel}`}
-            aria-label={`Read the full source article on ${sourceLabel}`}
-            // story: e06s02 — the source link's 17px line was the target. py-1 puts 25px of pressable box
-            // around the same text; 2.5.8's inline exemption does not cover it, because it sits alone in the
-            // row rather than inside a sentence, so it has to clear 24 on its own merits.
-            className={`group inline-flex items-center min-w-0 break-words py-1 font-sans font-normal leading-[1.35] text-[#3D4A42] hover:text-[#18623D] transition-colors cursor-pointer ${
-              wide ? 'text-[13.5px]' : 'text-[12.5px]'
-            }`}
-          >
-            {categoryText}
-            <ExternalLink className={`ml-1 inline-block shrink-0 align-[-1.5px] opacity-40 transition-opacity group-hover:opacity-100 ${wide ? 'w-3.5 h-3.5' : 'w-3 h-3'}`} />
-          </a>
-        ) : (
-          <span
-            className={`min-w-0 break-words font-sans font-normal leading-[1.35] text-[#3D4A42] ${
-              wide ? 'text-[13.5px]' : 'text-[12.5px]'
-            }`}
-          >
-            {categoryText}
-          </span>
-        )}
         {/* ADR-0005: quiet version marker beside the source line — the article as its author saw it.
             Plain anchor by design: it must never feed a ranking signal. */}
         {card.sourceRevisionId && sourceRevisionHref ? (
@@ -392,7 +349,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             rel="noopener noreferrer"
             title={`Read the article as of revision ${card.sourceRevisionId}`}
             aria-label={`Read the source article as of revision ${card.sourceRevisionId}`}
-            className="shrink-0 whitespace-nowrap py-1 font-sans text-[11px] leading-[1.35] text-[#8FA598] hover:text-white transition-colors"
+            className="shrink-0 whitespace-nowrap py-1 font-sans text-[11px] leading-[1.35] text-[#8FA598] hover:text-[#18623D] transition-colors"
           >
             v{card.sourceRevisionId}
           </a>
@@ -425,6 +382,32 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         </div>
       )}
     </div>
+  );
+
+  const renderTitle = (className: string, wide: boolean) => (
+    <h3 className={className} title={topicTitle}>
+      {topic && sourceUrl ? (
+        <a
+          href={sourceUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleWikiClick}
+          title={`Read “${topicTitle}” on ${sourceLabel}`}
+          aria-label={`Read the full source article on ${sourceLabel}`}
+          className="group inline hover:text-[#18623D] transition-colors cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+        >
+          {topicTitle}
+          <ExternalLink
+            className={`ml-2 inline-block shrink-0 align-[0.02em] text-[#5B6B61] opacity-75 transition-opacity group-hover:opacity-100 group-hover:text-[#18623D] ${
+              wide ? 'w-5 h-5' : 'w-[15px] h-[15px]'
+            }`}
+            strokeWidth={1.75}
+          />
+        </a>
+      ) : (
+        topicTitle
+      )}
+    </h3>
   );
 
   // ============================================================================
@@ -469,12 +452,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 </p>
               )}
 
-              <h3
-                className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] xl:text-[clamp(2.5rem,3.6vw,3.5rem)] text-balance"
-                title={topicTitle}
-              >
-                {topicTitle}
-              </h3>
+              {renderTitle(
+                'font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] xl:text-[clamp(2.5rem,3.6vw,3.5rem)] text-balance',
+                true
+              )}
 
               <p className="font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] max-w-[540px] select-text break-words">
                 {displayExtract}
@@ -522,12 +503,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                       {kicker}
                     </p>
                   )}
-                  <h3
-                    className="font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.75rem)] text-balance break-words [overflow-wrap:anywhere]"
-                    title={topicTitle}
-                  >
-                    {topicTitle}
-                  </h3>
+                  {renderTitle(
+                    'font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.75rem)] text-balance break-words [overflow-wrap:anywhere]',
+                    true
+                  )}
                 </div>
 
                 {/* Right Column: Body + Action Row */}
@@ -548,12 +527,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                     {kicker}
                   </p>
                 )}
-                <h3
-                  className="font-display font-semibold text-[#10231A] leading-[1.03] tracking-[-0.025em] text-[52px] text-balance"
-                  title={topicTitle}
-                >
-                  {topicTitle}
-                </h3>
+                {renderTitle(
+                  'font-display font-semibold text-[#10231A] leading-[1.03] tracking-[-0.025em] text-[52px] text-balance',
+                  true
+                )}
 
                 <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] select-text break-words w-full">
                   {displayExtract}
@@ -615,12 +592,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             {renderSourceCategoryRow(false)}
 
             {/* Zone 2: Topic Title */}
-            <h3
-              className="mb-2.5 shrink-0 font-display font-semibold text-[#10231A] leading-[1.1] text-xl sm:text-2xl tracking-tight line-clamp-2 text-balance"
-              title={topicTitle}
-            >
-              {topicTitle}
-            </h3>
+            {renderTitle(
+              'mb-2.5 shrink-0 font-display font-semibold text-[#10231A] leading-[1.1] text-xl sm:text-2xl tracking-tight line-clamp-2 text-balance',
+              false
+            )}
 
             {contentNoteLine && <div className="mb-1.5 shrink-0">{contentNoteLine}</div>}
             {dislikeReasonBlock}
@@ -651,12 +626,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           {renderSourceCategoryRow(false)}
 
           {/* Zone 2: Topic Title */}
-          <h3
-            className="mb-2.5 shrink-0 font-display font-semibold text-[#10231A] leading-[1.08] text-2xl sm:text-[28px] tracking-tight text-balance"
-            title={topicTitle}
-          >
-            {topicTitle}
-          </h3>
+          {renderTitle(
+            'mb-2.5 shrink-0 font-display font-semibold text-[#10231A] leading-[1.08] text-2xl sm:text-[28px] tracking-tight text-balance',
+            false
+          )}
 
           {contentNoteLine && <div className="mb-1.5 shrink-0">{contentNoteLine}</div>}
           {dislikeReasonBlock}

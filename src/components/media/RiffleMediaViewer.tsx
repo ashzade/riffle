@@ -1027,27 +1027,40 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
   const attributionText = resolvedAttribution || 'Public Domain Archive';
 
-  // Shared "Licensing Details" sheet trigger (info button + dropdown)
+  const isLightSurface = !hasDirectVideo && !hasYouTubeVideo && fitPolicy.showLightPlate;
+  const infoPosClass = wideLayout
+    ? 'bottom-4 right-4'
+    : hasDirectVideo
+      ? 'bottom-2.5 right-3'
+      : 'bottom-9 right-3';
+
+  // Shared "Licensing Details" sheet trigger (info button + upward popover)
   const attributionSheet = (
-    <div className={`absolute ${wideLayout ? 'top-5 right-5' : 'top-[max(3.75rem,calc(env(safe-area-inset-top)+3rem))] right-3'} z-40`}>
+    <div className={`absolute ${infoPosClass} z-40`}>
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           setShowAttributionSheet((prev) => !prev);
         }}
-        // story: e06s02 — the mobile size was 32px, which needed 6px of reach on every side and only had 4
-        // above: the pane's own edge answered there. 36px clears 44 with the 4px the corner can give.
-        className={`relative riffle-hit-44 ${wideLayout ? 'w-11 h-11' : 'w-9 h-9'} rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/25 text-white/95 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2`}
+        className={`relative riffle-hit-44 ${wideLayout ? 'w-9 h-9' : 'w-7 h-7'} rounded-full bg-transparent flex items-center justify-center transition-all cursor-pointer active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+          isLightSurface
+            ? 'text-[#5B6B61] hover:text-[#10231A] hover:bg-[#10231A]/5 focus-visible:outline-[#10231A]'
+            : 'text-white/85 hover:text-white hover:bg-black/25 drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)] focus-visible:outline-white'
+        }`}
         title="Image licensing & attribution details"
         aria-label="Licensing details"
       >
-        {showAttributionSheet ? <X className={wideLayout ? 'w-4 h-4' : 'w-3.5 h-3.5'} /> : <Info className={wideLayout ? 'w-4 h-4' : 'w-3.5 h-3.5'} />}
+        {showAttributionSheet ? (
+          <X className={wideLayout ? 'w-[18px] h-[18px]' : 'w-4 h-4'} strokeWidth={1.75} />
+        ) : (
+          <Info className={wideLayout ? 'w-[18px] h-[18px]' : 'w-4 h-4'} strokeWidth={1.75} />
+        )}
       </button>
 
       {showAttributionSheet && (
         <div
-          className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-[#10231A]/95 backdrop-blur-lg border border-[#CFE8D5]/20 text-[#F7F5EE] shadow-2xl z-50 text-left"
+          className="absolute right-0 bottom-full mb-2 w-64 max-w-[85vw] p-3 rounded-xl bg-[#10231A]/95 backdrop-blur-lg border border-[#CFE8D5]/20 text-[#F7F5EE] shadow-2xl z-50 text-left"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-white/10">
@@ -1525,7 +1538,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                   : `View full image: ${card.mediaCaption || card.title}`
               }
               title={fitPolicy.zoomTrigger === 'labeled' ? 'Open zoomable view' : 'View full image'}
-              className={`absolute ${wideLayout ? 'bottom-4 right-4' : 'bottom-10 right-3'} z-30 ${
+              className={`absolute ${wideLayout ? 'bottom-4 right-16' : 'bottom-9 right-14'} z-30 ${
                 fitPolicy.zoomTrigger === 'labeled'
                   ? 'inline-flex items-center gap-1.5 min-h-[44px] pl-3 pr-3.5 bg-[#10231A]/75 hover:bg-[#10231A]/90 text-[11px] font-mono font-medium uppercase tracking-[0.12em]'
                   : fitPolicy.zoomTrigger === 'icon'
