@@ -112,10 +112,11 @@ export interface FeedFeatureFlags {
    * off means zero behavior change; e12s04/rollout flips it on via the server's
    * FF_* env vars (GET /api/flags serves the whole flags object). */
   topicOnboarding: boolean;
-  /** Opt-in (default off): Evergreen intrinsic-prior + Bayesian DCR ranking
+  /** Default ON (ADR-0017): Evergreen intrinsic-prior + Bayesian DCR ranking
    * (FF_EVERGREEN_DCR_RANKING). Replaces news-style recency decay and seeds
    * cold-start topics from intrinsic media/deck quality while prioritizing the
-   * 5 DCR conversion events. */
+   * 5 DCR conversion events. Set FF_EVERGREEN_DCR_RANKING=false to force the
+   * legacy path. */
   evergreenDcrRanking: boolean;
   /** Opt-in (default off): Daily-cached Wikimedia Topviews theme boost
    * (FF_WIKIMEDIA_TREND_BOOST). Gently boosts up to 1–2 matching evergreen
@@ -247,7 +248,9 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
     // flag off means zero behavior change (plan §8); the server's
     // FF_TOPIC_ONBOARDING env var governs the rollout.
     topicOnboarding: false,
-    evergreenDcrRanking: false,
+    // ADR-0017: evergreen DCR ranking is the default scorer; the legacy path
+    // stays reachable via FF_EVERGREEN_DCR_RANKING=false.
+    evergreenDcrRanking: true,
     wikimediaTrendBoost: false,
   },
 };

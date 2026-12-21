@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_RANKING_CONFIG,
   calculateEvergreenDcrQuality,
+  calculateFinalScore,
   calculateGlobalQuality,
   calculateIntrinsicQualityPrior,
 } from '../server/qualityScore.js';
@@ -83,12 +84,22 @@ beforeEach(() => {
   setCardsInPoolForTesting([]);
 });
 
-test('FF_EVERGREEN_DCR_RANKING defaults off and toggles cleanly via env', () => {
-  assert.equal(DEFAULT_FEED_CONFIG.flags.evergreenDcrRanking, false);
-  applyFeedConfigEnvOverrides({ FF_EVERGREEN_DCR_RANKING: 'true' });
-  assert.equal(getFeedConfig().flags.evergreenDcrRanking, true);
+test('FF_EVERGREEN_DCR_RANKING defaults on and toggles cleanly via env', () => {
+  // ADR-0017: evergreen DCR ranking is the default scorer; the env override
+  // can still force either direction, including back to the legacy path.
+  assert.equal(DEFAULT_FEED_CONFIG.flags.evergreenDcrRanking, true);
   applyFeedConfigEnvOverrides({ FF_EVERGREEN_DCR_RANKING: 'false' });
   assert.equal(getFeedConfig().flags.evergreenDcrRanking, false);
+  applyFeedConfigEnvOverrides({ FF_EVERGREEN_DCR_RANKING: 'true' });
+  assert.equal(getFeedConfig().flags.evergreenDcrRanking, true);
+});
+
+test('calculateFinalScore caps the zero-relevance penalty at 50% (ADR-0017)', () => {
+  // Full alpha_eff (personalizationStrength 0.5) + zero relevance: exactly -50%.
+  assert.equal(calculateFinalScore(0.8, 0, 0.5), 0.4);
+  // No personalization (alphaEff 0) or full relevance: score unchanged.
+  assert.equal(calculateFinalScore(0.8, 0, 0), 0.8);
+  assert.equal(calculateFinalScore(0.8, 1, 0.5), 0.8);
 });
 
 test('calculateIntrinsicQualityPrior favors verified videos, rich decks, and works on archive stubs', () => {
@@ -166,8 +177,9 @@ test('calculateEvergreenDcrQuality starts at intrinsic prior, ignores sourceClic
   );
   assert.equal(withClicks, noClicks);
 
-  // Strong 30-day-old evergreen gem beats weak brand-new card under evergreen scoring,
-  // whereas legacy decayExponent=1.2 buries the older gem.
+  // Strong 30-day-old evergreen gem beats weak brand-new card under evergreen
+  // scoring; ADR-0017's gentle legacy decayExponent=0.3 (÷2.8 at 30 days, was
+  // ÷61.6 at 1.2) also keeps it ahead on the legacy path.
   const oldGemRec = makeRecord({
     impressions: 100,
     completions: 50,
@@ -186,9 +198,9 @@ test('calculateEvergreenDcrQuality starts at intrinsic prior, ignores sourceClic
   });
 
   assert.ok(
-    calculateGlobalQuality(oldGemRec, DEFAULT_RANKING_CONFIG, NOW) <
+    calculateGlobalQuality(oldGemRec, DEFAULT_RANKING_CONFIG, NOW) >
       calculateGlobalQuality(newWeakRec, DEFAULT_RANKING_CONFIG, NOW),
-    'legacy decay crushes 30-day-old gem'
+    'gentle 0.3 legacy decay keeps the 30-day-old gem ahead of the brand-new weak card'
   );
   assert.ok(
     calculateEvergreenDcrQuality(oldGemRec, card, 1, DEFAULT_RANKING_CONFIG, NOW) >
@@ -207,7 +219,7 @@ test('calculateEvergreenDcrQuality starts at intrinsic prior, ignores sourceClic
   assert.ok(lowDcrHighImp < prior * 0.4, 'poor observed DCR must drag score below intrinsic prior');
 });
 
-test('generateFeed ranks older rich deck ahead of newer weak deck when evergreenDcrRanking is enabled', async () => {
+test('generateFeed ranks older rich deck ahead of newer weak deck on both legacy and evergreen paths (ADR-0017)', async () => {
   const { getMetricRecord } = await import('../server/metricsStore.js');
 
   const oldRichImage = makeCard('old-rich-image', {
@@ -247,9 +259,25 @@ test('generateFeed ranks older rich deck ahead of newer weak deck when evergreen
   setCardsInPoolForTesting([newWeakImage, oldRichImage]);
   recordMetricEvent(oldRichImage.id, 'impression');
   recordMetricEvent(newWeakImage.id, 'impression');
-  // Pin metric createdAt to 30 days ago vs today so legacy decay strongly favors newWeakImage
-  getMetricRecord(oldRichImage.id).createdAt = new Date(NOW - 30 * DAY_MS).toISOString();
-  getMetricRecord(newWeakImage.id).createdAt = new Date(NOW).toISOString();
+  // ADR-0017: comparable impression volume on both cards so the legacy
+  // comparison tests engagement strength + age, not the Laplace prior. The
+  // old card is a 30-day-old gem with strong DCR; the new card is weak.
+  Object.assign(getMetricRecord(oldRichImage.id), {
+    createdAt: new Date(NOW - 30 * DAY_MS).toISOString(),
+    impressions: 100,
+    completions: 50,
+    goDeeper: 45,
+    saves: 30,
+    shares: 15,
+    positiveFeedback: 20,
+  });
+  Object.assign(getMetricRecord(newWeakImage.id), {
+    createdAt: new Date(NOW).toISOString(),
+    impressions: 100,
+    completions: 5,
+    goDeeper: 3,
+    saves: 1,
+  });
 
   // Disable video quota and new arrivals shuffling for a pure anchor/quality comparison
   configureFeedConfig({ videoQuotaPerBatch: 0, flags: { evergreenDcrRanking: false } });
@@ -260,7 +288,11 @@ test('generateFeed ranks older rich deck ahead of newer weak deck when evergreen
     limit: 2,
     batchSeed: 'evergreen-seed',
   });
-  assert.equal(legacyRes.cards[0].id, 'new-weak-image', 'legacy recency decay puts newer weak card first');
+  assert.equal(
+    legacyRes.cards[0].id,
+    'old-rich-image',
+    'ADR-0017: gentle 0.3 legacy decay keeps the 30-day-old gem above the brand-new weak card'
+  );
 
   configureFeedConfig({ videoQuotaPerBatch: 0, flags: { evergreenDcrRanking: true } });
   const evergreenRes = generateFeed({

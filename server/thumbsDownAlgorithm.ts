@@ -72,7 +72,7 @@ export function computeSoftPenalizedAffinities(
   }
 
   const effective = new Map<string, number>();
-  let total = 0;
+  let max = 0;
   for (const [category, normal] of normalWeights.entries()) {
     if (normal <= 0) continue;
     const catKey = category.toLowerCase();
@@ -82,13 +82,13 @@ export function computeSoftPenalizedAffinities(
     const floor = normal * cfg.tagAffinityFloorRatio;
     const adjusted = Math.max(floor, normal - catPenalty);
     effective.set(category, adjusted);
-    total += adjusted;
+    if (adjusted > max) max = adjusted;
   }
 
-  if (total <= 0) return new Map();
+  if (max <= 0) return new Map();
   const normalized = new Map<string, number>();
   for (const [cat, weight] of effective.entries()) {
-    normalized.set(cat, weight / total);
+    normalized.set(cat, weight / max);
   }
   return normalized;
 }

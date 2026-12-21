@@ -466,7 +466,9 @@ export function getPositiveCategoryWeights(
 }
 
 /**
- * Legacy per-narrative-group share of a device's net deliberate signals, in [0,1].
+ * Legacy per-narrative-group affinity of a device's net deliberate signals, in
+ * [0,1], max-scaled (ADR-0017): the top group always scores 1.0 so a broad
+ * reader's strongest group is never diluted below personalReasonThreshold.
  */
 export function getCategoryAffinity(
   deviceId: string,
@@ -488,18 +490,18 @@ export function getCategoryAffinity(
     if (!group) continue;
     byGroup.set(group, (byGroup.get(group) || 0) + netWeight);
   }
-  let total = 0;
+  let max = 0;
   for (const [g, w] of byGroup.entries()) {
     const clamped = Math.max(0, w);
     if (clamped <= 0) {
       byGroup.delete(g);
     } else {
       byGroup.set(g, clamped);
-      total += clamped;
+      if (clamped > max) max = clamped;
     }
   }
-  if (total <= 0) return new Map();
-  for (const [g, w] of byGroup.entries()) byGroup.set(g, w / total);
+  if (max <= 0) return new Map();
+  for (const [g, w] of byGroup.entries()) byGroup.set(g, w / max);
   return byGroup;
 }
 

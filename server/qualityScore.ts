@@ -94,7 +94,9 @@ export const DEFAULT_RANKING_CONFIG: RankingConfig = {
   coldStartThreshold: 30,
   coldStartFraction: 0.2,
   explorationFraction: 0.2,
-  decayExponent: 1.2,
+  // ADR-0017: gentle legacy decay (30-day card only ÷2.8) so the legacy path
+  // no longer buries evergreen content; was 1.2 (≈61.6× at 30 days).
+  decayExponent: 0.3,
   evergreenDecayExponent: 0.05,
   evergreenPriorStrength: 20,
   evergreenWeights: {
@@ -496,15 +498,17 @@ export function calculatePersonalRelevance(
  * scales it. A card with zero relevance is penalized at most 50% (at full α),
  * never zeroed, so the feed personalizes without collapsing into a loop.
  *
- *   final = globalQuality · (1 − α_eff)  +  α_eff · globalQuality · (0.5 + 0.5·relevance)
- *         = globalQuality · (1 − α_eff · 0.5 · (1 − relevance))
+ *   final = globalQuality · (1 − α_eff · (1 − relevance))
+ *
+ * ADR-0017: the penalty factor is α_eff itself (max 0.5), so a zero-relevance
+ * card at full α_eff loses exactly 50% — matching the stated design.
  */
 export function calculateFinalScore(
   globalQuality: number,
   personalRelevance: number,
   alphaEff: number
 ): number {
-  return globalQuality * (1 - alphaEff * 0.5 * (1 - clamp01(personalRelevance)));
+  return globalQuality * (1 - alphaEff * (1 - clamp01(personalRelevance)));
 }
 
 // ---------------------------------------------------------------------------
