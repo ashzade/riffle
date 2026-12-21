@@ -130,13 +130,22 @@ export function applicableAdapters(
 // ---------------------------------------------------------------------------
 
 const adapterTails = new Map<string, Promise<unknown>>();
+const adapterLastCallAt = new Map<string, number>();
 
 function enqueueAdapterCall<T>(adapter: MediaSourceAdapter, fn: () => Promise<T>): Promise<T> {
   const minGapMs = Math.round(1000 / Math.max(0.1, adapter.rateLimit.qps));
   const prev = adapterTails.get(adapter.id) || Promise.resolve();
-  const run = prev.then(
-    () => new Promise((r) => setTimeout(r, minGapMs)).then(fn)
-  );
+  const run = prev.then(async () => {
+    const lastCallAt = adapterLastCallAt.get(adapter.id);
+    if (lastCallAt !== undefined) {
+      const wait = minGapMs - (Date.now() - lastCallAt);
+      if (wait > 0) {
+        await new Promise((resolve) => setTimeout(resolve, wait));
+      }
+    }
+    adapterLastCallAt.set(adapter.id, Date.now());
+    return fn();
+  });
   adapterTails.set(adapter.id, run.catch(() => undefined));
   return run;
 }
@@ -160,14 +169,13 @@ export async function runAdapter(
   const onOuterAbort = () => controller.abort();
   if (ctx.signal.aborted) controller.abort();
   else ctx.signal.addEventListener('abort', onOuterAbort);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     const result = await enqueueAdapterCall<MediaCandidate[] | AdapterSearchOutcome>(adapter, () =>
       adapter.searchDetailed
         ? adapter.searchDetailed(topic, { ...ctx, signal: controller.signal })
         : adapter.search(topic, { ...ctx, signal: controller.signal })
     );
-    clearTimeout(timeout);
     const outcome: AdapterSearchOutcome = Array.isArray(result) ? { candidates: result || [] } : result || { candidates: [] };
     const candidates = outcome.candidates || [];
     if (outcome.rejections) rejected.push(...outcome.rejections);
@@ -187,6 +195,7 @@ export async function runAdapter(
       candidates: [],
     };
   } finally {
+    clearTimeout(timeout);
     ctx.signal.removeEventListener('abort', onOuterAbort);
   }
 }

@@ -337,6 +337,12 @@ included — on slide-0 slots that have no media (tier 1) or only an image
 re-check before each cascade), dry-run capable, respects the ingest budget
 with a clean stop, and aborts cleanly on quota/fetch failure.
 
+## First adapter call timing (t_2f1703be)
+
+- The first adapter call starts immediately; only subsequent calls preserve the minimum spacing.
+- Adapter timeout cleanup runs in `finally`, including when a search rejects.
+- Focused regression tests cover immediate first-call timing, subsequent-call spacing, and timeout cleanup.
+
 ## Changelog
 
 - 2026-12-09 — Created (DRAFT). Full pipeline audit findings (§2) and
@@ -359,3 +365,5 @@ with a clean stop, and aborts cleanly on quota/fetch failure.
   results were consistently irrelevant and doubled search quota; YouTube now
   always runs a single `videoEmbeddable=true` search and `videoLicenseMode()` /
   `getYouTubeLicenseMode()` always return `'embeddable'`.
+
+- 2026-12-20 — t_2f1703be: Start the first media adapter call immediately, retain subsequent-call spacing, and clean up timeouts in `finally` with focused regression coverage.

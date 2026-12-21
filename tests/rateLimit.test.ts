@@ -14,6 +14,7 @@ import type { AddressInfo } from 'node:net';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import { isPageLoadRequest, limitMessage, LIMIT_POLICIES, resolveTrustProxy } from '../server/rateLimit';
+import { runAdapter } from '../server/mediaSources/index';
 
 const req = (path: string) => ({ path } as never);
 
@@ -166,6 +167,83 @@ describe('reverse proxy trust (resolveTrustProxy)', () => {
         });
       }
       console.error = origError;
+    }
+  });
+});
+
+async function flushMicrotasks(): Promise<void> {
+  for (let i = 0; i < 12; i += 1) await Promise.resolve();
+}
+
+function adapterForTest(
+  id: string,
+  search: (...args: unknown[]) => Promise<unknown>,
+  qps = 1000
+): never {
+  return {
+    id,
+    tier: 'free',
+    kinds: ['video'],
+    applies: () => true,
+    search: (...args: unknown[]) => search(...args),
+    rateLimit: { qps },
+  } as never;
+}
+
+function adapterBudget(): { signal: AbortSignal; rungsLeft: number } {
+  return { signal: new AbortController().signal, rungsLeft: 1 };
+}
+
+describe('media adapter timing (server/mediaSources/index.ts)', () => {
+  it('starts the first call immediately and preserves spacing for later calls', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+    const calls: number[] = [];
+    const adapter = adapterForTest('timing-regression', () => {
+      calls.push(Date.now());
+      return Promise.resolve([]);
+    }, 2);
+
+    try {
+      const first = runAdapter(adapter, {} as never, adapterBudget(), 1000);
+      const second = runAdapter(adapter, {} as never, adapterBudget(), 1000);
+      await flushMicrotasks();
+      assert.deepEqual(calls, [0]);
+
+      t.mock.timers.tick(499);
+      await flushMicrotasks();
+      assert.deepEqual(calls, [0]);
+
+      t.mock.timers.tick(1);
+      await flushMicrotasks();
+      assert.deepEqual(calls, [0, 500]);
+      await Promise.all([first, second]);
+    } finally {
+      t.mock.timers.reset();
+    }
+  });
+
+  it('clears the timeout when an adapter search rejects', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+    let searchSignal: AbortSignal | undefined;
+    const adapter = adapterForTest('cleanup-regression', (...args: unknown[]) => {
+      searchSignal = (args[1] as { signal: AbortSignal }).signal;
+      return Promise.reject(new Error('boom'));
+    });
+
+    try {
+      const pending = runAdapter(adapter, {} as never, adapterBudget(), 1000);
+      await flushMicrotasks();
+      // The old queue waited one millisecond before the first call; advancing
+      // one tick keeps this regression test from hanging on that implementation.
+      t.mock.timers.tick(1);
+      const result = await pending;
+      assert.equal(result.step.status, 'error');
+      assert.ok(searchSignal);
+
+      t.mock.timers.tick(1000);
+      assert.equal(searchSignal?.aborted, false);
+    } finally {
+      t.mock.timers.reset();
     }
   });
 });
