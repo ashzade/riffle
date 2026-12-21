@@ -9,6 +9,8 @@
  * normalized so `Category: X`, `X`, `X_Y` and `x y` all compare equal.
  */
 
+import { TOPIC_PICKER_SHORT_LABELS, type NarrativeGroup } from '../data/curationConfig';
+
 /** Normalize a category string to a comparable key (case/spacing/prefix-insensitive). */
 export function normalizeCategoryKey(category: string | null | undefined): string {
   if (!category) return 'UNKNOWN';
@@ -35,6 +37,32 @@ export function cardDisplayCategory(
   if (parent) return parent;
   if (narrativeGroup) return narrativeGroup.replace(/_/g, ' ');
   return 'Historical Archive';
+}
+
+/**
+ * Formats a topic's category as a clean reader-facing pill label when no
+ * dispute kicker (Legend / Myth / Disputed) is shown. Known narrative-group
+ * enums map to their short picker labels; other values strip any `Category:`
+ * prefix, replace underscores with spaces, and sentence-case ALL_CAPS strings.
+ */
+export function formatAssociatedTopicLabel(category?: string | null): string | null {
+  if (!category) return null;
+  const cleaned = category
+    .replace(/^category:\s*/i, '')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return null;
+  const enumKey = cleaned.toUpperCase().replace(/\s+/g, '_') as NarrativeGroup;
+  if (Object.prototype.hasOwnProperty.call(TOPIC_PICKER_SHORT_LABELS, enumKey)) {
+    return TOPIC_PICKER_SHORT_LABELS[enumKey];
+  }
+  const looksLikeEnum = cleaned === cleaned.toUpperCase() && /[A-Z]/.test(cleaned);
+  if (looksLikeEnum) {
+    const lower = cleaned.toLowerCase();
+    return lower.charAt(0).toUpperCase() + lower.slice(1);
+  }
+  return cleaned;
 }
 
 interface KeyedItem<T> {

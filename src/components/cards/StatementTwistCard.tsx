@@ -12,6 +12,7 @@ import { ReplacementMedia } from '../../services/mediaSuppression';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
 import { DisputeLabel } from '../DisputeLabel';
+import { formatAssociatedTopicLabel } from '../../utils/categoryCadence';
 
 interface StatementTwistCardProps {
   card: FeedCard;
@@ -79,6 +80,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
   // Content-derived label only (fallback FACT) — never slot-forced from positional arcStage.
   const categoryLabel = (card.focusTag || 'FACT').toUpperCase();
+  const associatedTopicLabel = formatAssociatedTopicLabel(topic?.category);
 
   const handleWikiClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -96,7 +98,16 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   const renderSourceCategoryRow = (wide: boolean) => (
     <div className={`flex items-center justify-between shrink-0 mb-2.5 ${wide ? 'gap-3' : 'gap-2'}`}>
       <div className="flex min-w-0 items-center gap-2">
-        {topic?.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant="pill" />}
+        {topic?.disputeLabel ? (
+          <DisputeLabel label={topic.disputeLabel} variant="pill" />
+        ) : associatedTopicLabel ? (
+          <span
+            title={associatedTopicLabel}
+            className="max-w-full truncate rounded-full border border-[#10231A]/15 px-3 py-1 font-sans font-medium text-[12px] text-[#5B6B61] tracking-[0.01em] leading-none"
+          >
+            {associatedTopicLabel}
+          </span>
+        ) : null}
       </div>
 
       {topic && (

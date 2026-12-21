@@ -19,6 +19,7 @@ import { sourceRevisionUrl } from '../../utils/sourceRevision';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
 import { DisputeLabel } from '../DisputeLabel';
+import { formatAssociatedTopicLabel } from '../../utils/categoryCadence';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
@@ -297,6 +298,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   // and only when no chip already carries the message.
   const kicker = !isTodaysFeature && topic?.isNewSinceLastVisit ? 'New' : null;
   const dispute = topic?.disputeLabel;
+  const associatedTopicLabel = formatAssociatedTopicLabel(topic?.category);
   const contentNoteLine = topic?.contentNote ? (
     <p className="text-[11px] font-mono font-medium uppercase tracking-[0.12em] text-[#5B6B61] shrink-0">
       {topic.contentNote}
@@ -339,7 +341,16 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const renderSourceCategoryRow = (wide: boolean) => (
     <div className={`flex items-center justify-between shrink-0 mb-2.5 ${wide ? 'gap-3' : 'gap-2'}`}>
       <div className="flex min-w-0 items-center gap-2">
-        {dispute && <DisputeLabel label={dispute} variant="pill" />}
+        {dispute ? (
+          <DisputeLabel label={dispute} variant="pill" />
+        ) : associatedTopicLabel ? (
+          <span
+            title={associatedTopicLabel}
+            className="max-w-full truncate rounded-full border border-[#10231A]/15 px-3 py-1 font-sans font-medium text-[12px] text-[#5B6B61] tracking-[0.01em] leading-none"
+          >
+            {associatedTopicLabel}
+          </span>
+        ) : null}
         {/* ADR-0005: quiet version marker beside the source line — the article as its author saw it.
             Plain anchor by design: it must never feed a ranking signal. */}
         {card.sourceRevisionId && sourceRevisionHref ? (
