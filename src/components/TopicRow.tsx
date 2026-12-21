@@ -68,12 +68,26 @@ interface TopicRowProps {
   /** Open the on-demand Help overlay (swipe-right on Slide 0 or a11y control) */
   onOpenHelp?: (trigger: 'swipe' | 'keyboard' | 'a11y') => void;
   /**
-   * Carousel advance request: scroll this deck's horizontal carousel to the
-   * given slide — the related-topic jump lands a topic row on its first
-   * slide. `nonce` re-triggers the effect for repeat jumps. ADR-0016 removed
-   * the chapter-batch feed this prop used to double as.
+   * V1 "Dive deeper" (docs/v2/phase_4 task 4): the article continues past
+   * the current deck (server chapters remain). False/absent = the deck
+   * already covers the full article.
    */
-  slideAdvance?: { topicId: string; cardId: string; nonce: number };
+  hasMoreChapters?: boolean;
+  /** A chapter batch is being fetched right now (inline button loading state). */
+  keepReadingLoading?: boolean;
+  /** Transient fetch error from the last Dive deeper click. */
+  keepReadingError?: string;
+  /** Fetch the next chapter batch and append it ahead of the summary card. */
+  onKeepReading?: () => void;
+  /**
+   * After a chapter batch was appended: advance the carousel to the first
+   * new slide. `nonce` re-triggers the effect for repeat loads.
+   */
+  keepReadingAdvance?: { topicId: string; cardId: string; nonce: number };
+  /** V1 (docs/v2/phase_4 task 4): the deck now covers the full article. */
+  fullArticleCovered?: boolean;
+  /** e02s03: a dive deeper returned no chapter, so coverage was never observed. */
+  chaptersUnavailable?: boolean;
   /** Optional compositor transform/transition style when sliding in from loader */
   transitionStyle?: React.CSSProperties;
   /** Register horizontal next/prev keyboard navigation handlers for the active topic */
@@ -98,7 +112,13 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onOpenHelp,
   savedTopicIds,
   onToggleSave,
-  slideAdvance,
+  hasMoreChapters,
+  keepReadingLoading,
+  keepReadingError,
+  onKeepReading,
+  keepReadingAdvance,
+  fullArticleCovered,
+  chaptersUnavailable,
   transitionStyle,
   onRegisterHorizontalNav,
 }) => {
@@ -189,9 +209,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   // (e.g. media suppression or streaming facts): if the active card moved, re-center on it.
   useEffect(() => {
     if (
-      slideAdvance &&
-      slideAdvance.topicId === topic.id &&
-      slideAdvance.nonce !== advanceNonceRef.current
+      keepReadingAdvance &&
+      keepReadingAdvance.topicId === topic.id &&
+      keepReadingAdvance.nonce !== advanceNonceRef.current
     ) {
       return;
     }
@@ -208,14 +228,14 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       }
       setActiveFactIndex(newIdx);
     }
-  }, [slides, slideAdvance, topic.id]);
+  }, [slides, keepReadingAdvance, topic.id]);
 
   useEffect(() => {
-    if (!slideAdvance || slideAdvance.topicId !== topic.id) return;
-    if (slideAdvance.nonce === advanceNonceRef.current) return;
-    const idx = slides.findIndex((s) => s?.id === slideAdvance.cardId);
+    if (!keepReadingAdvance || keepReadingAdvance.topicId !== topic.id) return;
+    if (keepReadingAdvance.nonce === advanceNonceRef.current) return;
+    const idx = slides.findIndex((s) => s?.id === keepReadingAdvance.cardId);
     if (idx < 0) return;
-    advanceNonceRef.current = slideAdvance.nonce;
+    advanceNonceRef.current = keepReadingAdvance.nonce;
     buttonTriggeredScrollAtRef.current = Date.now();
     cardStartTimestampRef.current = Date.now();
     activeCardIdRef.current = slides[idx]?.id ?? null;
@@ -225,7 +245,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
     }
-  }, [slideAdvance, slides, topic.id]);
+  }, [keepReadingAdvance, slides, topic.id]);
 
   // Resume at the saved slide index (v2 §4.2): instant jump, no smooth animation
   useEffect(() => {
@@ -718,6 +738,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   canonicalCardId={canonicalCardId}
                   cardIndex={idx}
                   totalCards={totalSlides}
+                  hasMoreChapters={hasMoreChapters}
+                  keepReadingLoading={keepReadingLoading}
+                  keepReadingError={keepReadingError}
+                  onKeepReading={onKeepReading}
+                  fullArticleCovered={fullArticleCovered}
+                  chaptersUnavailable={chaptersUnavailable}
                   onPrevFact={handleFooterPrevFact}
                   isLoadingNextTopic={isLoadingNextTopic}
                   saved={Boolean(savedTopicIds?.has(canonicalCardId ?? topic.id))}

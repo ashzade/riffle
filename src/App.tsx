@@ -12,7 +12,7 @@ import {
   telemetryQueue,
   markSessionFromShare,
 } from './services/telemetryService';
-import { fetchRecommendationFeed, fetchSharedTopic } from './services/feedService';
+import { fetchRecommendationFeed, fetchSharedTopic, fetchTopicChapters } from './services/feedService';
 import type { FeedExhaustion } from './services/feedService';
 import {
   onTopicFilterChange,
@@ -86,7 +86,9 @@ import {
 import { getFeedConfig, configureFeedConfig, FeedFeatureFlags } from './config/feedConfig';
 import { normalizeTopicKey } from './utils/textCleaner';
 import { separateByCategory } from './utils/categoryCadence';
-import { isDeckComplete } from './utils/topicDeck';
+import { isDeckComplete, getDeckTakeaways, getDeckReadSeconds } from './utils/topicDeck';
+import { chaptersToFeedCards } from './utils/chapterCards';
+import { remainingChaptersAfterBatch, type TopicChapterState } from './utils/chapterPromise';
 import { initGlobalMediaSuppression, ReplacementMedia } from './services/mediaSuppression';
 import { useLayoutMode } from './hooks/useLayoutMode';
 
@@ -144,6 +146,9 @@ const NO_TOPIC_GROUPS: readonly NarrativeGroup[] = [];
  *  the prefs key is absent on a true first run (needsTopicOnboarding() pins
  *  this), so there is nothing to pre-populate from. */
 const EMPTY_TOPIC_PICKER_FILTER: TopicFilter = { groups: [] };
+
+/** V1 "Dive deeper" (docs/v2/phase_4 task 4): chapters fetched per tap. */
+const KEEP_READING_BATCH_SIZE = 2;
 
 export default function App() {
   const { isWide, mode } = useLayoutMode();
@@ -370,6 +375,30 @@ export default function App() {
         ...initialWarmTopics.filter((t) => isDeckComplete(t)).map((t) => t.id),
       ])
   );
+
+  // V1 "Dive deeper" (docs/v2/phase_4 task 4): per-topic chapter state.
+  //   lastIndex — chapterIndex cursor for the next fetch
+  //   hasMore   — the server still holds chapters past this deck
+  //   loading   — a chapter fetch is in flight (inline button state)
+  //   unavailable — a chapter fetch came back empty: the supply ran out, which
+  //                 is NOT the same as the deck having covered every chapter
+  const [keepReading, setKeepReading] = useState<Record<string, TopicChapterState>>({});
+  const keepReadingRef = useRef(keepReading);
+  useEffect(() => {
+    keepReadingRef.current = keepReading;
+  }, [keepReading]);
+  // Whether a deck is chapter-extended is read from the deck itself
+  // (isChapterExtensionCard) in FeedContainer. A session Set used to carry this
+  // and nothing cleared it, so a refreshed deck could claim coverage of chapter
+  // slides it no longer showed (e02s03 review, MEDIUM-3).
+  // Advance request: after a chapter batch appends, scroll the horizontal
+  // carousel of the target topic to the first new slide.
+  const [keepReadingAdvance, setKeepReadingAdvance] = useState<{
+    topicId: string;
+    cardId: string;
+    nonce: number;
+  } | null>(null);
+  const advanceNonceRef = useRef(0);
 
   // Contextual tips state (Section 6)
   const [tipState, setTipState] = useState(() => loadTipState());
@@ -999,10 +1028,148 @@ export default function App() {
     });
   }, []);
 
-  // ADR-0016: no client path extends a topic's deck — the "Dive deeper"
-  // chapter fetch and its GO_DEEPER_OPEN emission are removed. Scrolling
-  // through the deck never appends cards; the base deck stays capped at
-  // topicDeck.MAX_FACT_CARDS.
+  // The only path that extends a topic's deck is the explicit "Dive deeper" /
+  // Keep reading tap on the Key Takeaways card (handleKeepReading below).
+  // Scrolling through the deck never appends cards; the base deck stays
+  // capped at topicDeck.MAX_FACT_CARDS.
+
+  // V1 "Dive deeper" (docs/v2/phase_4 task 4): fetch the next batch of
+  // ingested chapters for a topic, append them ahead of the End-of-Deck
+  // summary card (append-only — existing slides keep identity), and advance
+  // the horizontal carousel to the first new slide. When the server reports
+  // no chapters remain, the deck is finished (the summary card confirms the
+  // full article is covered).
+  const handleKeepReading = useCallback(
+    async (topicId: string) => {
+      const st = keepReadingRef.current[topicId];
+      if (st?.loading || (st && !st.hasMore)) return;
+      const targetTopic = topicsRef.current.find((t) => t.id === topicId);
+      if (!targetTopic) return;
+      const lastIndex = st?.lastIndex ?? -1;
+      const canonicalTopicId =
+        targetTopic.cardId || (topicId.startsWith('topic_') ? topicId.slice('topic_'.length) : topicId);
+
+      setKeepReading((prev) => ({
+        ...prev,
+        [topicId]: { lastIndex, hasMore: true, loading: true, error: undefined },
+      }));
+
+      try {
+        const data = await fetchTopicChapters(canonicalTopicId, lastIndex, KEEP_READING_BATCH_SIZE);
+        if (!data) {
+          // Transient network/server failure — keep hasMore true so the reader can retry.
+          setKeepReading((prev) => ({
+            ...prev,
+            [topicId]: {
+              lastIndex,
+              hasMore: true,
+              loading: false,
+              error: 'Could not load next chapter. Tap to retry.',
+            },
+          }));
+          return;
+        }
+        const fetched = data.chapters ?? [];
+        if (fetched.length === 0) {
+          // Nothing was served. The deck is retired (there is no further chapter
+          // to offer), but the reader is not credited with depth and the deck may
+          // not claim coverage: on this path the client observed zero chapters.
+          // `{ chapters, hasMore }` is all the route returns (server.ts:1227), so
+          // coverage is unknowable here.
+          setKeepReading((prev) => ({
+            ...prev,
+            [topicId]: { lastIndex, hasMore: false, loading: false, error: undefined, unavailable: true },
+          }));
+          setCompletedFactTopicIds((prev) => new Set(prev).add(topicId));
+          return;
+        }
+
+        const newLastIndex = Math.max(lastIndex, ...fetched.map((c) => c.chapterIndex));
+        const newCards = chaptersToFeedCards(
+          fetched,
+          topicId,
+          targetTopic.displayName,
+          targetTopic.cards[0]?.sourceUrl || ''
+        );
+        const firstNewCardId = newCards[0]?.id;
+        const hasMore = Boolean(data.hasMore);
+
+        // Every passage in the batch was blank, so the reader was served nothing they
+        // can read. Same honesty case as an empty response: no depth credit (e02s01)
+        // and no coverage claim (e02s03). The cursor still advances, or the next dive
+        // would refetch these rows forever.
+        if (newCards.length === 0) {
+          setKeepReading((prev) => ({
+            ...prev,
+            [topicId]: {
+              lastIndex: newLastIndex,
+              hasMore,
+              loading: false,
+              error: undefined,
+              unavailable: !hasMore,
+            },
+          }));
+          if (!hasMore) {
+            setCompletedFactTopicIds((prev) => new Set(prev).add(topicId));
+          }
+          return;
+        }
+
+        setTopics((prev) =>
+          prev.map((t) => {
+            if (t.id !== topicId) return t;
+            const existingIds = new Set(t.cards.map((c) => c.id));
+            const unique = newCards.filter((c) => !existingIds.has(c.id));
+            if (unique.length === 0) return t;
+            const cards = [...t.cards, ...unique];
+            return {
+              ...t,
+              cards,
+              declaredCardCount: cards.length + 1,
+              takeaways: getDeckTakeaways({ cards, featuredQuote: t.featuredQuote }),
+              estimatedReadSeconds: getDeckReadSeconds({ cards, featuredQuote: t.featuredQuote }),
+              chaptersRemaining: remainingChaptersAfterBatch(t.chaptersRemaining, fetched.length, hasMore),
+            };
+          })
+        );
+
+        setKeepReading((prev) => ({
+          ...prev,
+          [topicId]: { lastIndex: newLastIndex, hasMore, loading: false, error: undefined, unavailable: false },
+        }));
+
+        // Article fully covered → the deck is complete (stops the legacy
+        // resurfacing reservation + marks completion semantics).
+        if (!hasMore) {
+          setCompletedFactTopicIds((prev) => new Set(prev).add(topicId));
+        }
+
+        if (firstNewCardId) {
+          advanceNonceRef.current += 1;
+          setKeepReadingAdvance({ topicId, cardId: firstNewCardId, nonce: advanceNonceRef.current });
+        }
+
+        // e02s01: this tap is the moment the north-star DCR measures. It is credited
+        // here — after the chapters were fetched and appended — so none of the four
+        // paths above (in-flight double tap, failed fetch, zero-chapter response, batch
+        // with no readable passage) can emit it. TopicRow used to emit this on the first carousel swipe, which
+        // counted a swipe past the hook as depth.
+        // story: e02s01 — the depth conversion is credited here, after chapters landed.
+        telemetryQueue.recordGoDeeperOpen({
+          cardId: firstNewCardId ?? targetTopic.cards[0]?.id ?? canonicalTopicId,
+          topicId: canonicalTopicId,
+          pool: targetTopic.feedPool,
+          isResurfaced: targetTopic.isResurfaced,
+        });
+      } finally {
+        setKeepReading((prev) => {
+          const cur = prev[topicId];
+          return cur ? { ...prev, [topicId]: { ...cur, loading: false } } : prev;
+        });
+      }
+    },
+    []
+  );
 
   // Deck progress reporting (v2 §4.2 + Section 6 tip signals)
   const handleFactIndexChange = useCallback(
@@ -1388,6 +1555,9 @@ export default function App() {
             isFirstVisit={!cadence.isRepeatVisit}
             retiredLanding={retiredLanding}
             retiredTopicTitle={retiredTopicTitle}
+            keepReadingTopicState={keepReading}
+            keepReadingForTopic={(topicId) => void handleKeepReading(topicId)}
+            keepReadingAdvanceTopic={keepReadingAdvance ?? undefined}
             jumpToTopicRequest={jumpRequest ?? undefined}
             onOnboardingComplete={handleOnboardingComplete}
             onHelpOpened={handleHelpOpened}

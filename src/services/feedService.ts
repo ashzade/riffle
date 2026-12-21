@@ -898,6 +898,42 @@ export async function fetchSharedTopic(cardId: string): Promise<SharedTopicResul
   }
 }
 
+/** Ordered post-deck chapter (docs/v2/phase_2 task 2 ingestion). */
+export interface TopicChapterDTO {
+  chapterIndex: number;
+  sectionTitle: string | null;
+  passages: string[];
+  mediaUrl?: string | null;
+  mediaType?: 'video' | 'image' | 'text_dominant' | null;
+  mediaAttribution?: string | null;
+}
+
+export interface ChaptersResponse {
+  chapters: TopicChapterDTO[];
+  hasMore: boolean;
+}
+
+/**
+ * "Dive deeper" (docs/v2/phase_4 task 4): fetch the next batch of chapters
+ * of a topic's source article, paginated after `afterIndex`.
+ */
+export async function fetchTopicChapters(
+  topicId: string,
+  afterIndex = -1,
+  limit = 10
+): Promise<ChaptersResponse | null> {
+  try {
+    const res = await fetch(
+      `/api/topics/${encodeURIComponent(topicId)}/chapters?afterIndex=${afterIndex}&limit=${limit}`
+    );
+    if (!res.ok) return null;
+    return (await res.json()) as ChaptersResponse;
+  } catch (err) {
+    console.warn('Failed to fetch topic chapters:', err);
+    return null;
+  }
+}
+
 // In-memory set to deduplicate rapid duplicate telemetry events
 const reportedEvents = new Set<string>();
 
