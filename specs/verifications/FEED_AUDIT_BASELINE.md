@@ -135,7 +135,7 @@ the suppression now sits in the self-serve tier the tool actually sanctions.
 
 A live-DOM finding has no source file to scope against (`--json` reports `file` as the page URL and
 `line` as 0), so file-scoping alone cannot cover a scan of the rendered feed. The compensating
-control for the source side is a ratchet in `tests/feedAuditGate.test.ts`: the 20 files that carry the
+control for the source side is a ratchet in `tests/feedAuditGate.test.ts`: the 19 files that carry the
 value today are frozen in an explicit list and a new one fails the suite. Its scope is the walk, and
 the walk is `src/**` plus `index.html`, over `.ts`/`.tsx`/`.css`/`.html` only — so `public/favicon.svg`,
 which also carries `#F7F5EE`, is deliberately outside it. That file is an icon asset, not a page

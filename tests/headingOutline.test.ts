@@ -129,11 +129,6 @@ test('non-deck headings hold their decided levels', () => {
   assert.ok(retired.includes('<h2'), 'RetiredLandingCard keeps its <h2>');
   const drawer = readSrc('src/components/SavedDrawer.tsx');
   assert.ok(drawer.includes('<h2'), 'SavedDrawer keeps its region <h2>');
-  const header = readSrc('src/components/TopicHeader.tsx');
-  assert.ok(
-    header.includes('<h2') && !header.includes('<h3'),
-    'TopicHeader is orphaned — untouched by this story, decision recorded in the spec',
-  );
 });
 
 test('the served src tree carries aria-labelledby — the deck-boundary contract exists in code', () => {
