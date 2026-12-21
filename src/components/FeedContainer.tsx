@@ -77,6 +77,8 @@ interface FeedContainerProps {
   completedFactTopicIds?: Set<string>;
   /** Reports horizontal deck progress (v2 §4.2 state persistence) */
   onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
+  /** Reports whether the currently visible slide is a summary card */
+  onActiveSummaryChange?: (isSummary: boolean) => void;
   /** Saved slide index for a topic (resume support, v2 §4.2) */
   initialFactIndexFor?: (topicId: string) => number;
   /**
@@ -155,6 +157,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   onRetryLoadMoreTopics,
   completedFactTopicIds,
   onActiveFactIndexChange,
+  onActiveSummaryChange,
   initialFactIndexFor,
   onRelatedTopicClick,
   savedTopicIds,
@@ -231,6 +234,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const onOnboardingCompleteRef = useRef(onOnboardingComplete);
   const onHelpOpenedRef = useRef(onHelpOpened);
   const onVerticalNavigationRef = useRef(onVerticalNavigation);
+  const onActiveSummaryChangeRef = useRef(onActiveSummaryChange);
   const topicsLengthRef = useRef(topics.length);
   const horizontalNavMapRef = useRef<Map<string, { next: (origin?: 'keyboard') => void; prev: () => void }>>(new Map());
 
@@ -264,6 +268,10 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   useEffect(() => {
     onVerticalNavigationRef.current = onVerticalNavigation;
   }, [onVerticalNavigation]);
+
+  useEffect(() => {
+    onActiveSummaryChangeRef.current = onActiveSummaryChange;
+  }, [onActiveSummaryChange]);
 
   useEffect(() => {
     topicsLengthRef.current = topics.length;
@@ -552,6 +560,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           pendingAutoAdvanceRef.current = true;
           isWaitingForNextTopicRef.current = true;
           setIsWaitingForNextTopic(true);
+          onActiveSummaryChangeRef.current?.(false);
           onLoadMoreTopicsRef.current({ force: true });
           return;
         }
@@ -578,6 +587,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             }
             activeTopicIndexRef.current = INTRO_ROW_INDEX;
             setActiveTopicIndex(INTRO_ROW_INDEX);
+            onActiveSummaryChangeRef.current?.(false);
           }
           return;
         }
@@ -877,9 +887,10 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               initialFactIndex={initialFactIndexFor?.(topic.id)}
               factsExhausted={completedFactTopicIds?.has(topic.id) ?? false}
               onRelatedTopicClick={onRelatedTopicClick}
-              onActiveFactIndexChange={(topicId, index, total, sourceUrl) => {
+              onActiveFactIndexChange={(topicId, index, total, sourceUrl, cardType) => {
                 if (topics[activeTopicIndexRef.current]?.id === topicId) {
                   activeFactIndexRef.current = index;
+                  onActiveSummaryChangeRef.current?.(cardType === 'summary');
                   const currentIdx = activeTopicIndexRef.current;
                   const remainingInCurrent = Math.max(0, total - 1 - index);
                   const remainingInLaterTopics = topics

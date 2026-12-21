@@ -151,20 +151,50 @@ test('the hook surface renders its copy, sourcing link, and save affordance', ()
   assert.ok(html.includes('Save this topic on this device'), 'the hook must carry the save affordance');
 });
 
-test('the summary surface renders its takeaway heading, sourcing link, and save affordance', () => {
+test('the summary surface renders the topic title, Next card, and save affordance without takeaways', () => {
   const { card, topic } = summaryFixture();
-  const html = decode(renderToStaticMarkup(createElement(SummaryCard, { card, topic } as never)));
+  const nextTopic = {
+    ...topic,
+    id: 'next-1',
+    displayName: 'Riding the Bus with My Sister',
+  };
+  const html = decode(
+    renderToStaticMarkup(createElement(SummaryCard, { card, topic, nextTopic } as never))
+  );
 
   assert.ok(html.includes('<article'), 'the summary is a deck card surface (<article>)');
+  assert.ok(html.includes('Octopus'), 'the topic title must render');
+  assert.ok(html.includes('Next'), 'the Next topic CTA label must render');
+  assert.ok(html.includes('Riding the Bus with My Sister'), 'the next topic title must render');
+  assert.ok(!html.includes('Key Takeaways'), 'the Key Takeaways heading must be removed');
   assert.ok(
-    html.includes('Key Takeaways'),
-    'the end-of-deck takeaway heading is the reader\'s completion anchor — it must render'
-  );
-  assert.ok(
-    html.includes('Read full article on Wiki'),
-    'the summary must carry its source-attribution affordance'
+    !html.includes('Octopuses keep changing as they grow older.'),
+    'the 3 takeaways list must be removed'
   );
   assert.ok(html.includes('Save this topic on this device'), 'the summary must carry the save affordance');
+});
+
+test('the summary surface shows next topic image even when hook card is text_dominant', () => {
+  const { card, topic } = summaryFixture();
+  const nextTopic = {
+    ...topic,
+    id: 'next-td',
+    displayName: 'American Academy of Anti-Aging Medicine',
+    leadImage: 'https://upload.wikimedia.org/wikipedia/commons/example-lead.jpg',
+    cards: [
+      { ...topic.cards[0], mediaType: 'text_dominant', mediaUrl: undefined },
+      { ...topic.cards[1], mediaType: 'image', mediaUrl: 'https://upload.wikimedia.org/wikipedia/commons/example-fact.jpg' },
+    ],
+  };
+  const html = decode(
+    renderToStaticMarkup(createElement(SummaryCard, { card, topic, nextTopic } as never))
+  );
+
+  assert.ok(html.includes('<img'), 'the next topic preview image must render');
+  assert.ok(
+    html.includes(encodeURIComponent('https://upload.wikimedia.org/wikipedia/commons/example-lead.jpg')),
+    'the leadImage fallback must render even when hook card is text_dominant'
+  );
 });
 
 test('the statement/twist surface renders its copy, category label, sourcing link, and save affordance', () => {
@@ -213,37 +243,36 @@ test('the statement/twist surface renders its copy, category label, sourcing lin
 // globalThis.window so the useState initializer computes mode 'mobile'.
 test('the summary surface renders no // metadata comment text (wide layout)', () => {
   const { card, topic } = summaryFixture();
-  // No window stub: SSR default ⇒ isWide: true ⇒ the wide branch renders.
-  const html = decode(renderToStaticMarkup(createElement(SummaryCard, { card, topic } as never)));
+  const relatedTopic = {
+    ...topic,
+    relatedResolved: [
+      { id: 'r1', title: 'Ball lightning', category: 'science' },
+      { id: 'r2', title: 'Deep scattering layer', category: 'science' },
+    ],
+  };
+  const html = decode(
+    renderToStaticMarkup(createElement(SummaryCard, { card, topic: relatedTopic } as never))
+  );
   const visibleText = html.replace(/<[^>]+>/g, ' ');
 
-  // Class-of-bug guard: every `//` in visible text must be part of a `://` URL
-  // scheme. Any `//`-prefixed comment leak — any story id, any position — fails.
   assert.ok(!/(^|[^:])\/\//.test(visibleText), 'no // text may appear outside a :// URL scheme (wide layout)');
-  // The exact pre-fix markers, verbatim.
   assert.ok(!visibleText.includes('story: e06s02'), 'the pre-fix story-comment marker must not render (wide layout)');
-  // Human content intact — headings, all three takeaways (incl. the URL-bearing one), both affordances.
-  assert.ok(visibleText.includes('Key Takeaways'), 'the takeaway heading must render (wide layout)');
-  assert.ok(visibleText.includes('Octopuses keep changing as they grow older.'), 'takeaway 1 must render (wide layout)');
-  assert.ok(
-    visibleText.includes('More context: https://en.wikipedia.org/wiki/Octopus.'),
-    'the URL-bearing takeaway sentence must render verbatim (wide layout)'
-  );
-  assert.ok(visibleText.includes('They survive on scavenged food instead of hunting prey.'), 'takeaway 3 must render (wide layout)');
-  // The affordance copy lives in aria-label/title attributes, so check the markup;
-  // the // guards below run against tag-stripped visible text.
-  assert.ok(html.includes('Read full article on Wiki'), 'the source affordance must render (wide layout)');
+  assert.ok(visibleText.includes('Octopus'), 'the topic title must render (wide layout)');
+  assert.ok(!visibleText.includes('Key Takeaways'), 'the takeaway heading must be removed (wide layout)');
+  assert.ok(visibleText.includes('Ball lightning'), 'first related topic must render (wide layout)');
+  assert.ok(visibleText.includes('Deep scattering layer'), 'second related topic must render (wide layout)');
   assert.ok(html.includes('Save this topic on this device'), 'the save affordance must render (wide layout)');
-  // False-positive control: a legitimate `//` inside a URL is NOT stripped or flagged.
-  assert.ok(visibleText.includes('https://en.wikipedia.org/wiki/Octopus'), 'the URL-bearing takeaway keeps its :// verbatim (wide layout)');
 });
 
 test('the summary surface renders no // metadata comment text (mobile layout)', () => {
   const { card, topic } = summaryFixture();
-  // Minimal window stub ⇒ useLayoutMode computes mode 'mobile' ⇒ isWide: false
-  // ⇒ the mobile branch renders. useEffect never runs under SSR, so only the
-  // useState initializer consumes the stub; the stub is restored in finally so
-  // it cannot leak into other tests in this file.
+  const relatedTopic = {
+    ...topic,
+    relatedResolved: [
+      { id: 'r1', title: 'Ball lightning', category: 'science' },
+      { id: 'r2', title: 'Deep scattering layer', category: 'science' },
+    ],
+  };
   const hadWindow = 'window' in globalThis;
   const priorWindow = (globalThis as { window?: unknown }).window;
   try {
@@ -252,21 +281,18 @@ test('the summary surface renders no // metadata comment text (mobile layout)', 
       innerHeight: 844,
       matchMedia: () => ({ matches: false }),
     };
-    const html = decode(renderToStaticMarkup(createElement(SummaryCard, { card, topic } as never)));
+    const html = decode(
+      renderToStaticMarkup(createElement(SummaryCard, { card, topic: relatedTopic } as never))
+    );
     const visibleText = html.replace(/<[^>]+>/g, ' ');
 
     assert.ok(!/(^|[^:])\/\//.test(visibleText), 'no // text may appear outside a :// URL scheme (mobile layout)');
     assert.ok(!visibleText.includes('story: e06s02'), 'the pre-fix story-comment marker must not render (mobile layout)');
-    assert.ok(visibleText.includes('Key Takeaways'), 'the takeaway heading must render (mobile layout)');
-    assert.ok(visibleText.includes('Octopuses keep changing as they grow older.'), 'takeaway 1 must render (mobile layout)');
-    assert.ok(
-      visibleText.includes('More context: https://en.wikipedia.org/wiki/Octopus.'),
-      'the URL-bearing takeaway sentence must render verbatim (mobile layout)'
-    );
-    assert.ok(visibleText.includes('They survive on scavenged food instead of hunting prey.'), 'takeaway 3 must render (mobile layout)');
-    assert.ok(html.includes('Read full article on Wiki'), 'the source affordance must render (mobile layout)');
+    assert.ok(visibleText.includes('Octopus'), 'the topic title must render (mobile layout)');
+    assert.ok(!visibleText.includes('Key Takeaways'), 'the takeaway heading must be removed (mobile layout)');
+    assert.ok(visibleText.includes('Ball lightning'), 'first related topic must render (mobile layout)');
+    assert.ok(visibleText.includes('Deep scattering layer'), 'second related topic must render (mobile layout)');
     assert.ok(html.includes('Save this topic on this device'), 'the save affordance must render (mobile layout)');
-    assert.ok(visibleText.includes('https://en.wikipedia.org/wiki/Octopus'), 'the URL-bearing takeaway keeps its :// verbatim (mobile layout)');
   } finally {
     if (hadWindow) {
       (globalThis as { window?: unknown }).window = priorWindow;

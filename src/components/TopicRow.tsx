@@ -44,7 +44,13 @@ interface TopicRowProps {
   /** True once a facts fetch returned nothing new — the deck will not grow further */
   factsExhausted?: boolean;
   /** Reports horizontal progress for the persistent header + state manager */
-  onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
+  onActiveFactIndexChange?: (
+    topicId: string,
+    index: number,
+    total: number,
+    sourceUrl?: string,
+    cardType?: TopicDirectoryItem['cards'][number]['cardType']
+  ) => void;
   /**
    * Related-topics graph (docs/riffle-improvements.md §3) + V1 rabbit hole
    * (docs/v2/phase_5 task 1): forwarded to the summary card's related list.
@@ -282,14 +288,26 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   // footer counter (docs/riffle-ux-ui-fixes.md #1).
   useEffect(() => {
     const current = slides[activeFactIndex];
-    onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndex, totalSlides, current?.sourceUrl);
+    onActiveFactIndexChangeRef.current?.(
+      topic.id,
+      activeFactIndex,
+      totalSlides,
+      current?.sourceUrl,
+      current?.cardType
+    );
   }, [activeFactIndex, slides, totalSlides, topic.id]);
 
   // Re-report when this row becomes the active topic (header accuracy)
   useEffect(() => {
     if (!isActiveTopic) return;
     const current = slides[activeFactIndexRef.current];
-    onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndexRef.current, totalSlides, current?.sourceUrl);
+    onActiveFactIndexChangeRef.current?.(
+      topic.id,
+      activeFactIndexRef.current,
+      totalSlides,
+      current?.sourceUrl,
+      current?.cardType
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActiveTopic]);
 

@@ -322,6 +322,7 @@ export default function App() {
   // the one-time first-save disclosure, and drawer metadata for saved topics
   // (the session's savedCards list is the optimistic source of truth).
   const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
+  const [isSummaryCardActive, setIsSummaryCardActive] = useState(false);
   const [firstSaveNotice, setFirstSaveNotice] = useState(false);
   const [savedMetaVersion, setSavedMetaVersion] = useState(0);
 
@@ -1378,6 +1379,7 @@ export default function App() {
             onRetryLoadMoreTopics={() => void handleLoadMoreTopics({ force: true })}
             completedFactTopicIds={completedFactTopicIds}
             onActiveFactIndexChange={handleFactIndexChange}
+            onActiveSummaryChange={setIsSummaryCardActive}
             initialFactIndexFor={handleFactIndexFor}
             onRelatedTopicClick={handleRelatedTopicClick}
             initialTopicId={deepLinkTopicId ?? undefined}
@@ -1404,7 +1406,7 @@ export default function App() {
       {/* V1 rabbit-hole top chrome (docs/v2/phase_5 task 1): the quiet
           "← Back to feed" pill (visible only while the trail stack is
           non-empty) + the Saved entry point with its count badge. */}
-      {!deepLinkLoading && (
+      {!deepLinkLoading && (trail.length > 0 || !isSummaryCardActive) && (
         <div className="fixed top-3 right-3 md:top-4 md:right-4 z-[70] flex items-center gap-2">
           {trail.length > 0 && (
             <button
@@ -1416,23 +1418,25 @@ export default function App() {
               <span aria-hidden="true">←</span> Back to feed
             </button>
           )}
-          <button
-            ref={savedDrawerTriggerRef}
-            type="button"
-            onClick={() => setSavedDrawerOpen(true)}
-            aria-label={`Saved topics${savedCardIds.size > 0 ? ` (${savedCardIds.size})` : ''}`}
-            title="Saved topics"
-            // story: e06s02 — 44px at mobile, 36px from `md:` up: the desktop header measured 36x36 against
-            // the house floor. The utility restores 44 without changing the visible button at any width.
-            className="relative riffle-hit-44 h-11 w-11 md:h-9 md:w-9 rounded-full bg-[#F7F5EE]/95 backdrop-blur flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-          >
-            <LibraryBig className={`w-[18px] h-[18px] ${savedCardIds.size > 0 ? 'text-[#18623D]' : 'text-[#5B6B61]'}`} />
-            {savedCardIds.size > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#18623D] text-white text-[11px] font-mono font-medium flex items-center justify-center">
-                {savedCardIds.size}
-              </span>
-            )}
-          </button>
+          {!isSummaryCardActive && (
+            <button
+              ref={savedDrawerTriggerRef}
+              type="button"
+              onClick={() => setSavedDrawerOpen(true)}
+              aria-label={`Saved topics${savedCardIds.size > 0 ? ` (${savedCardIds.size})` : ''}`}
+              title="Saved topics"
+              // story: e06s02 — 44px at mobile, 36px from `md:` up: the desktop header measured 36x36 against
+              // the house floor. The utility restores 44 without changing the visible button at any width.
+              className="relative riffle-hit-44 h-11 w-11 md:h-9 md:w-9 rounded-full bg-[#F7F5EE]/95 backdrop-blur flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+            >
+              <LibraryBig className={`w-[18px] h-[18px] ${savedCardIds.size > 0 ? 'text-[#18623D]' : 'text-[#5B6B61]'}`} />
+              {savedCardIds.size > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#18623D] text-white text-[11px] font-mono font-medium flex items-center justify-center">
+                  {savedCardIds.size}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       )}
 

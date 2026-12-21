@@ -1048,7 +1048,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             ? 'text-[#5B6B61] hover:text-[#10231A] hover:bg-[#10231A]/5 focus-visible:outline-[#10231A]'
             : 'text-white/85 hover:text-white hover:bg-black/25 drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)] focus-visible:outline-white'
         }`}
-        title="Image licensing & attribution details"
+        title="Licensing & attribution details"
         aria-label="Licensing details"
       >
         {showAttributionSheet ? (
@@ -1300,15 +1300,6 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               )}
             </button>
           </div>
-
-          {/* Source credit (mobile only; wide layout renders attribution below media pane) */}
-          {!wideLayout && (
-            <div className="w-full px-3 py-1 bg-[#10231A] border-t border-white/5 shrink-0">
-              <p className="text-[11px] font-mono text-[#CFE8D5]/60 truncate text-center">
-                Source: {attributionText}
-              </p>
-            </div>
-          )}
         </div>
       ) : hasYouTubeVideo && youtubeVideoId ? (
         /* 2. YOUTUBE CREATIVE COMMONS EMBED - full-bleed with bottom overlap clearance */
