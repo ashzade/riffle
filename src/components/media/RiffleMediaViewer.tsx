@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Flag, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, Flag, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { buildYouTubeEmbedUrl } from '../../utils/youtubeEmbed';
@@ -23,6 +23,7 @@ import {
   isVideoFileUrl,
   unwrapProxyUrl,
 } from '../../utils/mediaIdentity';
+import { resolveMediaFitPolicy } from '../../utils/mediaFit';
 
 export interface RiffleMediaViewerProps {
   card: FeedCard;
@@ -225,10 +226,28 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   // Single Info / Attribution Sheet State (Requirement 2)
   const [showAttributionSheet, setShowAttributionSheet] = useState(false);
 
-  // Full-screen uncropped image modal state
+  // Full-screen uncropped image modal & zoom/pan state
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const [modalZoom, setModalZoom] = useState(1);
+  const [modalPan, setModalPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isModalDragging, setIsModalDragging] = useState(false);
   const imageModalRef = useRef<HTMLDivElement>(null);
+  const modalViewportRef = useRef<HTMLDivElement>(null);
+  const modalDragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+    moved: boolean;
+  } | null>(null);
   const imagePointerDownRef = useRef<{ x: number; y: number } | null>(null);
+
+  // Intrinsic & container dimensions for the locked aspect/fit rule
+  const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(() =>
+    card.mediaWidth && card.mediaHeight ? { w: card.mediaWidth, h: card.mediaHeight } : null,
+  );
+  const [containerSize, setContainerSize] = useState<{ w: number; h: number } | null>(null);
 
   // Image loading / fallback state
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -275,6 +294,51 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     const sep = currentPosterSrc.includes('?') ? '&' : '?';
     return `${currentPosterSrc}${sep}retry=${retryNonce}`;
   }, [currentPosterSrc, retryNonce]);
+
+  // Locked aspect/fit rule: cover for moderate editorial photos; contain (+ light
+  // archival plate) for dense maps, diagrams, charts, schematics, SVGs, and
+  // extreme aspect ratios whose edges or labels must not clip.
+  const fitPolicy = React.useMemo(
+    () =>
+      resolveMediaFitPolicy({
+        url: rawPoster,
+        caption: card.mediaCaption,
+        naturalWidth: naturalSize?.w ?? card.mediaWidth,
+        naturalHeight: naturalSize?.h ?? card.mediaHeight,
+        containerWidth: containerSize?.w,
+        containerHeight: containerSize?.h,
+      }),
+    [rawPoster, card.mediaCaption, card.mediaWidth, card.mediaHeight, naturalSize, containerSize],
+  );
+  const isContained = fitPolicy.fitMode === 'contain';
+
+  const clampModalPan = useCallback((x: number, y: number, zoom: number) => {
+    if (zoom <= 1) return { x: 0, y: 0 };
+    const box = modalViewportRef.current?.getBoundingClientRect();
+    if (!box) return { x, y };
+    const maxX = ((zoom - 1) * box.width) / 2;
+    const maxY = ((zoom - 1) * box.height) / 2;
+    return {
+      x: Math.max(-maxX, Math.min(maxX, x)),
+      y: Math.max(-maxY, Math.min(maxY, y)),
+    };
+  }, []);
+
+  const applyModalZoom = useCallback(
+    (nextZoom: number) => {
+      const clamped = Math.max(1, Math.min(3, Math.round(nextZoom * 100) / 100));
+      setModalZoom(clamped);
+      setModalPan((prev) => clampModalPan(prev.x, prev.y, clamped));
+    },
+    [clampModalPan],
+  );
+
+  const resetModalView = useCallback(() => {
+    setModalZoom(1);
+    setModalPan({ x: 0, y: 0 });
+    setIsModalDragging(false);
+    modalDragRef.current = null;
+  }, []);
 
   // e07s02: the image modal portals to document.body, so the background is the
   // whole app root; the restore target is the poster that opened it (role=
@@ -376,6 +440,10 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     setShowAttributionSheet(false);
     setShowLicenseDetails(false);
     setIsImageModalOpen(false);
+    resetModalView();
+    setNaturalSize(
+      card.mediaWidth && card.mediaHeight ? { w: card.mediaWidth, h: card.mediaHeight } : null,
+    );
     setMediaReported(false);
     setVideoStarted(false);
     setIsBuffering(true);
@@ -394,9 +462,40 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     card.youtubeVideoId,
     card.mediaUrl,
     card.videoThumbnailUrl,
+    card.mediaWidth,
+    card.mediaHeight,
     rawPoster,
     youtubeVideoId,
+    resetModalView,
   ]);
+
+  // Measure the media frame so crop-factor checks stay consistent on resize/rotation.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !showImageMode) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setContainerSize((prev) =>
+          prev && Math.abs(prev.w - rect.width) < 2 && Math.abs(prev.h - rect.height) < 2
+            ? prev
+            : { w: rect.width, h: rect.height },
+        );
+      }
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [showImageMode, wideLayout, card.id]);
+
+  // Reset zoom/pan whenever the lightbox closes.
+  useEffect(() => {
+    if (!isImageModalOpen) {
+      resetModalView();
+    }
+  }, [isImageModalOpen, resetModalView]);
 
   // Close image modal if slide becomes inactive or image fails
   useEffect(() => {
@@ -405,7 +504,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     }
   }, [isActive, imageFailed]);
 
-  // Close image modal on Escape key
+  // Keyboard shortcuts while the lightbox modal is open (Escape, +, -, 0).
   useEffect(() => {
     if (!isImageModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -413,11 +512,23 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
         e.preventDefault();
         e.stopPropagation();
         setIsImageModalOpen(false);
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        e.stopPropagation();
+        applyModalZoom(modalZoom + 0.5);
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        e.stopPropagation();
+        applyModalZoom(modalZoom - 0.5);
+      } else if (e.key === '0') {
+        e.preventDefault();
+        e.stopPropagation();
+        resetModalView();
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
-  }, [isImageModalOpen]);
+  }, [isImageModalOpen, modalZoom, applyModalZoom, resetModalView]);
 
   // Preload the poster so we know whether it will render — a broken poster
   // URL must fall back to the gradient + "media unavailable" state, never a
@@ -457,6 +568,9 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     if (!effectivePosterSrc) return;
     const el = imgRef.current;
     if (el?.complete && el.naturalWidth > 0) {
+      if (el.naturalHeight > 0) {
+        setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
+      }
       setImageLoaded(true);
       return;
     }
@@ -1258,22 +1372,30 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           {attributionSheet}
         </div>
       ) : (
-        /* 3. FULL-BLEED IMAGE: object-cover with center 20% focal protection */
+        /* 3. IMAGE: locked aspect/fit rule (cover for editorial photos; contain + archival plate for dense maps/diagrams/SVGs and extreme ratios) */
         <div
           ref={containerRef}
-          className="relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex items-center justify-center select-none"
+          className="group/media relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex items-center justify-center select-none"
         >
-          {/* Blurred ambient background layer (active slide only — a
-              full-screen composited blur costs GPU memory per instance) */}
-          {isActive && effectivePosterSrc && (
+          {/* Blurred ambient background layer (active slide only — skip on light archival plates
+              so transparent SVGs and dense diagrams stay crisp without edge clutter). */}
+          {isActive && effectivePosterSrc && !fitPolicy.showLightPlate && (
             <div
               className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-35 pointer-events-none"
               style={{ backgroundImage: `url(${effectivePosterSrc})` }}
             />
           )}
-          <div className="absolute inset-0 bg-[#10231A]/25 pointer-events-none" />
+          {!fitPolicy.showLightPlate && (
+            <div className="absolute inset-0 bg-[#10231A]/25 pointer-events-none" />
+          )}
 
-          <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
+          <div
+            className={`relative w-full h-full flex items-center justify-center overflow-hidden ${
+              isContained
+                ? `${wideLayout ? 'p-4 sm:p-5' : 'px-3 pt-3 pb-10 sm:px-4 sm:pt-4 sm:pb-11'}`
+                : ''
+            }`}
+          >
             {!isActive ? null : !imageLoaded && !imageFailed && effectivePosterSrc && (
               <div className="absolute inset-0 bg-[#0C1A14] overflow-hidden z-20 flex flex-col items-center justify-center gap-3">
                 <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/12 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] riffle-motion" />
@@ -1320,12 +1442,24 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                     setIsImageModalOpen(true);
                   }
                 }}
-                onLoad={() => {
+                onLoad={(e) => {
+                  const el = e.currentTarget;
+                  if (el.naturalWidth > 0 && el.naturalHeight > 0) {
+                    setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
+                  }
                   setImageLoaded(true);
                   markViewed();
                 }}
                 onError={handlePosterError}
-                className={`block w-full h-full object-cover object-[center_20%] relative z-10 transition-opacity duration-500 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-[-2px] ${
+                className={`block ${
+                  isContained
+                    ? `${
+                        fitPolicy.showLightPlate
+                          ? `${fitPolicy.isSvg ? 'w-full h-full' : 'max-w-full max-h-full w-auto h-auto'} rounded-xl bg-[#EEF0EC] p-2 sm:p-3 shadow-[0_8px_28px_rgba(16,35,26,0.28)]`
+                          : 'w-full h-full'
+                      } object-contain object-center`
+                    : 'w-full h-full object-cover object-[center_20%]'
+                } relative z-10 transition-opacity duration-500 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-[-2px] ${
                   imageLoaded ? 'opacity-100' : 'opacity-0'
                 }`}
               />
@@ -1375,6 +1509,35 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             )}
           </div>
 
+          {/* Subtle lightbox / zoom trigger — labeled for dense maps & diagrams,
+              quiet icon-only for extreme-ratio contained photos, hover/focus cue for photos. */}
+          {!imageFailed && effectivePosterSrc && imageLoaded && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAttributionSheet(false);
+                setIsImageModalOpen(true);
+              }}
+              aria-label={
+                fitPolicy.zoomTrigger === 'labeled'
+                  ? `Inspect ${card.mediaCaption || card.title} in zoomable view`
+                  : `View full image: ${card.mediaCaption || card.title}`
+              }
+              title={fitPolicy.zoomTrigger === 'labeled' ? 'Open zoomable view' : 'View full image'}
+              className={`absolute ${wideLayout ? 'bottom-4 right-4' : 'bottom-10 right-3'} z-30 ${
+                fitPolicy.zoomTrigger === 'labeled'
+                  ? 'inline-flex items-center gap-1.5 min-h-[44px] pl-3 pr-3.5 bg-[#10231A]/75 hover:bg-[#10231A]/90 text-[11px] font-mono font-medium uppercase tracking-[0.12em]'
+                  : fitPolicy.zoomTrigger === 'icon'
+                    ? 'w-11 h-11 flex items-center justify-center bg-[#10231A]/60 hover:bg-[#10231A]/85'
+                    : 'w-11 h-11 flex items-center justify-center bg-[#10231A]/55 hover:bg-[#10231A]/80 opacity-0 group-hover/media:opacity-100 focus-visible:opacity-100'
+              } rounded-full backdrop-blur-md border border-white/20 text-[#F7F5EE] shadow-[0_6px_20px_rgba(16,35,26,0.25)] transition-[opacity,background-color,transform] duration-150 cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2`}
+            >
+              <ZoomIn className="w-4 h-4 shrink-0" />
+              {fitPolicy.zoomTrigger === 'labeled' && <span>Inspect</span>}
+            </button>
+          )}
+
           {attributionSheet}
         </div>
       )}
@@ -1391,12 +1554,24 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             aria-label={`Full image view: ${card.title}`}
             onClick={(e) => {
               e.stopPropagation();
+              if (modalDragRef.current?.moved) {
+                modalDragRef.current = null;
+                return;
+              }
+              if (modalZoom > 1) return;
               setIsImageModalOpen(false);
             }}
             onTouchStart={(e) => e.stopPropagation()}
             onTouchEnd={(e) => e.stopPropagation()}
-            onWheel={(e) => e.stopPropagation()}
-            className="fixed inset-0 z-[100] w-screen h-[100dvh] bg-[#10231A]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 select-none cursor-zoom-out overscroll-contain touch-none"
+            onWheel={(e) => {
+              e.stopPropagation();
+              if (Math.abs(e.deltaY) < 4) return;
+              const delta = e.deltaY < 0 ? 0.25 : -0.25;
+              applyModalZoom(modalZoom + delta);
+            }}
+            className={`fixed inset-0 z-[100] w-screen h-[100dvh] bg-[#10231A]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 pb-24 sm:pb-28 select-none overscroll-contain touch-none ${
+              modalZoom > 1 ? (isModalDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-out'
+            }`}
           >
             <button
               type="button"
@@ -1406,17 +1581,139 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               }}
               aria-label="Close full image"
               title="Close"
-              className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 sm:top-6 sm:right-6 z-10 w-11 h-11 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/25 text-white/95 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-lg active:scale-90 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
+              className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 sm:top-6 sm:right-6 z-20 w-11 h-11 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/25 text-white/95 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-lg active:scale-90 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <img
-              src={effectivePosterSrc}
-              alt={card.mediaCaption || card.title}
-              referrerPolicy="no-referrer"
-              className="max-w-full max-h-full w-auto h-auto object-contain rounded-lg shadow-2xl cursor-zoom-out"
-            />
+            <div
+              ref={modalViewportRef}
+              onClick={(e) => e.stopPropagation()}
+              onDoubleClick={(e) => {
+                e.stopPropagation();
+                if (modalZoom > 1) resetModalView();
+                else applyModalZoom(2);
+              }}
+              onPointerDown={(e) => {
+                if (modalZoom <= 1) return;
+                e.stopPropagation();
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                modalDragRef.current = {
+                  pointerId: e.pointerId,
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  originX: modalPan.x,
+                  originY: modalPan.y,
+                  moved: false,
+                };
+                setIsModalDragging(true);
+              }}
+              onPointerMove={(e) => {
+                const drag = modalDragRef.current;
+                if (!drag || drag.pointerId !== e.pointerId) return;
+                const dx = e.clientX - drag.startX;
+                const dy = e.clientY - drag.startY;
+                if (!drag.moved && Math.hypot(dx, dy) > 4) {
+                  drag.moved = true;
+                }
+                setModalPan(clampModalPan(drag.originX + dx, drag.originY + dy, modalZoom));
+              }}
+              onPointerUp={(e) => {
+                const drag = modalDragRef.current;
+                if (!drag || drag.pointerId !== e.pointerId) return;
+                e.currentTarget.releasePointerCapture?.(e.pointerId);
+                setIsModalDragging(false);
+                if (!drag.moved) {
+                  modalDragRef.current = null;
+                }
+              }}
+              onPointerCancel={() => {
+                setIsModalDragging(false);
+                modalDragRef.current = null;
+              }}
+              className="w-full h-full flex items-center justify-center overflow-hidden"
+            >
+              <img
+                src={effectivePosterSrc}
+                alt={card.mediaCaption || card.title}
+                referrerPolicy="no-referrer"
+                draggable={false}
+                style={{
+                  transform: `translate3d(${modalPan.x}px, ${modalPan.y}px, 0) scale(${modalZoom})`,
+                  transition: isModalDragging ? 'none' : 'transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+                  willChange: 'transform',
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (modalDragRef.current?.moved) {
+                    modalDragRef.current = null;
+                    return;
+                  }
+                  if (modalZoom === 1 && fitPolicy.isDenseVisual) {
+                    applyModalZoom(2);
+                  } else if (modalZoom === 1) {
+                    setIsImageModalOpen(false);
+                  }
+                }}
+                className={`${
+                  fitPolicy.showLightPlate
+                    ? `${fitPolicy.isSvg ? 'w-full h-full' : 'max-w-full max-h-full w-auto h-auto'} bg-[#EEF0EC] p-3 sm:p-4`
+                    : 'max-w-full max-h-full w-auto h-auto'
+                } object-contain rounded-lg shadow-2xl ${
+                  modalZoom > 1
+                    ? isModalDragging
+                      ? 'cursor-grabbing'
+                      : 'cursor-grab'
+                    : fitPolicy.isDenseVisual
+                      ? 'cursor-zoom-in'
+                      : 'cursor-zoom-out'
+                }`}
+              />
+            </div>
+
+            {/* Bottom caption & zoom toolbar */}
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 max-w-[92vw]"
+            >
+              {card.mediaCaption && (
+                <p className="text-[12px] font-sans font-normal text-[#F7F5EE]/90 text-center leading-snug line-clamp-2 max-w-lg px-3">
+                  {card.mediaCaption}
+                </p>
+              )}
+              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#10231A]/90 backdrop-blur-md border border-white/20 shadow-[0_6px_20px_rgba(16,35,26,0.35)]">
+                <button
+                  type="button"
+                  onClick={() => applyModalZoom(modalZoom - 0.5)}
+                  disabled={modalZoom <= 1}
+                  aria-label="Zoom out"
+                  title="Zoom out (-)"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-[#F7F5EE] hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-[-2px]"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={resetModalView}
+                  aria-label={modalZoom > 1 ? 'Reset zoom to 100%' : 'Zoom level 100%'}
+                  title="Reset zoom (0)"
+                  className="min-h-[44px] min-w-[60px] px-3 rounded-full inline-flex items-center justify-center gap-1 text-[12px] font-mono font-medium tabular-nums text-[#F7F5EE] hover:bg-white/15 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-[-2px]"
+                >
+                  {modalZoom > 1 && <RotateCcw className="w-3 h-3 shrink-0" />}
+                  <span>{Math.round(modalZoom * 100)}%</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyModalZoom(modalZoom + 0.5)}
+                  disabled={modalZoom >= 3}
+                  aria-label="Zoom in"
+                  title="Zoom in (+)"
+                  className="w-11 h-11 rounded-full flex items-center justify-center text-[#F7F5EE] hover:bg-white/15 disabled:opacity-40 disabled:hover:bg-transparent transition-colors cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-[-2px]"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           </div>,
           document.body
         )}

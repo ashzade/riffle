@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
-import { TopicDirectoryItem, FeedCard } from '../types';
+import { TopicDirectoryItem } from '../types';
 import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
 import { SummaryCard } from './cards/SummaryCard';
@@ -11,6 +11,12 @@ import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia 
 import { getFeedConfig } from '../config/feedConfig';
 import { useLayoutMode } from '../hooks/useLayoutMode';
 import { TopBar } from './TopBar';
+import {
+  collectUpcomingMediaUrls,
+  DEFAULT_PREFETCH_COUNT,
+  getCardMediaKey,
+  prefetchMediaUrls,
+} from '../utils/mediaPrefetch';
 
 /**
  * Slide windowing (memory management): only the active slide and its immediate
@@ -139,12 +145,26 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
   // Identity of a card's media payload, used to keep fact cards from repeating
   // media already shown by the topic card or an earlier fact card.
-  const getMediaKey = (c: FeedCard) =>
-    c.videoUrl || (c.youtubeVideoId ? `yt:${c.youtubeVideoId}` : '') || c.mediaUrl || '';
+  const getMediaKey = getCardMediaKey;
 
   useEffect(() => {
     activeFactIndexRef.current = activeFactIndex;
   }, [activeFactIndex]);
+
+  // Pre-fetch the next 1–2 cards' media (spilling into nextTopic near deck end)
+  // while this row is active so swipes paint immediately without extra mounted slides.
+  useEffect(() => {
+    if (!isActiveTopic) return;
+    const urls = collectUpcomingMediaUrls(slides, activeFactIndex, {
+      count: DEFAULT_PREFETCH_COUNT,
+      topicLeadImage: topic.leadImage,
+      nextTopic,
+      failedIds: failedMediaCardIds,
+    });
+    if (urls.length > 0) {
+      prefetchMediaUrls(urls);
+    }
+  }, [isActiveTopic, activeFactIndex, slides, topic.leadImage, nextTopic, failedMediaCardIds]);
 
   // Track which card the user is currently viewing (by id) so a deck rebuild
   // can re-center on it (see the position-preservation effect below).
