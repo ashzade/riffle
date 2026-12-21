@@ -4,6 +4,7 @@ import { SaveButton } from '../SaveButton';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { CardMoreMenu } from '../CardMoreMenu';
+import { DisputeLabel } from '../DisputeLabel';
 import { telemetryQueue } from '../../services/telemetryService';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { chapterPromiseCopy, endOfDeckCopy } from '../../utils/chapterPromise';
@@ -508,6 +509,11 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
 
           <div className="shrink-0 mt-5 border-t border-[#E1E3DC] pt-4 flex items-center justify-between gap-4">
             <WideBackButton currentIndex={cardIndex} onPrevFact={onPrevFact} />
+            {/* story: e01s02 — the shared bare dispute chip belongs on every card that carries the
+                datum; 3b88a9f's summary redesign dropped the third call site, and the disclosure
+                regression is what tests/legibilityFloor.test.ts caught. It returns to the footer
+                metadata row, where the bare treatment shares a row with quiet metadata. */}
+            {topic.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant="bare" />}
             <p className="text-[11px] font-mono tracking-[0.06em] text-[#5B6B61]">
               ← → flip cards · ↑ ↓ next topic
             </p>
@@ -531,7 +537,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
         </div>
 
         {/* Quiet back arrow in bottom-left matching the mockup */}
-        <div className="shrink-0 px-3 pb-3 pt-2 sm:px-5 sm:pb-4 flex items-center justify-start">
+        <div className="shrink-0 px-3 pb-3 pt-2 sm:px-5 sm:pb-4 flex items-center justify-start gap-3">
           <button
             type="button"
             onClick={hasPrevFact ? onPrevFact : undefined}
@@ -542,6 +548,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           >
             <ArrowLeft className="w-5 h-5" strokeWidth={1.9} />
           </button>
+          {topic.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant="bare" />}
         </div>
       </div>
     </article>

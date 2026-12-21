@@ -1,6 +1,6 @@
 // Story e08s03 — ADR-0002 pins a decorative-or-content decision per <img> surface.
 //
-// The ADR is prose; this file is the part that can fail. It pins the four-site contract from
+// The ADR is prose; this file is the part that can fail. It pins the six-row contract from
 // ADR-0002 (specs/adr/ADR-0002-media-text-alternatives.md) so the policy cannot rot silently:
 // each surface's alt/aria-hidden shape, the mediaCaption ladder on both content sites, the
 // subject image's aria-label reconciliation, and a guard that forces a decision on any new image
@@ -75,7 +75,7 @@ const listSourceFiles = (dir: string): string[] =>
     return /\.(ts|tsx|js|jsx)$/.test(entry) ? [full] : [];
   });
 
-test("no image surface beyond ADR-0002's five pinned sites appears in src/", () => {
+test("no image surface beyond ADR-0002's six pinned sites appears in src/", () => {
   const srcDir = fileURLToPath(new URL('src', repo));
   const hits: string[] = [];
   for (const file of listSourceFiles(srcDir)) {
@@ -90,16 +90,20 @@ test("no image surface beyond ADR-0002's five pinned sites appears in src/", () 
       hits.push(`${path.relative(srcDir, file)}@${stripped.slice(0, m.index).split('\n').length} (createElement)`);
     }
   }
-  assert.equal(hits.length, 6,
-    `expected exactly the ADR-0002 surfaces in src/ (four <img> tags + two createElement('img') ` +
+  assert.equal(hits.length, 7,
+    `expected exactly the ADR-0002 surfaces in src/ (five <img> tags + two createElement('img') ` +
     `export bitmaps), found ${hits.length}: ${hits.join(', ')}. ` +
     'A new image surface must earn a row in specs/adr/ADR-0002-media-text-alternatives.md AND update this ' +
     'guard\'s expected count/site list — the guard does not read the ADR.');
   const tagHits = hits.filter((h) => !h.endsWith('(createElement)'));
   const createHits = hits.filter((h) => h.endsWith('(createElement)'));
-  assert.equal(tagHits.length, 4, 'the four pinned <img> tags all live in RiffleMediaViewer.tsx');
-  assert.ok(tagHits.every((h) => h.startsWith('components/media/RiffleMediaViewer.tsx')),
-    'the four pinned <img> tags all live in the media viewer — an <img> elsewhere needs a decision row first');
+  // The pinned <img> allowlist, by file: four in the media viewer (ADR-0002 rows 1-4) plus the
+  // SummaryCard up-next hero preview (row 6). A tag in any other file — or a second site in either —
+  // needs a decision row first.
+  const viewerHits = tagHits.filter((h) => h.startsWith('components/media/RiffleMediaViewer.tsx'));
+  const heroHits = tagHits.filter((h) => h.startsWith('components/cards/SummaryCard.tsx'));
+  assert.equal(viewerHits.length, 4, 'the four pinned viewer <img> tags all live in RiffleMediaViewer.tsx');
+  assert.equal(heroHits.length, 1, 'the one pinned SummaryCard <img> is the up-next hero preview (ADR-0002 row 6)');
   assert.equal(createHits.length, 2, 'the two pinned createElement(\'img\') export bitmaps live in utils/share.ts (row 5)');
   assert.ok(createHits.every((h) => h.startsWith('utils/share.ts')),
     'createElement(\'img\') outside utils/share.ts needs a decision row first');

@@ -536,7 +536,7 @@ test('the cream waiver is scoped and reasoned, not a project-wide rule kill', ()
 
 test('the cream waiver does not widen: the file set carrying the value is frozen', () => {
   // The waiver is scoped to the audited dev origin, which is the whole surface the gate scans, so on
-  // the source side the only thing keeping the value out of new files is this ratchet: the 20 files
+  // the source side the only thing keeping the value out of new files is this ratchet: the 16 files
   // that carry it today are listed explicitly and a new one fails the suite. Closing the bug record
   // shrinks this list toward empty; a commit that grows it is spreading a surface DESIGN.md calls
   // contested. Both spellings count, because the detector reports rgb(247, 245, 238) and the source
@@ -570,12 +570,13 @@ test('the cream waiver does not widen: the file set carrying the value is frozen
   const CREAM_FILES = [
     'index.html',
     'src/App.tsx',
-    'src/components/CardMoreMenu.tsx',
+    // CardMoreMenu.tsx and SaveButton.tsx left this list in c70bb87: the restyle moved both
+    // buttons onto transparent/hover grounds, so neither paints the cream surface any more.
+    // Removing them narrows the waiver with the restyle; it does not widen it.
     'src/components/FeedContainer.tsx',
     'src/components/LoadingSlide.tsx',
     'src/components/RetiredLandingCard.tsx',
     'src/components/RiffleLogo.tsx',
-    'src/components/SaveButton.tsx',
     'src/components/SavedDrawer.tsx',
     // t_2cde5434 (ADR-0015 addendum): the topic-picker overlay now paints paper
     // as the PAGE GROUND at every breakpoint (the phone's dark canvas is

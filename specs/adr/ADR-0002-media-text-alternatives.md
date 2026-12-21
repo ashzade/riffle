@@ -21,6 +21,8 @@ confirms no others outside comments) — plus two `document.createElement('img')
 two are content images carrying `alt={card.title}` while a better description — `card.mediaCaption` —
 ships through the pipeline unused.
 
+Amendment (guard realignment, `fix-guard-alignment`): a later UI change added the up-next hero preview `<img>` on `SummaryCard.tsx` — a content image, decided as row 6 when the pinned-site guard tripped. The tree now carries exactly five `<img>` elements (four in the viewer, one on SummaryCard) plus the two `createElement('img')` export bitmaps. Earlier decisions are unchanged.
+
 The material finding from planning: `mediaCaption` is not a future field. It is declared
 (`src/types/index.ts:37`), populated from Wikipedia during sourcing
 (`src/services/wikipediaService.ts:143`, `:286`, `:449`), delivered to the client
@@ -44,6 +46,7 @@ One decorative-or-content decision per surface, with the reason that makes it fa
 | 3 | Subject image `:1281-1285` (`alt={card.title}`, `role="button"` `:1289`, `tabIndex={0}` `:1290`, `aria-label` `:1291`) | **Content — `card.mediaCaption \|\| card.title`** | This is the informational image: the deck's subject picture and the button that opens it. Its `aria-label` must name the *same* description as `alt` so neither attribute overrides the decided one. The aria-label keeps the `View full uncropped image:` action prefix (it is the button's name); the description portion uses the ladder. |
 | 4 | Full-image modal `:1407-1409` (`alt={card.title}`) | **Content — `card.mediaCaption \|\| card.title`** | The enlarged informational view of the same subject; the dialog is the surface a sighted magnifier user reads, so its alt is the description itself, with no action prefix. The dialog's own accessible name (`Full image view: …`) stays title-based by design — it names the view, not the asset, so it need not track the ladder. |
 | 5 | Share-card export bitmaps `src/utils/share.ts` (:88 background, :196 QR) | **Decorative (transient, offscreen)** | host `aria-hidden`, no alt | `document.createElement('img')` surfaces rasterized into a PNG offscreen (`left:-10000px`); never presented to any user or AT. The export host carries `aria-hidden` so its transient children cannot enter the accessibility tree mid-export. |
+| 6 | Up-next hero preview `src/components/cards/SummaryCard.tsx` (added after 2431da6; `alt` derived from the next topic's display name) | **Content — `Preview for <display name>`** | The hero image previews the next deck's subject, so the alt names both the preview and its subject (`Preview for ${nextTopic.displayName}`, falling back to `Next topic preview` when no name resolves). With no image candidate the surface renders a designed gradient empty state (`aria-hidden`) instead, so an unlabelled image never reaches the reader. |
 
 **The ladder:** both content sites render `card.mediaCaption || card.title`. Cards without a
 caption degrade to today's behavior (title), never to an empty alt on a content image. That is the
@@ -55,7 +58,7 @@ Enriching captions for cards that lack them is a data-pipeline story (explicitly
 
 ## Consequences
 
-- `tests/mediaAltPolicy.test.ts` pins the five-surface contract — each surface's alt/aria-hidden
+- `tests/mediaAltPolicy.test.ts` pins the six-row contract — each surface's alt/aria-hidden
   shape — plus a guard: any new `<img>` tag or `createElement('img')` in `src/` fails the test.
   Clearing the guard is two steps: record the decision here, then update the guard's expected
   count and site list in the test. The guard forces the decision; it does not read this file, and it

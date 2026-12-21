@@ -26,6 +26,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { SummaryCard } from '../src/components/cards/SummaryCard';
+import { NarrativeHookCard } from '../src/components/cards/NarrativeHookCard';
+import { StatementTwistCard } from '../src/components/cards/StatementTwistCard';
 
 const repo = new URL('..', import.meta.url);
 const readSrc = (p: string): string => readFileSync(new URL(p, repo), 'utf8');
@@ -67,16 +69,45 @@ test('SummaryCard renders its topic title as h3, never as h1', () => {
   );
 });
 
+// The c70bb87 / 31e906d / 3b88a9f refactors collapsed each card's repeated heading markup into one
+// title element, so the rendered-output assertion below is the guard that carries the original
+// intent: the card title is an <h3> in the DOM, never an <h1>.
+test('NarrativeHookCard renders its topic title as h3, never as h1', () => {
+  const { card, topic } = fixture();
+  const html = renderToStaticMarkup(createElement(NarrativeHookCard, { card, topic, isActive: true } as never));
+  assert.ok(!html.includes('<h1'), 'NarrativeHookCard must not render an <h1> card title');
+  assert.ok(
+    html.includes('<h3') && html.includes('Octopus'),
+    'NarrativeHookCard must render the topic title as an <h3> under the deck heading',
+  );
+});
+
+test('StatementTwistCard renders its topic title as h3, never as h1', () => {
+  const { card, topic } = fixture();
+  const html = renderToStaticMarkup(createElement(StatementTwistCard, { card, topic } as never));
+  assert.ok(!html.includes('<h1'), 'StatementTwistCard must not render an <h1> card title');
+  assert.ok(
+    html.includes('<h3') && html.includes('Octopus'),
+    'StatementTwistCard must render the topic title as an <h3> under the deck heading',
+  );
+});
+
 // ---------------------------------------------------------------------------
 // Site pins — the decision table from the story spec, one behavior per file.
 // ---------------------------------------------------------------------------
 
 test('card-title heading sites are demoted to h3 across the four card variants', () => {
+  // The heading refactors (c70bb87, 31e906d, 3b88a9f) collapsed each card's repeated heading
+  // markup into ONE title element — a renderTitle helper on the hook and statement cards, the
+  // header row on SummaryCard — so each file now carries a single literal <h3> site instead of
+  // the 5/5/2 of the pre-refactor tree. The rendered-output assertions above carry the original
+  // intent (the title IS an h3 in the DOM, never an h1); these source pins keep that single
+  // site from regressing to a page-level heading.
   const cardSources: Array<[string, number]> = [
     ['src/components/cards/IntroCard.tsx', 0], // wordmark-only file: zero card-title sites
-    ['src/components/cards/NarrativeHookCard.tsx', 5],
-    ['src/components/cards/StatementTwistCard.tsx', 5],
-    ['src/components/cards/SummaryCard.tsx', 2],
+    ['src/components/cards/NarrativeHookCard.tsx', 1],
+    ['src/components/cards/StatementTwistCard.tsx', 1],
+    ['src/components/cards/SummaryCard.tsx', 1],
   ];
   for (const [path, h3min] of cardSources) {
     const src = readSrc(path);

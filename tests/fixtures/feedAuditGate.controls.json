@@ -163,7 +163,7 @@
     "id": 21,
     "desc": "a baseline row moves to a line that no longer holds the string it names",
     "file": "specs/verifications/FEED_AUDIT_BASELINE.md",
-    "old": "`src/components/cards/StatementTwistCard.tsx:113`",
+    "old": "`src/components/cards/StatementTwistCard.tsx:75`",
     "new": "`src/components/cards/StatementTwistCard.tsx:1`",
     "pattern": "holds the string the row names"
   },
@@ -238,7 +238,7 @@
     "id": 30,
     "desc": "the shared label drops below the floor",
     "file": "src/components/DisputeLabel.tsx",
-    "old": "text-[11px]",
+    "old": "text-[12px]",
     "new": "text-[10px]",
     "pattern": "no functional text renders below",
     "test_file": "tests/legibilityFloor.test.ts"
