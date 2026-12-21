@@ -577,7 +577,6 @@ test('the cream waiver does not widen: the file set carrying the value is frozen
     'src/components/RiffleLogo.tsx',
     'src/components/SaveButton.tsx',
     'src/components/SavedDrawer.tsx',
-    'src/components/TopicCardFooter.tsx',
     // t_2cde5434 (ADR-0015 addendum): the topic-picker overlay now paints paper
     // as the PAGE GROUND at every breakpoint (the phone's dark canvas is
     // retired) — same adoption as the rest of this list. The ratchet is
