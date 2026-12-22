@@ -72,6 +72,14 @@ export const MAX_CONSECUTIVE_SAME_CATEGORY = 1; // adjacent topics must be from 
 export const MAX_CONSECUTIVE_SAME_MEDIA_TYPE = 2; // avoid 3+ consecutive
 export const FEED_VIDEO_QUOTA = 1; // min video topics per batch (0 disables)
 export const CATALOGUE_SATURATION_THRESHOLD = 0.75;
+export const LONG_DWELL_AFFINITY_MS = 15_000;
+export const QUICK_SKIP_MAX_MS = 2_000;
+export const QUICK_SKIP_CATEGORY_THRESHOLD = 3;
+export const QUICK_SKIP_PENALTY_PER_EXTRA = 0.15;
+export const QUICK_SKIP_PENALTY_CAP = 0.6;
+export const TOPIC_ONBOARDING_BOOST_MULTIPLIER = 1.5;
+export const RESURFACE_MIN_SAMPLE_VIEWS = 30;
+export const RESURFACE_GO_DEEPER_LAG_RATIO = 0.8;
 
 // ---------------------------------------------------------------------------
 // Section 7: Help Gesture
@@ -100,6 +108,10 @@ export interface FeedFeatureFlags {
    * off means zero behavior change; e12s04/rollout flips it on via the server's
    * FF_* env vars (GET /api/flags serves the whole flags object). */
   topicOnboarding: boolean;
+  /** Experiment flag (default off, FF_TOPIC_ONBOARDING_SOFT_BOOST): apply
+   * active topicFilter picks as a score boost instead of a strict filter so
+   * narrow selections never exhaust the feed. */
+  topicOnboardingSoftBoost: boolean;
   /** Default ON (ADR-0017): Evergreen intrinsic-prior + Bayesian DCR ranking
    * (FF_EVERGREEN_DCR_RANKING). Replaces news-style recency decay and seeds
    * cold-start topics from intrinsic media/deck quality while prioritizing the
@@ -155,6 +167,14 @@ export interface FeedConfig {
   maxConsecutiveSameMediaType: number;
   videoQuotaPerBatch: number;
   catalogueSaturationThreshold: number;
+  longDwellAffinityMs: number;
+  quickSkipMaxMs: number;
+  quickSkipCategoryThreshold: number;
+  quickSkipPenaltyPerExtra: number;
+  quickSkipPenaltyCap: number;
+  topicOnboardingBoostMultiplier: number;
+  resurfaceMinSampleViews: number;
+  resurfaceGoDeeperLagRatio: number;
   helpSwipeMinDx: number;
   helpSwipeDominanceRatio: number;
   flags: FeedFeatureFlags;
@@ -203,6 +223,14 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
   maxConsecutiveSameMediaType: MAX_CONSECUTIVE_SAME_MEDIA_TYPE,
   videoQuotaPerBatch: FEED_VIDEO_QUOTA,
   catalogueSaturationThreshold: CATALOGUE_SATURATION_THRESHOLD,
+  longDwellAffinityMs: LONG_DWELL_AFFINITY_MS,
+  quickSkipMaxMs: QUICK_SKIP_MAX_MS,
+  quickSkipCategoryThreshold: QUICK_SKIP_CATEGORY_THRESHOLD,
+  quickSkipPenaltyPerExtra: QUICK_SKIP_PENALTY_PER_EXTRA,
+  quickSkipPenaltyCap: QUICK_SKIP_PENALTY_CAP,
+  topicOnboardingBoostMultiplier: TOPIC_ONBOARDING_BOOST_MULTIPLIER,
+  resurfaceMinSampleViews: RESURFACE_MIN_SAMPLE_VIEWS,
+  resurfaceGoDeeperLagRatio: RESURFACE_GO_DEEPER_LAG_RATIO,
   helpSwipeMinDx: HELP_SWIPE_MIN_DX,
   helpSwipeDominanceRatio: HELP_SWIPE_DOMINANCE_RATIO,
   // Rollout flags (docs/feed-improvements.md §6 + Riffle V1 audit, Decision 2):
@@ -223,6 +251,7 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
     // flag off means zero behavior change (plan §8); the server's
     // FF_TOPIC_ONBOARDING env var governs the rollout.
     topicOnboarding: false,
+    topicOnboardingSoftBoost: false,
     // ADR-0017: evergreen DCR ranking is the default scorer; the legacy path
     // stays reachable via FF_EVERGREEN_DCR_RANKING=false.
     evergreenDcrRanking: true,
@@ -305,6 +334,10 @@ export function applyFeedConfigEnvOverrides(env: Record<string, string | undefin
   if (floor !== undefined && floor > 0 && floor <= 1) numOverrides.dampenerFloor = floor;
   const videoQuota = parseNumEnv(env.FEED_VIDEO_QUOTA);
   if (videoQuota !== undefined && videoQuota >= 0) numOverrides.videoQuotaPerBatch = Math.round(videoQuota);
+  const skippedMax = parseNumEnv(env.RIFFLE_POOL_SKIPPED_MAX);
+  if (skippedMax !== undefined && skippedMax >= 0) numOverrides.poolSkippedMax = Math.round(skippedMax);
+  const boostMult = parseNumEnv(env.RANK_TOPIC_ONBOARDING_BOOST_MULTIPLIER);
+  if (boostMult !== undefined && boostMult >= 1) numOverrides.topicOnboardingBoostMultiplier = boostMult;
 
   const ffIntro = parseBoolEnv(env.FF_INTRO_CADENCE);
   if (ffIntro !== undefined) flagOverrides.introCadenceAndHelpGesture = ffIntro;
@@ -320,6 +353,8 @@ export function applyFeedConfigEnvOverrides(env: Record<string, string | undefin
   if (ffPrompt !== undefined) flagOverrides.optionalDislikeReasonPrompt = ffPrompt;
   const ffTopicOnboarding = parseBoolEnv(env.FF_TOPIC_ONBOARDING);
   if (ffTopicOnboarding !== undefined) flagOverrides.topicOnboarding = ffTopicOnboarding;
+  const ffTopicSoftBoost = parseBoolEnv(env.FF_TOPIC_ONBOARDING_SOFT_BOOST);
+  if (ffTopicSoftBoost !== undefined) flagOverrides.topicOnboardingSoftBoost = ffTopicSoftBoost;
   const ffEvergreenDcr = parseBoolEnv(env.FF_EVERGREEN_DCR_RANKING);
   if (ffEvergreenDcr !== undefined) flagOverrides.evergreenDcrRanking = ffEvergreenDcr;
   const ffTrendBoost = parseBoolEnv(env.FF_WIKIMEDIA_TREND_BOOST);

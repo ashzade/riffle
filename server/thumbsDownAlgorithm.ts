@@ -52,7 +52,8 @@ export function computeSoftPenalizedAffinities(
   normalWeights: Map<string, number>,
   downvotes: DownvoteHistoryEntry[],
   now: number = Date.now(),
-  cfg: FeedConfig = getFeedConfig()
+  cfg: FeedConfig = getFeedConfig(),
+  extraPenalties?: Map<string, number>
 ): Map<string, number> {
   if (normalWeights.size === 0) return new Map();
 
@@ -79,7 +80,8 @@ export function computeSoftPenalizedAffinities(
     const catKey = category.toLowerCase();
     const catPenalty =
       (decayedPenalties.get(category) || 0) +
-      (catKey !== category ? decayedPenalties.get(catKey) || 0 : 0);
+      (catKey !== category ? decayedPenalties.get(catKey) || 0 : 0) +
+      (extraPenalties?.get(category) || 0);
     const floor = normal * cfg.tagAffinityFloorRatio;
     const adjusted = Math.max(floor, normal - catPenalty);
     effective.set(category, adjusted);

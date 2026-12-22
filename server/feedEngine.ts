@@ -25,6 +25,7 @@ import {
   getMetricRecord,
   markCardEverDampened,
 } from './metricsStore.js';
+import { getResurfacedGoDeeperComparison } from './analyticsStore.js';
 import {
   calculateCalibratedGlobalQuality,
   calculateEvergreenDcrQuality,
@@ -675,6 +676,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   // still pass the fact floor, safety gate, and seen/downvote exclusions.
   const genericTopicConfig = loadGenericTopicConfig();
   const sharedRef = request.sharedTopicId;
+  const softBoostTopicFilter = Boolean(topicFilter && flags.topicOnboardingSoftBoost);
   const eligibleCards = uniquePool.filter(
     (card) =>
       deckMeetsFactFloor(card) &&
@@ -686,6 +688,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       !seenTitleKeys.has(normalizeTopicKey(card.title)) &&
       !downvotedIds.has(card.id) &&
       (!topicFilter ||
+        softBoostTopicFilter ||
         matchesTopicFilter(card, topicFilter) ||
         (sharedRef != null &&
           (card.id === sharedRef ||
@@ -910,6 +913,18 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     };
   });
 
+  // Soft-boost onboarding mode (FF_TOPIC_ONBOARDING_SOFT_BOOST): lifts cards
+  // matching the reader's topic picks without hard-excluding the rest of the
+  // catalogue, preventing narrow selections from exhausting the feed.
+  if (softBoostTopicFilter && topicFilter && feedCfg.topicOnboardingBoostMultiplier > 1) {
+    for (const sc of scoredCards) {
+      if (matchesTopicFilter(sc.card, topicFilter)) {
+        sc.finalScore *= feedCfg.topicOnboardingBoostMultiplier;
+        sc.calibratedFinalScore *= feedCfg.topicOnboardingBoostMultiplier;
+      }
+    }
+  }
+
   // Opt-in Wikimedia Topviews theme boost (FF_WIKIMEDIA_TREND_BOOST):
   // gently lifts up to `maxSlots` non-dampened matching evergreen topics per
   // batch without ever overriding safety gates or thumbs-down dampening.
@@ -1114,13 +1129,21 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     headCategoryKey = anchorPicks[0]?.categoryKey;
   }
 
-  // 2. Skipped (resurfaced): up to 2 at Slots 4 & 8 (0-indexed [3, 7]), or shifted when saturated
+  // 2. Skipped (resurfaced): up to 2 at Slots 4 & 8 (0-indexed [3, 7]), auto-capped
+  // to 1 when resurfaced go-deeper rate lags fresh cards by >=20% (with >=30 views each).
+  const resurfacedComparison = getResurfacedGoDeeperComparison(
+    feedCfg.resurfaceMinSampleViews,
+    feedCfg.resurfaceGoDeeperLagRatio
+  );
+  const effectivePoolSkippedMax = resurfacedComparison.lagging
+    ? Math.min(feedCfg.poolSkippedMax, 1)
+    : feedCfg.poolSkippedMax;
   const remainingOpenBeforeSkipped = batchSlots.filter((s) => s === null).length;
   const maxSkippedQuota = Math.min(
     remainingOpenBeforeSkipped,
     isSaturated
-      ? Math.min(skippedCandidates.length, Math.max(feedCfg.poolSkippedMax, Math.ceil(limit * 0.3)))
-      : Math.min(feedCfg.poolSkippedMax, skippedCandidates.length)
+      ? Math.min(skippedCandidates.length, Math.max(effectivePoolSkippedMax, Math.ceil(limit * 0.3)))
+      : Math.min(effectivePoolSkippedMax, skippedCandidates.length)
   );
   const skippedPicks = takeFrom(skippedCandidates, maxSkippedQuota, 'skipped');
   skippedPicks.forEach((sc, idx) => {

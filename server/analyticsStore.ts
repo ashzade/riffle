@@ -103,8 +103,8 @@ interface PersistedAnalytics {
   };
   ttfcSamples?: number[];
   surfaceSkipStats: {
-    resurfaced: { views: number; engaged: number };
-    firstTime: { views: number; engaged: number };
+    resurfaced: { views: number; engaged: number; goDeeper?: number };
+    firstTime: { views: number; engaged: number; goDeeper?: number };
   };
   /** Tracks (deviceId:topicId) pairs that achieved deep engagement so skip rate is accurate. */
   engagedPairs: string[];
@@ -167,8 +167,8 @@ let store: PersistedAnalytics = {
   },
   ttfcSamples: [],
   surfaceSkipStats: {
-    resurfaced: { views: 0, engaged: 0 },
-    firstTime: { views: 0, engaged: 0 },
+    resurfaced: { views: 0, engaged: 0, goDeeper: 0 },
+    firstTime: { views: 0, engaged: 0, goDeeper: 0 },
   },
   engagedPairs: [],
   viewedPairs: [],
@@ -181,6 +181,7 @@ let store: PersistedAnalytics = {
 };
 
 const engagedPairSet = new Set<string>();
+const goDeeperPairSet = new Set<string>();
 const viewedPairMap = new Map<string, boolean>();
 let isSaveScheduled = false;
 
@@ -239,9 +240,17 @@ export async function initAnalyticsStore(): Promise<void> {
         ttfcSamples: Array.isArray(parsed.ttfcSamples)
           ? parsed.ttfcSamples.filter((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 120_000).slice(-2000)
           : [],
-        surfaceSkipStats: parsed.surfaceSkipStats || {
-          resurfaced: { views: 0, engaged: 0 },
-          firstTime: { views: 0, engaged: 0 },
+        surfaceSkipStats: {
+          resurfaced: {
+            views: parsed.surfaceSkipStats?.resurfaced?.views || 0,
+            engaged: parsed.surfaceSkipStats?.resurfaced?.engaged || 0,
+            goDeeper: parsed.surfaceSkipStats?.resurfaced?.goDeeper || 0,
+          },
+          firstTime: {
+            views: parsed.surfaceSkipStats?.firstTime?.views || 0,
+            engaged: parsed.surfaceSkipStats?.firstTime?.engaged || 0,
+            goDeeper: parsed.surfaceSkipStats?.firstTime?.goDeeper || 0,
+          },
         },
         engagedPairs: Array.isArray(parsed.engagedPairs) ? parsed.engagedPairs.slice(-5000) : [],
         viewedPairs: Array.isArray(parsed.viewedPairs) ? parsed.viewedPairs.slice(-5000) : [],
@@ -253,6 +262,7 @@ export async function initAnalyticsStore(): Promise<void> {
         metricsVersion: typeof parsed.metricsVersion === 'number' ? parsed.metricsVersion : undefined,
       };
       engagedPairSet.clear();
+      goDeeperPairSet.clear();
       for (const k of store.engagedPairs) engagedPairSet.add(k);
       viewedPairMap.clear();
       for (const entry of store.viewedPairs) viewedPairMap.set(entry.key, entry.isResurfaced);
@@ -512,7 +522,9 @@ export function recordAnalyticsEvent(input: {
     const bucket = ensurePoolBucket(pool);
     if (canonical === 'topic_view') bucket.views += 1;
     else if (canonical === 'topic_complete') bucket.completions += 1;
-    else if (canonical === 'go_deeper_open') bucket.goDeeperOpens += 1;
+    else if (canonical === 'go_deeper_open' || canonical === 'related_topic_click') {
+      bucket.goDeeperOpens += 1;
+    }
     else if (canonical === 'less_like_this') bucket.thumbsDown += 1;
   }
 
@@ -569,7 +581,7 @@ export function recordAnalyticsEvent(input: {
       dev.usedHelpGesture = true;
     }
 
-    // Resurfaced vs first-time skip tracking
+    // Resurfaced vs first-time skip & go-deeper tracking
     if (topicKey) {
       const pairKey = `${deviceId}:${topicKey}`;
       if (canonical === 'topic_view' && !viewedPairMap.has(pairKey)) {
@@ -577,19 +589,28 @@ export function recordAnalyticsEvent(input: {
         viewedPairMap.set(pairKey, isResurfaced);
         if (isResurfaced) store.surfaceSkipStats.resurfaced.views += 1;
         else store.surfaceSkipStats.firstTime.views += 1;
-      } else if (
-        (canonical === 'go_deeper_open' ||
-          canonical === 'topic_complete' ||
-          canonical === 'save' ||
-          canonical === 'share' ||
-          canonical === 'more_like_this') &&
-        viewedPairMap.has(pairKey) &&
-        !engagedPairSet.has(pairKey)
-      ) {
-        engagedPairSet.add(pairKey);
+      } else if (viewedPairMap.has(pairKey)) {
         const isResurfaced = viewedPairMap.get(pairKey);
-        if (isResurfaced) store.surfaceSkipStats.resurfaced.engaged += 1;
-        else store.surfaceSkipStats.firstTime.engaged += 1;
+        const isGoDeeper = canonical === 'go_deeper_open' || canonical === 'related_topic_click';
+        if (isGoDeeper && !goDeeperPairSet.has(pairKey)) {
+          goDeeperPairSet.add(pairKey);
+          const bucket = isResurfaced
+            ? store.surfaceSkipStats.resurfaced
+            : store.surfaceSkipStats.firstTime;
+          bucket.goDeeper = (bucket.goDeeper || 0) + 1;
+        }
+        if (
+          (isGoDeeper ||
+            canonical === 'topic_complete' ||
+            canonical === 'save' ||
+            canonical === 'share' ||
+            canonical === 'more_like_this') &&
+          !engagedPairSet.has(pairKey)
+        ) {
+          engagedPairSet.add(pairKey);
+          if (isResurfaced) store.surfaceSkipStats.resurfaced.engaged += 1;
+          else store.surfaceSkipStats.firstTime.engaged += 1;
+        }
       }
     }
 
@@ -751,8 +772,10 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
 
   const resurfacedViews = store.surfaceSkipStats.resurfaced.views;
   const resurfacedSkips = Math.max(0, resurfacedViews - store.surfaceSkipStats.resurfaced.engaged);
+  const resurfacedGoDeeper = store.surfaceSkipStats.resurfaced.goDeeper || 0;
   const firstTimeViews = store.surfaceSkipStats.firstTime.views;
   const firstTimeSkips = Math.max(0, firstTimeViews - store.surfaceSkipStats.firstTime.engaged);
+  const firstTimeGoDeeper = store.surfaceSkipStats.firstTime.goDeeper || 0;
 
   const poolMetrics: Record<
     string,
@@ -902,6 +925,10 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
       helpGestureUsageRate: ratio(helpGestureDevices, devices.length),
       resurfacedSkipRate: ratio(resurfacedSkips, resurfacedViews),
       firstTimeSkipRate: ratio(firstTimeSkips, firstTimeViews),
+      resurfacedGoDeeperRate: ratio(resurfacedGoDeeper, resurfacedViews),
+      firstTimeGoDeeperRate: ratio(firstTimeGoDeeper, firstTimeViews),
+      resurfacedSampleSize: resurfacedViews,
+      firstTimeSampleSize: firstTimeViews,
     },
     helpTriggers: { ...store.helpTriggers },
     poolMetrics,
@@ -973,4 +1000,71 @@ export function getFeedbackQualityBreakdown(): {
     byQualityVersion,
     byLabel,
   };
+}
+
+/**
+ * Compares go-deeper conversion rates between resurfaced and first-time topics.
+ * `lagging` only turns true once both cohorts have at least `minSampleViews`
+ * views AND resurfaced go-deeper rate falls below `firstTime * lagRatio`.
+ */
+export function getResurfacedGoDeeperComparison(
+  minSampleViews = 30,
+  lagRatio = 0.8
+): {
+  resurfacedViews: number;
+  resurfacedGoDeeperRate: number;
+  firstTimeViews: number;
+  firstTimeGoDeeperRate: number;
+  lagging: boolean;
+} {
+  const resurfacedViews = store.surfaceSkipStats.resurfaced.views;
+  const resurfacedGoDeeper = store.surfaceSkipStats.resurfaced.goDeeper || 0;
+  const firstTimeViews = store.surfaceSkipStats.firstTime.views;
+  const firstTimeGoDeeper = store.surfaceSkipStats.firstTime.goDeeper || 0;
+  const resurfacedGoDeeperRate = ratio(resurfacedGoDeeper, resurfacedViews);
+  const firstTimeGoDeeperRate = ratio(firstTimeGoDeeper, firstTimeViews);
+  const sampleSufficient = resurfacedViews >= minSampleViews && firstTimeViews >= minSampleViews;
+  const lagging =
+    sampleSufficient && firstTimeGoDeeperRate > 0 && resurfacedGoDeeperRate < firstTimeGoDeeperRate * lagRatio;
+  return {
+    resurfacedViews,
+    resurfacedGoDeeperRate,
+    firstTimeViews,
+    firstTimeGoDeeperRate,
+    lagging,
+  };
+}
+
+/** Exposed for unit tests to reset in-memory analytics state safely. */
+export function resetAnalyticsStoreForTesting(): void {
+  store.eventCounts = { ...DEFAULT_EVENT_COUNTS };
+  store.gestureBreakdown = { up: 0, down: 0, left: 0, button: 0, right_help: 0 };
+  store.helpTriggers = { swipe: 0, keyboard: 0 };
+  store.poolStats = {};
+  store.funnel = {
+    impressions: 0,
+    hookViewed3s: 0,
+    deckOpened: 0,
+    deckCompleted: 0,
+    deeperKeepReading: 0,
+    deeperRelatedTopic: 0,
+    deeperSaved: 0,
+    deeperShared: 0,
+    shareLandingSessions: 0,
+    firstVisitFirstTopicImpressions: 0,
+    firstVisitFirstTopicDeckOpened: 0,
+  };
+  store.ttfcSamples = [];
+  store.surfaceSkipStats = {
+    resurfaced: { views: 0, engaged: 0, goDeeper: 0 },
+    firstTime: { views: 0, engaged: 0, goDeeper: 0 },
+  };
+  store.engagedPairs = [];
+  store.viewedPairs = [];
+  store.devices = {};
+  store.sessions = [];
+  store.feedbackFeatureLog = [];
+  engagedPairSet.clear();
+  goDeeperPairSet.clear();
+  viewedPairMap.clear();
 }

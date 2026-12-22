@@ -33,6 +33,9 @@ function emptySignalRecord(now: number = Date.now()): UserSignalRecord {
     shares: 0,
     positiveFeedback: 0,
     negativeFeedback: 0,
+    relatedTopicClicks: 0,
+    longDwells: 0,
+    quickSkips: 0,
     lastVisitAt: now,
     dayKey: dayKey(now),
     dayCompletions: 0,
@@ -157,13 +160,50 @@ function getOrCreate(deviceId: string, cardId: string, now: number): UserSignalR
 export function recordUserSignal(
   deviceId: string,
   cardId: string,
-  event: 'impression' | 'swipe' | 'visit' | 'completion' | 'goDeeper' | 'save' | 'share' | 'sourceClick',
+  event:
+    | 'impression'
+    | 'swipe'
+    | 'visit'
+    | 'completion'
+    | 'goDeeper'
+    | 'save'
+    | 'share'
+    | 'sourceClick'
+    | 'relatedTopicClick'
+    | 'longDwell'
+    | 'quickSkip',
   now: number = Date.now()
 ): UserSignalRecord | null {
   if (!deviceId || !cardId || deviceId === 'anonymous_device' || deviceId === 'anonymous_client') return null;
   const rec = getOrCreate(deviceId, cardId, now);
 
-  const counted = shouldCountEvent(rec, event === 'visit' ? 'impression' : event, now, getRankingConfig());
+  // Quiet behavior events that aren't one-shot spam actions: capped to once per (device, card)
+  if (event === 'longDwell') {
+    if ((rec.longDwells || 0) >= 1) return null;
+    rec.longDwells = 1;
+    rec.quickSkips = 0;
+    schedulePersist();
+    return rec;
+  }
+  if (event === 'quickSkip') {
+    const hasPositive =
+      rec.completions +
+        rec.goDeeper +
+        rec.saves +
+        rec.shares +
+        rec.positiveFeedback +
+        (rec.relatedTopicClicks || 0) +
+        (rec.longDwells || 0) >
+      0;
+    if (hasPositive || (rec.quickSkips || 0) >= 1) return null;
+    rec.quickSkips = 1;
+    schedulePersist();
+    return rec;
+  }
+
+  const gateEvent =
+    event === 'visit' ? 'impression' : event === 'relatedTopicClick' ? 'goDeeper' : event;
+  const counted = shouldCountEvent(rec, gateEvent, now, getRankingConfig());
   if (!counted) {
     if (event === 'visit' || event === 'impression') rec.lastVisitAt = now;
     return null;
@@ -179,15 +219,23 @@ export function recordUserSignal(
       break;
     case 'completion':
       rec.completions += 1;
+      rec.quickSkips = 0;
       break;
     case 'goDeeper':
       rec.goDeeper += 1;
+      rec.quickSkips = 0;
+      break;
+    case 'relatedTopicClick':
+      rec.relatedTopicClicks = (rec.relatedTopicClicks || 0) + 1;
+      rec.quickSkips = 0;
       break;
     case 'save':
       rec.saves += 1;
+      rec.quickSkips = 0;
       break;
     case 'share':
       rec.shares += 1;
+      rec.quickSkips = 0;
       break;
     case 'sourceClick':
       // Gate-only: the global quality store consumes source clicks
@@ -411,13 +459,22 @@ export function getSkippedCardIds(
   return skipped;
 }
 
-/** Total deliberate signals a device has given (drives the α ramp). */
+const QUIET_SIGNAL_WEIGHT = 0.5;
+
+/** Total signals a device has given (drives the α ramp, including quiet signals at 0.5 weight). */
 export function countDeviceSignals(deviceId: string): number {
   const inner = signalsMap.get(deviceId);
   if (!inner) return 0;
   let total = 0;
   for (const rec of inner.values()) {
-    total += rec.completions + rec.goDeeper + rec.saves + rec.shares + rec.positiveFeedback + rec.negativeFeedback;
+    total +=
+      rec.completions +
+      rec.goDeeper +
+      rec.saves +
+      rec.shares +
+      rec.positiveFeedback +
+      rec.negativeFeedback +
+      ((rec.relatedTopicClicks || 0) + (rec.longDwells || 0)) * QUIET_SIGNAL_WEIGHT;
   }
   return total;
 }
@@ -432,11 +489,49 @@ export function getEngagedCardIds(deviceId: string): Set<string> {
   if (!inner) return engaged;
   for (const [cardId, rec] of inner.entries()) {
     if (rec.lastFeedbackVote === 'down' || rec.negativeFeedback > rec.positiveFeedback) continue;
-    if (rec.completions + rec.goDeeper + rec.saves + rec.shares + rec.positiveFeedback > 0) {
+    if (
+      rec.completions +
+        rec.goDeeper +
+        rec.saves +
+        rec.shares +
+        rec.positiveFeedback +
+        (rec.relatedTopicClicks || 0) >
+      0
+    ) {
       engaged.add(cardId);
     }
   }
   return engaged;
+}
+
+/**
+ * Weak negative penalties for repeated quick skips in a category. Only activates
+ * once a user quickly skips >= `quickSkipCategoryThreshold` distinct cards in
+ * the same category, capped at `quickSkipPenaltyCap`.
+ */
+export function getQuickSkipCategoryPenalties(
+  deviceId: string,
+  groupOfCard: (cardId: string) => string | undefined,
+  cfg = getFeedConfig()
+): Map<string, number> {
+  const inner = signalsMap.get(deviceId);
+  const skipCounts = new Map<string, number>();
+  if (!inner) return new Map();
+  for (const [cardId, rec] of inner.entries()) {
+    if (!rec.quickSkips || rec.quickSkips <= 0) continue;
+    const group = groupOfCard(cardId);
+    if (!group) continue;
+    skipCounts.set(group, (skipCounts.get(group) || 0) + 1);
+  }
+  const penalties = new Map<string, number>();
+  const threshold = Math.max(1, cfg.quickSkipCategoryThreshold);
+  for (const [group, count] of skipCounts.entries()) {
+    if (count < threshold) continue;
+    const extra = count - threshold + 1;
+    const penalty = Math.min(cfg.quickSkipPenaltyCap, extra * cfg.quickSkipPenaltyPerExtra);
+    if (penalty > 0) penalties.set(group, penalty);
+  }
+  return penalties;
 }
 
 /**
@@ -456,7 +551,8 @@ export function getPositiveCategoryWeights(
       rec.goDeeper * 2 +
       rec.saves +
       rec.shares +
-      rec.positiveFeedback * 2;
+      rec.positiveFeedback * 2 +
+      ((rec.relatedTopicClicks || 0) + (rec.longDwells || 0)) * QUIET_SIGNAL_WEIGHT;
     if (posWeight <= 0) continue;
     const group = groupOfCard(cardId);
     if (!group) continue;
@@ -466,9 +562,9 @@ export function getPositiveCategoryWeights(
 }
 
 /**
- * Legacy per-narrative-group affinity of a device's net deliberate signals, in
- * [0,1], max-scaled (ADR-0017): the top group always scores 1.0 so a broad
- * reader's strongest group is never diluted below personalReasonThreshold.
+ * Legacy per-narrative-group affinity of a device's net signals, in [0,1],
+ * max-scaled (ADR-0017): the top group always scores 1.0 so a broad reader's
+ * strongest group is never diluted below personalReasonThreshold.
  */
 export function getCategoryAffinity(
   deviceId: string,
@@ -484,30 +580,33 @@ export function getCategoryAffinity(
       rec.saves +
       rec.shares +
       rec.positiveFeedback * 2 -
-      rec.negativeFeedback * 2;
+      rec.negativeFeedback * 2 +
+      ((rec.relatedTopicClicks || 0) + (rec.longDwells || 0)) * QUIET_SIGNAL_WEIGHT;
     if (netWeight === 0) continue;
     const group = groupOfCard(cardId);
     if (!group) continue;
     byGroup.set(group, (byGroup.get(group) || 0) + netWeight);
   }
+  const quickSkipPenalties = getQuickSkipCategoryPenalties(deviceId, groupOfCard);
   let max = 0;
-  for (const [g, w] of byGroup.entries()) {
-    const clamped = Math.max(0, w);
-    if (clamped <= 0) {
-      byGroup.delete(g);
-    } else {
-      byGroup.set(g, clamped);
-      if (clamped > max) max = clamped;
-    }
+  for (const w of byGroup.values()) {
+    if (w > max) max = w;
   }
   if (max <= 0) return new Map();
-  for (const [g, w] of byGroup.entries()) byGroup.set(g, w / max);
-  return byGroup;
+  const normalized = new Map<string, number>();
+  for (const [g, w] of byGroup.entries()) {
+    if (w <= 0) continue;
+    const pen = quickSkipPenalties.get(g) || 0;
+    const adjusted = Math.max(w * getFeedConfig().tagAffinityFloorRatio, w - pen);
+    if (adjusted > 0) normalized.set(g, adjusted / max);
+  }
+  return normalized;
 }
 
 /**
- * Layer A #2 category affinity with exponential decay (30d half-life) and
- * 0.3x floor so one thumbs-down never erases a category.
+ * Layer A #2 category affinity with exponential decay (30d half-life),
+ * repeated quick-skip weak negatives, and 0.3x floor so one thumbs-down
+ * never erases a category.
  */
 export function getSoftPenalizedCategoryAffinity(
   deviceId: string,
@@ -516,7 +615,14 @@ export function getSoftPenalizedCategoryAffinity(
 ): Map<string, number> {
   const normalWeights = getPositiveCategoryWeights(deviceId, groupOfCard);
   const downvotes = getDeviceDownvoteHistory(deviceId);
-  return computeSoftPenalizedAffinities(normalWeights, downvotes, now);
+  const quickSkipPenalties = getQuickSkipCategoryPenalties(deviceId, groupOfCard);
+  return computeSoftPenalizedAffinities(
+    normalWeights,
+    downvotes,
+    now,
+    getFeedConfig(),
+    quickSkipPenalties
+  );
 }
 
 /**

@@ -27,10 +27,19 @@ import {
 } from '../server/metricsStore.js';
 import {
   clearUserSignalsForTesting,
+  countDeviceSignals,
+  getEngagedCardIds,
+  getQuickSkipCategoryPenalties,
   recordUserSignal,
   recordDeviceDownvoteContext,
   getSoftPenalizedCategoryAffinity,
 } from '../server/userSignals.js';
+import {
+  getAnalyticsDashboardMetrics,
+  getResurfacedGoDeeperComparison,
+  resetAnalyticsStoreForTesting,
+} from '../server/analyticsStore.js';
+import { DEFAULT_RANKING_CONFIG } from '../server/qualityScore.js';
 import { setCardsInPoolForTesting } from '../server/contentPool.js';
 import { generateFeed, enforceVarietyRules } from '../server/feedEngine.js';
 import { cardDisplayCategory, normalizeCategoryKey } from '../src/utils/categoryCadence.js';
@@ -95,6 +104,7 @@ beforeEach(() => {
   resetFeedConfig();
   clearMetricsStoreForTesting();
   clearUserSignalsForTesting();
+  resetAnalyticsStoreForTesting();
   setCardsInPoolForTesting([]);
 });
 
@@ -754,4 +764,191 @@ test('Legacy feed path tops up full requested limit from cold-start pool when es
   const res = generateFeed({ deviceId: 'dev_cold', limit: 6, batchSeed: 'cold-topup' });
   assert.equal(res.cards.length, 6);
 });
+
+// ============================================================================
+// 4–7. Quiet Behavior, Faster Ramp / Soft Onboarding Boost, Resurface Auto-Cap, tailCategories
+// ============================================================================
+
+test('Item 4: quiet signals (long DWELL, RELATED_TOPIC_CLICK) add small affinity and repeated quick skips apply a weak negative', () => {
+  const now = 1_700_000_000_000;
+  const histCard = makeCard('q_hist', { group: 'HISTORICAL_MYSTERY' });
+  const sciCard = makeCard('q_sci', { group: 'SCIENTIFIC_PHENOMENON' });
+  const skipCards = [0, 1, 2].map((i) => makeCard(`q_skip_${i}`, { group: 'HISTORICAL_MYSTERY' }));
+  const allCards = [histCard, sciCard, ...skipCards];
+  setCardsInPoolForTesting(allCards);
+
+  const groupMap = new Map(allCards.map((c) => [c.id, c.metadata?.narrativeGroup || 'UNKNOWN']));
+  const lookup = (id: string) => groupMap.get(id);
+
+  // Quiet positive signals: long dwell (20s >= 15s) and related topic click
+  enqueueTelemetryEvent({
+    deviceId: 'dev_quiet',
+    cardId: histCard.id,
+    eventType: 'DWELL',
+    dwellMs: 20_000,
+    timestamp: new Date(now).toISOString(),
+  });
+  enqueueTelemetryEvent({
+    deviceId: 'dev_quiet',
+    cardId: sciCard.id,
+    eventType: 'RELATED_TOPIC_CLICK',
+    timestamp: new Date(now).toISOString(),
+  });
+
+  // Both contribute 0.5 toward signal ramp (total = 1.0)
+  assert.equal(countDeviceSignals('dev_quiet'), 1.0);
+  // RELATED_TOPIC_CLICK counts in engaged set for related-topic overlap
+  assert.equal(getEngagedCardIds('dev_quiet').has(sciCard.id), true);
+  // Before repeated quick skips, both groups share equal affinity (1.0)
+  const affBefore = getSoftPenalizedCategoryAffinity('dev_quiet', lookup, now);
+  assert.equal(affBefore.get('HISTORICAL_MYSTERY'), 1);
+  assert.equal(affBefore.get('SCIENTIFIC_PHENOMENON'), 1);
+
+  // 2 quick skips stay below threshold (no penalty yet)
+  enqueueTelemetryEvent({
+    deviceId: 'dev_quiet',
+    cardId: skipCards[0].id,
+    eventType: 'IMPRESSION',
+    dwellMs: 500,
+    metadata: { visibleMs: 500 },
+  });
+  enqueueTelemetryEvent({
+    deviceId: 'dev_quiet',
+    cardId: skipCards[1].id,
+    eventType: 'IMPRESSION',
+    dwellMs: 800,
+    metadata: { visibleMs: 800 },
+  });
+  assert.equal(getQuickSkipCategoryPenalties('dev_quiet', lookup).size, 0);
+  // Sub-1000ms fast flicks remain excluded from global impressions
+  assert.equal(getMetricRecord(skipCards[0].id).impressions, 0);
+
+  // 3rd quick skip activates the weak negative penalty
+  enqueueTelemetryEvent({
+    deviceId: 'dev_quiet',
+    cardId: skipCards[2].id,
+    eventType: 'IMPRESSION',
+    dwellMs: 1200,
+    metadata: { visibleMs: 1200 },
+  });
+  assert.ok((getQuickSkipCategoryPenalties('dev_quiet', lookup).get('HISTORICAL_MYSTERY') || 0) > 0);
+  const affAfter = getSoftPenalizedCategoryAffinity('dev_quiet', lookup, now);
+  assert.ok((affAfter.get('HISTORICAL_MYSTERY') || 0) < (affAfter.get('SCIENTIFIC_PHENOMENON') || 0));
+});
+
+test('Item 5: personalizationK defaults to 8 and soft-boost onboarding promotes picks without exhausting the feed', () => {
+  assert.equal(DEFAULT_RANKING_CONFIG.personalizationK, 8);
+
+  const hist = makeCard('ob_hist', { group: 'HISTORICAL_MYSTERY' });
+  const sci = makeCard('ob_sci', { group: 'SCIENTIFIC_PHENOMENON' });
+  const bio = makeCard('ob_bio', { group: 'BIOGRAPHICAL_INTRIGUE' });
+  setCardsInPoolForTesting([sci, bio, hist]);
+
+  // Strict mode (default) excludes non-matching groups and exhausts on empty group
+  configureFeedConfig({ flags: { topicOnboardingSoftBoost: false }, videoQuotaPerBatch: 0 });
+  const strictEmpty = generateFeed({
+    deviceId: 'dev_ob',
+    limit: 3,
+    topicFilter: { groups: ['LOST_INGENUITY'] },
+  });
+  assert.equal(strictEmpty.cards.length, 0);
+
+  // Soft-boost mode keeps non-matching cards available and lifts picked group to the top
+  configureFeedConfig({
+    flags: { topicOnboardingSoftBoost: true },
+    videoQuotaPerBatch: 0,
+    topicOnboardingBoostMultiplier: 1.5,
+  });
+  const boosted = generateFeed({
+    deviceId: 'dev_ob',
+    limit: 3,
+    topicFilter: { groups: ['HISTORICAL_MYSTERY'] },
+    batchSeed: 'ob-soft',
+  });
+  assert.equal(boosted.cards.length, 3);
+  assert.equal(boosted.cards[0].id, 'ob_hist');
+});
+
+test('Item 6: resurfaced go-deeper rate comparison auto-caps skipped slots from 2 to 1 when lagging', () => {
+  const now = 1_700_000_000_000;
+  // Seed 30 first-time views with 10 go-deeper actions (33.3%) and 30 resurfaced views with 2 (6.7%)
+  for (let i = 0; i < 30; i++) {
+    enqueueTelemetryEvent({
+      deviceId: `dev_fresh_${i}`,
+      cardId: `fresh_${i}`,
+      topicId: `t_fresh_${i}`,
+      eventType: 'TOPIC_VIEW',
+      metadata: { isResurfaced: false },
+      timestamp: new Date(now).toISOString(),
+    });
+    if (i < 10) {
+      enqueueTelemetryEvent({
+        deviceId: `dev_fresh_${i}`,
+        cardId: `fresh_${i}`,
+        topicId: `t_fresh_${i}`,
+        eventType: i % 2 === 0 ? 'GO_DEEPER_OPEN' : 'RELATED_TOPIC_CLICK',
+        timestamp: new Date(now).toISOString(),
+      });
+    }
+    enqueueTelemetryEvent({
+      deviceId: `dev_res_${i}`,
+      cardId: `res_${i}`,
+      topicId: `t_res_${i}`,
+      eventType: 'TOPIC_VIEW',
+      metadata: { isResurfaced: true },
+      timestamp: new Date(now).toISOString(),
+    });
+    if (i < 2) {
+      enqueueTelemetryEvent({
+        deviceId: `dev_res_${i}`,
+        cardId: `res_${i}`,
+        topicId: `t_res_${i}`,
+        eventType: 'GO_DEEPER_OPEN',
+        timestamp: new Date(now).toISOString(),
+      });
+    }
+  }
+
+  const cmp = getResurfacedGoDeeperComparison(30, 0.8);
+  assert.equal(cmp.lagging, true);
+  assert.ok(cmp.resurfacedGoDeeperRate < cmp.firstTimeGoDeeperRate * 0.8);
+
+  const metrics = getAnalyticsDashboardMetrics(now);
+  assert.equal(metrics.rates.resurfacedSampleSize, 30);
+  assert.equal(metrics.rates.firstTimeSampleSize, 30);
+  assert.ok(metrics.rates.resurfacedGoDeeperRate < metrics.rates.firstTimeGoDeeperRate);
+
+  // Feed now drops non-saturated skipped slots from 2 -> 1
+  const pool: RiffleCard[] = [
+    ...Array.from({ length: 12 }, (_, i) =>
+      makeCard(`f_pool_${i}`, {
+        group: i % 2 === 0 ? 'SCIENTIFIC_PHENOMENON' : 'BIOGRAPHICAL_INTRIGUE',
+      })
+    ),
+    makeCard('sk_a', { group: 'HISTORICAL_MYSTERY', addedAt: new Date(now - 20 * DAY_MS).toISOString() }),
+    makeCard('sk_b', { group: 'LOST_INGENUITY', addedAt: new Date(now - 20 * DAY_MS).toISOString() }),
+  ];
+  setCardsInPoolForTesting(pool);
+  configureFeedConfig({ videoQuotaPerBatch: 0 });
+  const res = generateFeed(
+    {
+      deviceId: 'dev_cap_check',
+      skippedIds: ['sk_a', 'sk_b'],
+      limit: 8,
+      batchSeed: 'cap-seed',
+    },
+    now
+  );
+  assert.equal(res.stats.skippedResurfacedCount, 1);
+});
+
+test('Item 7: /api/feed forwards tailCategories from request body to generateFeed', async () => {
+  const fs = await import('node:fs');
+  const serverSource = fs.readFileSync('server.ts', 'utf-8');
+  assert.ok(
+    serverSource.includes('tailCategories: Array.isArray(req.body?.tailCategories)'),
+    'server.ts must forward sanitized tailCategories into generateFeed()'
+  );
+});
+
 

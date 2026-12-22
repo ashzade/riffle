@@ -33,7 +33,8 @@ type UserSignalEvent =
   | 'save'
   | 'share'
   | 'feedback'
-  | 'sourceClick';
+  | 'sourceClick'
+  | 'relatedTopicClick';
 
 export interface RawTelemetryEvent {
   deviceId: string;
@@ -154,6 +155,8 @@ function mapToUserEvent(eventType: RawTelemetryEvent['eventType']): UserSignalEv
     case 'DEEP_DIVE_EXPAND':
     case 'GO_DEEPER_OPEN':
       return 'goDeeper';
+    case 'RELATED_TOPIC_CLICK':
+      return 'relatedTopicClick';
     case 'TOPIC_COMPLETE':
     case 'GO_DEEPER_COMPLETE':
       return 'completion';
@@ -220,7 +223,9 @@ function applyEventToStores(event: RawTelemetryEvent): void {
   const now = event.timestamp ? Date.parse(event.timestamp) || Date.now() : Date.now();
 
   // Layer B #1: Only count meaningful impressions (>= 1 second visibility).
-  // Fast flicks (< 1000ms) don't dilute or inflate the dislike rate.
+  // Fast flicks (< 1000ms) don't dilute or inflate global impression rates,
+  // but short visibility (< quickSkipMaxMs) still records a per-device quick
+  // skip so repeated skips in a category can gently dampen affinity.
   if (eventType === 'IMPRESSION') {
     const visibleMs =
       typeof event.metadata?.visibleMs === 'number'
@@ -228,6 +233,9 @@ function applyEventToStores(event: RawTelemetryEvent): void {
         : typeof event.dwellMs === 'number'
         ? event.dwellMs
         : undefined;
+    if (hasDevice && visibleMs !== undefined && visibleMs > 0 && visibleMs < cfg.quickSkipMaxMs) {
+      recordUserSignal(deviceId, cardId, 'quickSkip', now);
+    }
     if (visibleMs !== undefined && visibleMs < cfg.meaningfulImpressionMinMs) {
       return;
     }
@@ -290,10 +298,13 @@ function applyEventToStores(event: RawTelemetryEvent): void {
   }
 
   // 2. Active reading dwell (docs/v2/phase_3 task 1): accumulated per-sample,
-  //    clamped at 45s in scoring. Logged outside anti-gaming — dwell is an
-  //    engagement measurement, not a deliberate action.
+  //    clamped at 45s in scoring. Long active reads (>= longDwellAffinityMs)
+  //    also contribute a small per-device affinity signal (capped at 1/card).
   if (eventType === 'DWELL' && typeof event.dwellMs === 'number' && event.dwellMs > 0) {
     recordMetricEvent(cardId, 'activeDwell', { dwellMs: event.dwellMs });
+    if (hasDevice && event.dwellMs >= cfg.longDwellAffinityMs) {
+      recordUserSignal(deviceId, cardId, 'longDwell', now);
+    }
   }
 
   // 3. Hook-viewed-3s conversion carried on the impression itself.

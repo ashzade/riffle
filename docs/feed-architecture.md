@@ -40,7 +40,8 @@ On each `POST /api/feed` request:
    - Absent or `groups: []` ("show everything") means **unfiltered**.
    - When active, matching is **strict**: the card's `narrativeGroup` must be in `filter.groups`; if that group also has refined subtopic picks (`categories[group]`), the card's `parentCategory` must match one of the canonical `DISCOVERY_CATEGORIES` names. Unknown stored names are ignored; selecting all or zero valid subtopics treats that group as unrefined (all subtopics match).
    - **Shared deep-link exception:** A `sharedTopicId` bypasses `topicFilter` only (it still must pass the fact floor, safety gate, and seen/downvote exclusions).
-   - **Exhaustion:** If an active filter yields 0 eligible cards, the server returns `exhaustion.groupsWithCards` (only groups with ≥1 servable card) and the client suppresses unfiltered Wikipedia fallback discovery.
+   - **Soft-boost experiment (`FF_TOPIC_ONBOARDING_SOFT_BOOST`, default OFF):** When enabled alongside an active `topicFilter`, non-matching cards stay eligible (preventing narrow-selection exhaustion) and matching cards receive a configurable score boost (`topicOnboardingBoostMultiplier`, default `1.5×`).
+   - **Exhaustion:** If an active strict filter yields 0 eligible cards, the server returns `exhaustion.groupsWithCards` (only groups with ≥1 servable card) and the client suppresses unfiltered Wikipedia fallback discovery.
 
 ---
 
@@ -64,10 +65,10 @@ Every batch uses a deterministic PRNG seed (`batchSeed`, or a default hash of `d
    - Normalizes by total positive weight sum, applies freshness decay `quality / (daysSinceAdded + 1)^0.3` (lowered from `1.2` in ADR-0017), and multiplies by the calibrated disapproval **dampener** (`[0.25, 1.0]`).
 
 2. **Personal Relevance (`[0, 1]`):**
-   - Personalization strength `α_eff` ramps linearly from `0` (cold user) up to `0.5` at `15` deliberate signals (`personalizationK`).
+   - Personalization strength `α_eff` ramps linearly from `0` (cold user) up to `0.5` at `8` signals (`personalizationK`, lowered from `15`; quiet signals count `0.5` each).
    - `personalRelevance = 0.6 × categoryAffinity + 0.4 × relatedOverlap`
-     - `categoryAffinity`: positive signal weight per `narrativeGroup` scaled against the user's **top unpenalized category** (`weight / normalMax`), so a broad reader's top group scores `1.0` and heavy downvotes on even a sole/dominant category still drop affinity toward the `0.3×` floor (30-day penalty half-life).
-     - `relatedOverlap`: fraction of the card's `relatedTopics` that the user has previously engaged with (excluding downvoted cards).
+     - `categoryAffinity`: positive signal weight per `narrativeGroup` (including `+0.5` for long dwells `≥15s` and `+0.5` for `RELATED_TOPIC_CLICK`), scaled against the user's **top unpenalized category** (`weight / normalMax`), soft-penalized by downvotes (30-day half-life) and repeated quick skips (`≥3` distinct `<2s` skips in a category, `0.15` per extra skip capped at `0.6`, respecting the `0.3×` floor).
+     - `relatedOverlap`: fraction of the card's `relatedTopics` that the user has previously engaged with (including `RELATED_TOPIC_CLICK`, excluding downvoted cards).
 
 3. **Final Score Blend:**
    - `finalScore = globalQuality × (1 - clamp01(α_eff) × (1 - clamp01(personalRelevance))) × sessionDampenMultiplier`
@@ -89,7 +90,7 @@ Remaining slots (default batch size `10` on initial load, `6` on load-more) are 
 
 1. **Returning-visitor New Arrivals** (when `lastVisitAt` is supplied): Unseen non-skipped topics published after `lastVisitAt` lead the batch (category-separated) and are pinned.
    - Otherwise, **Anchor (index 0):** Top-ranked fresh card that is not `anchorExcluded` (`relativeDislike >= 2.0` with `>= 50` impressions).
-2. **Skipped / Resurfaced:** Up to `2` topics (expands to `ceil(limit × 0.3)` when ≥75% of the catalogue is seen), placed at preferred 0-indexed slots `[3, 7]` (Slots 4 and 8).
+2. **Skipped / Resurfaced:** Up to `2` topics (expands to `ceil(limit × 0.3)` when ≥75% of the catalogue is seen), placed at preferred 0-indexed slots `[3, 7]` (Slots 4 and 8). Auto-caps to `1` slot (non-saturated) once both resurfaced and first-time cohorts have `≥30` views and resurfaced go-deeper rate lags first-time by `≥20%`.
 3. **Mid-feed New Arrivals:** Up to `2` (or `3` when saturated) topics published within the last `14` days (when not already prioritized at the top).
 4. **Wildcards:** Up to `2` unseen topics with `globalQuality >= median` and `userCategoryAffinity < median` (cold-user fallback: above-median quality from a different category than the head card).
 5. **Probation:** Small chance (`0.05 × limit`, max 1 per batch when batch ≥ 6 slots) to re-test a dampened topic mid-feed for recovery.
@@ -118,11 +119,11 @@ All events flow through `telemetryQueue` (`src/services/telemetryService.ts` →
 
 | Event | Global Quality Impact | Per-Device Personalization Impact | Anti-Gaming / Notes |
 | --- | --- | --- | --- |
-| `IMPRESSION` | `impressions`, `visitors`, `returnVisitors` | `visits`, `lastVisitAt` (server skip fallback) | Drops fast flicks `< 1000ms` (`visibleMs`); max 60/day per `(device, card)`. Carries `hookViewed3s` flag. |
+| `IMPRESSION` | `impressions`, `visitors`, `returnVisitors` | `visits`, `lastVisitAt`, per-device `quickSkip` (`0 < visibleMs < 2s`) | Drops fast flicks `< 1000ms` from global impressions; max 60/day per `(device, card)`. `≥3` distinct quick-skipped cards in a category apply a weak negative (`0.15` per extra, cap `0.6`). Carries `hookViewed3s` flag. |
 | `HOOK_VIEWED_3S` | `hookViewed3s` (half of active dwell engagement) | None | Slide 0 held ≥ 3s. |
-| `DWELL` | `activeDwellMs` / `dwellSamples` | None | Client caps at 30s/event; scorer clamps avg at 45s. Bypasses one-shot dedup. |
+| `DWELL` | `activeDwellMs` / `dwellSamples` | `+0.5` category weight & `α_eff` ramp on long reads `≥15s` (once per card) | Client caps at 30s/event; scorer clamps avg at 45s. Bypasses one-shot dedup. |
 | `DEEP_DIVE_EXPAND`, `GO_DEEPER_OPEN` | `goDeeper` (weight `0.22`) | `+2` category weight, adds to engaged set | 5-min dedup, max 5/day per `(device, card)`. Counts in DCR. |
-| `RELATED_TOPIC_CLICK` | `goDeeper` (weight `0.22`) | *Not currently mapped* | Counts in DCR. |
+| `RELATED_TOPIC_CLICK` | `goDeeper` (weight `0.22`) | `+0.5` category weight, `+0.5` `α_eff` ramp, adds to engaged set | 5-min dedup, max 5/day. Counts in DCR and go-deeper analytics. |
 | `TOPIC_COMPLETE`, `GO_DEEPER_COMPLETE` | `completion` (weight `0.12`) | `+1` category weight, adds to engaged set | 5-min dedup, max 3/day. `TOPIC_COMPLETE` counts in DCR. |
 | `TOPIC_SAVE` | `saves` (weight `0.18`) | `+1` category weight, adds to engaged set | 5-min dedup, max 5/day. Counts in DCR. Also hard-excluded client-side from future feeds. |
 | `SHARE` | `shares` (weight `0.10`) | `+1` category weight, adds to engaged set | 5-min dedup, max 3/day. Counts in DCR. Also hard-excluded client-side. |
@@ -151,11 +152,11 @@ Stored in `localStorage` (`riffle:topic_history`, capped at 120 entries):
 ### Feature Flag Defaults (`src/config/feedConfig.ts`)
 
 - **ON by default:** `introCadenceAndHelpGesture`, `freshFeedCache`, `poolsVarietyAndResurfacing`, `newThumbsDownAlgorithm`, `evergreenDcrRanking`.
-- **OFF by default:** `thumbsDownShadowMode`, `optionalDislikeReasonPrompt`, `topicOnboarding`, `wikimediaTrendBoost`.
+- **OFF by default:** `thumbsDownShadowMode`, `optionalDislikeReasonPrompt`, `topicOnboarding`, `topicOnboardingSoftBoost`, `wikimediaTrendBoost`.
 
 ### Notable Implementation Gaps / Nuances
 
-- **`tailCategories` is not forwarded by `/api/feed`:** `feedService.ts` sends `tailCategories` and `generateFeed()` accepts it as a virtual prefix for cross-batch variety, but `server.ts` omits it when calling `generateFeed()`. Cross-batch category separation currently relies on client-side `separateByCategory` in `src/App.tsx`.
-- **Asymmetric `RELATED_TOPIC_CLICK` mapping:** It contributes to global `goDeeper` and DCR, but is not mapped in `mapToUserEvent()`, so it does not add to per-device category affinity or the `α_eff` signal ramp.
-- **`.env.example` comments are stale:** Comments still describe all feed-improvement flags as defaulting OFF, whereas `src/config/feedConfig.ts` enables four of them by default.
+- **Cross-batch `tailCategories` is forwarded by `/api/feed`:** `server.ts` passes the last 5 sanitized category strings from `req.body.tailCategories` into `generateFeed()`.
+- **Resurfacing go-deeper monitoring:** Local `data/analytics.json` currently has 0 resurfaced views (`7` first-time views), so the automatic `1`-slot cap activates only once both cohorts reach `30` views and resurfaced go-deeper rate lags first-time by `≥20%`.
+- **`.env.example` comments are stale:** Comments still describe all feed-improvement flags as defaulting OFF, whereas `src/config/feedConfig.ts` enables five of them by default.
 - **Editorial review queue:** Cards with `relativeDislike >= 2.5` and `>= 100` impressions are flagged for `GET /api/feed/review-queue` (admin-auth gated).

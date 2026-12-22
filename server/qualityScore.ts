@@ -95,7 +95,7 @@ export const DEFAULT_RANKING_CONFIG: RankingConfig = {
     sourceClicks: 0.05, // external source clicks (ADR-0003) — small, excluded from DCR
   },
   personalizationStrength: 0.5,
-  personalizationK: 15,
+  personalizationK: 8,
   coldStartThreshold: 30,
   coldStartFraction: 0.2,
   explorationFraction: 0.2,
@@ -161,6 +161,10 @@ export function applyEnvOverrides(): void {
   const overrides: Partial<RankingConfig> = {};
   if (env.RANK_PERSONALIZATION_STRENGTH) {
     overrides.personalizationStrength = clamp01(Number(env.RANK_PERSONALIZATION_STRENGTH));
+  }
+  if (env.RANK_PERSONALIZATION_K !== undefined && env.RANK_PERSONALIZATION_K !== '') {
+    const val = Number(env.RANK_PERSONALIZATION_K);
+    if (Number.isFinite(val) && val >= 1) overrides.personalizationK = val;
   }
   if (env.RANK_COLD_START_FRACTION) {
     overrides.coldStartFraction = clamp01(Number(env.RANK_COLD_START_FRACTION));

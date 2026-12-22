@@ -1119,6 +1119,9 @@ async function startServer() {
         // ADR-0013 (plan §5.2): the reader's topic selection — strict canonical
         // matching, applied before scoring; absent or `groups: []` = unfiltered.
         topicFilter: parseTopicFilter(req.body?.topicFilter),
+        tailCategories: Array.isArray(req.body?.tailCategories)
+          ? req.body.tailCategories.filter((c: unknown): c is string => typeof c === 'string').slice(-5)
+          : [],
       });
 
       // V1 vision gap F-01: the batch may contain permanent-archive topics the

@@ -461,6 +461,9 @@ export interface UserSignalRecord {
   shares: number;
   positiveFeedback: number;
   negativeFeedback: number;
+  relatedTopicClicks?: number;
+  longDwells?: number;
+  quickSkips?: number;
   lastVisitAt: number; // epoch ms
   // Anti-gaming: per-day counters + the day they were last reset (YYYY-MM-DD).
   dayKey: string;
