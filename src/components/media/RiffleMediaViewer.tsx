@@ -1557,7 +1557,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               const delta = e.deltaY < 0 ? 0.25 : -0.25;
               applyModalZoom(modalZoom + delta);
             }}
-            className={`fixed inset-0 z-[100] w-screen h-[100dvh] bg-[#10231A]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 pb-24 sm:pb-28 select-none overscroll-contain touch-none ${
+            className={`fixed inset-0 z-[100] w-screen h-[100dvh] bg-[#10231A]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 pb-[5.5rem] sm:pb-24 select-none overscroll-contain touch-none ${
               modalZoom > 1 ? (isModalDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-out'
             }`}
           >
@@ -1621,54 +1621,66 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               }}
               className="w-full h-full flex items-center justify-center overflow-hidden"
             >
-              <img
-                src={effectivePosterSrc}
-                alt={card.mediaCaption || card.title}
-                referrerPolicy="no-referrer"
-                draggable={false}
-                style={{
-                  transform: `translate3d(${modalPan.x}px, ${modalPan.y}px, 0) scale(${modalZoom})`,
-                  transition: isModalDragging ? 'none' : 'transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
-                  willChange: 'transform',
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (modalDragRef.current?.moved) {
-                    modalDragRef.current = null;
-                    return;
-                  }
-                  if (modalZoom === 1 && fitPolicy.isDenseVisual) {
-                    applyModalZoom(2);
-                  } else if (modalZoom === 1) {
-                    setIsImageModalOpen(false);
-                  }
-                }}
-                className={`${
-                  fitPolicy.showLightPlate
-                    ? `${fitPolicy.isSvg ? 'w-full h-full' : 'max-w-full max-h-full w-auto h-auto'} bg-[#EEF0EC] p-3 sm:p-4`
-                    : 'max-w-full max-h-full w-auto h-auto'
-                } object-contain rounded-lg shadow-2xl ${
-                  modalZoom > 1
-                    ? isModalDragging
-                      ? 'cursor-grabbing'
-                      : 'cursor-grab'
-                    : fitPolicy.isDenseVisual
-                      ? 'cursor-zoom-in'
-                      : 'cursor-zoom-out'
+              <div
+                className={`relative inline-flex items-center justify-center max-w-full max-h-full ${
+                  fitPolicy.showLightPlate && fitPolicy.isSvg ? 'w-full h-full' : ''
                 }`}
-              />
+              >
+                <img
+                  src={effectivePosterSrc}
+                  alt={card.mediaCaption || card.title}
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  style={{
+                    transform: `translate3d(${modalPan.x}px, ${modalPan.y}px, 0) scale(${modalZoom})`,
+                    transition: isModalDragging ? 'none' : 'transform 180ms cubic-bezier(0.16, 1, 0.3, 1)',
+                    willChange: 'transform',
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (modalDragRef.current?.moved) {
+                      modalDragRef.current = null;
+                      return;
+                    }
+                    if (modalZoom === 1 && fitPolicy.isDenseVisual) {
+                      applyModalZoom(2);
+                    } else if (modalZoom === 1) {
+                      setIsImageModalOpen(false);
+                    }
+                  }}
+                  className={`${
+                    fitPolicy.showLightPlate
+                      ? `${fitPolicy.isSvg ? 'w-full h-full' : 'max-w-full max-h-[calc(100dvh-6.5rem)] sm:max-h-[calc(100dvh-8rem)] w-auto h-auto'} bg-[#EEF0EC] p-3 sm:p-4`
+                      : 'max-w-full max-h-[calc(100dvh-6.5rem)] sm:max-h-[calc(100dvh-8rem)] w-auto h-auto'
+                  } object-contain rounded-lg shadow-2xl ${
+                    modalZoom > 1
+                      ? isModalDragging
+                        ? 'cursor-grabbing'
+                        : 'cursor-grab'
+                      : fitPolicy.isDenseVisual
+                        ? 'cursor-zoom-in'
+                        : 'cursor-zoom-out'
+                  }`}
+                />
+                {card.mediaCaption && (
+                  <div
+                    className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 rounded-b-lg pt-10 pb-3 px-4 bg-gradient-to-t from-[#10231A]/90 via-[#10231A]/65 via-60% to-transparent transition-opacity duration-200 ${
+                      modalZoom > 1 ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  >
+                    <p className="text-[12px] sm:text-[13px] font-sans font-normal text-[#F7F5EE] text-center leading-snug line-clamp-2 max-w-xl mx-auto">
+                      {card.mediaCaption}
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Bottom caption & zoom toolbar */}
+            {/* Bottom zoom toolbar */}
             <div
               onClick={(e) => e.stopPropagation()}
-              className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 max-w-[92vw]"
+              className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-20 flex flex-col items-center max-w-[92vw]"
             >
-              {card.mediaCaption && (
-                <p className="text-[12px] font-sans font-normal text-[#F7F5EE]/90 text-center leading-snug line-clamp-2 max-w-lg px-3">
-                  {card.mediaCaption}
-                </p>
-              )}
               <div className="inline-flex items-center gap-1 p-1 rounded-full bg-[#10231A]/90 backdrop-blur-md border border-white/20 shadow-[0_6px_20px_rgba(16,35,26,0.35)]">
                 <button
                   type="button"
