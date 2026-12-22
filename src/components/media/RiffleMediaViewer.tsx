@@ -55,6 +55,8 @@ export interface RiffleMediaViewerProps {
    */
   topicLeadImage?: string;
   topicLeadAttribution?: string;
+  /** Optional badge rendered at the top-left of the media frame (e.g. topic category) */
+  topLeftBadge?: React.ReactNode;
 }
 
 // Module-level session blacklist for un-embeddable or deleted YouTube videos
@@ -146,6 +148,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   wideLayout = false,
   topicLeadImage,
   topicLeadAttribution,
+  topLeftBadge,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -1033,6 +1036,13 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     : hasDirectVideo
       ? 'bottom-2.5 right-3'
       : 'bottom-9 right-3';
+  const topLeftBadgeOverlay = topLeftBadge ? (
+    <div
+      className={`absolute ${wideLayout ? 'top-5 left-5 max-w-[calc(100%-2.5rem)] min-h-9' : 'top-3 left-3 md:top-4 md:left-4 max-w-[calc(100%-4.75rem)] min-h-11 md:min-h-9'} z-20 flex items-center pointer-events-none select-none`}
+    >
+      {topLeftBadge}
+    </div>
+  ) : null;
 
   // Shared "Licensing Details" sheet trigger (info button + upward popover)
   const attributionSheet = (
@@ -1213,6 +1223,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               </button>
             )}
 
+            {topLeftBadgeOverlay}
             {attributionSheet}
           </div>
 
@@ -1373,6 +1384,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             </button>
           )}
 
+          {topLeftBadgeOverlay}
           {attributionSheet}
         </div>
       ) : (
@@ -1513,35 +1525,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             )}
           </div>
 
-          {/* Subtle lightbox / zoom trigger — labeled for dense maps & diagrams,
-              quiet icon-only for extreme-ratio contained photos, hover/focus cue for photos. */}
-          {!imageFailed && effectivePosterSrc && imageLoaded && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowAttributionSheet(false);
-                setIsImageModalOpen(true);
-              }}
-              aria-label={
-                fitPolicy.zoomTrigger === 'labeled'
-                  ? `Inspect ${card.mediaCaption || card.title} in zoomable view`
-                  : `View full image: ${card.mediaCaption || card.title}`
-              }
-              title={fitPolicy.zoomTrigger === 'labeled' ? 'Open zoomable view' : 'View full image'}
-              className={`absolute ${wideLayout ? 'bottom-4 right-16' : 'bottom-9 right-14'} z-30 ${
-                fitPolicy.zoomTrigger === 'labeled'
-                  ? 'inline-flex items-center gap-1.5 min-h-[44px] pl-3 pr-3.5 bg-[#10231A]/75 hover:bg-[#10231A]/90 text-[11px] font-mono font-medium uppercase tracking-[0.12em]'
-                  : fitPolicy.zoomTrigger === 'icon'
-                    ? 'w-11 h-11 flex items-center justify-center bg-[#10231A]/60 hover:bg-[#10231A]/85'
-                    : 'w-11 h-11 flex items-center justify-center bg-[#10231A]/55 hover:bg-[#10231A]/80 opacity-0 group-hover/media:opacity-100 focus-visible:opacity-100'
-              } rounded-full backdrop-blur-md border border-white/20 text-[#F7F5EE] shadow-[0_6px_20px_rgba(16,35,26,0.25)] transition-[opacity,background-color,transform] duration-150 cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2`}
-            >
-              <ZoomIn className="w-4 h-4 shrink-0" />
-              {fitPolicy.zoomTrigger === 'labeled' && <span>Inspect</span>}
-            </button>
-          )}
-
+          {topLeftBadgeOverlay}
           {attributionSheet}
         </div>
       )}

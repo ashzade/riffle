@@ -256,5 +256,4 @@ test('TopicRow and RiffleMediaViewer wire prefetching, fit policy, and lightbox 
   assert.match(viewer, /resolveMediaFitPolicy/);
   assert.match(viewer, /aria-label="Zoom in"/);
   assert.match(viewer, /aria-label="Zoom out"/);
-  assert.match(viewer, /Inspect/);
 });

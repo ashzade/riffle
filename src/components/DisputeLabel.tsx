@@ -36,11 +36,11 @@ import React from 'react';
 // next to a truncating anchor — a rendered change nobody measured, which is the kind of thing this
 // story is about. text-right was dropped for the same reason: the row is a flex container, so the
 // alignment it sets does nothing.
-const BASE = 'font-sans font-medium text-[12px] text-[#8A6420] tracking-[0.01em]';
+const BASE = 'font-sans font-medium text-[12px] tracking-[0.01em]';
 
 const VARIANTS = {
-  pill: `shrink-0 leading-none rounded-full border border-[#8A6420]/45 px-3 py-1 ${BASE}`,
-  bare: `whitespace-nowrap shrink-0 ${BASE}`,
+  pill: `inline-flex items-center h-11 md:h-9 px-4 max-w-full rounded-full border border-[#10231A]/10 bg-[#F7F5EE]/95 backdrop-blur text-[#10231A] shadow-[0_2px_10px_rgba(16,35,26,0.12)] ${BASE}`,
+  bare: `whitespace-nowrap shrink-0 text-[#8A6420] ${BASE}`,
 } as const;
 
 // No default variant. All three call sites choose one explicitly, so a default here would be a branch
@@ -48,4 +48,12 @@ const VARIANTS = {
 export const DisputeLabel: React.FC<{ label: string; variant: keyof typeof VARIANTS }> = ({
   label,
   variant,
-}) => <span className={VARIANTS[variant]}>{label}</span>;
+}) => (
+  <span className={VARIANTS[variant]} title={variant === 'pill' ? label : undefined}>
+    {variant === 'pill' ? (
+      <span className="min-w-0 truncate leading-normal">{label}</span>
+    ) : (
+      label
+    )}
+  </span>
+);
