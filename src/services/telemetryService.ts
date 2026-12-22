@@ -164,8 +164,6 @@ export interface ClientQueuedEvent {
     | 'INTRO_SHOWN'
     | 'INTRO_DISMISSED'
     | 'HELP_OPENED'
-    | 'TIP_SHOWN'
-    | 'TIP_DISMISSED'
     | 'GESTURE_USED'
     | 'GESTURE_ERROR'
     // e12s04 topic selection onboarding (ADR-0013 §5.9)
@@ -580,20 +578,6 @@ class TelemetryClientQueue {
     this.enqueue({
       eventType: 'HELP_OPENED',
       metadata: { trigger },
-    });
-  }
-
-  recordTipShown(tipId: string) {
-    this.enqueue({
-      eventType: 'TIP_SHOWN',
-      metadata: { tipId },
-    });
-  }
-
-  recordTipDismissed(tipId: string) {
-    this.enqueue({
-      eventType: 'TIP_DISMISSED',
-      metadata: { tipId },
     });
   }
 

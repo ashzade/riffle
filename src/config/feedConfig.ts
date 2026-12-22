@@ -1,6 +1,6 @@
 /**
  * Centralized configuration for feed cadence, resurfacing, thumbs-down
- * calibration, pool composition, contextual tips, and feature flags.
+ * calibration, pool composition, and feature flags.
  *
  * Every threshold is exported as a named constant and tunable at runtime
  * (via `configureFeedConfig` or server environment variables) without code changes.
@@ -74,16 +74,6 @@ export const FEED_VIDEO_QUOTA = 1; // min video topics per batch (0 disables)
 export const CATALOGUE_SATURATION_THRESHOLD = 0.75;
 
 // ---------------------------------------------------------------------------
-// Section 6: Contextual Tips
-// ---------------------------------------------------------------------------
-export const TIP_MAX_SHOWS = 2;
-export const TIP_MAX_PER_SESSION = 1;
-export const TIP_HELP_GESTURE_REPEAT_VISITS = 3;
-export const TIP_NEXT_ONLY_SESSIONS = 3;
-export const TIP_GO_DEEPER_COMPLETED_TOPICS = 3;
-export const TIP_FEEDBACK_UNUSED_TOPICS = 5;
-
-// ---------------------------------------------------------------------------
 // Section 7: Help Gesture
 // ---------------------------------------------------------------------------
 export const HELP_SWIPE_MIN_DX = 45;
@@ -103,8 +93,6 @@ export interface FeedFeatureFlags {
   newThumbsDownAlgorithm: boolean;
   /** Rollout 4b: When true, compute & log new thumbs-down scores without altering ranking */
   thumbsDownShadowMode: boolean;
-  /** Rollout 5: Unboxed contextual gesture/feedback tips */
-  contextualTips: boolean;
   /** Optional (default off): Post-thumbs-down "Not for me" vs "Inaccurate or low quality" prompt */
   optionalDislikeReasonPrompt: boolean;
   /** ADR-0013 topic-selection personalization (FF_TOPIC_ONBOARDING, plan §8):
@@ -167,12 +155,6 @@ export interface FeedConfig {
   maxConsecutiveSameMediaType: number;
   videoQuotaPerBatch: number;
   catalogueSaturationThreshold: number;
-  tipMaxShows: number;
-  tipMaxPerSession: number;
-  tipHelpGestureRepeatVisits: number;
-  tipNextOnlySessions: number;
-  tipGoDeeperCompletedTopics: number;
-  tipFeedbackUnusedTopics: number;
   helpSwipeMinDx: number;
   helpSwipeDominanceRatio: number;
   flags: FeedFeatureFlags;
@@ -221,12 +203,6 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
   maxConsecutiveSameMediaType: MAX_CONSECUTIVE_SAME_MEDIA_TYPE,
   videoQuotaPerBatch: FEED_VIDEO_QUOTA,
   catalogueSaturationThreshold: CATALOGUE_SATURATION_THRESHOLD,
-  tipMaxShows: TIP_MAX_SHOWS,
-  tipMaxPerSession: TIP_MAX_PER_SESSION,
-  tipHelpGestureRepeatVisits: TIP_HELP_GESTURE_REPEAT_VISITS,
-  tipNextOnlySessions: TIP_NEXT_ONLY_SESSIONS,
-  tipGoDeeperCompletedTopics: TIP_GO_DEEPER_COMPLETED_TOPICS,
-  tipFeedbackUnusedTopics: TIP_FEEDBACK_UNUSED_TOPICS,
   helpSwipeMinDx: HELP_SWIPE_MIN_DX,
   helpSwipeDominanceRatio: HELP_SWIPE_DOMINANCE_RATIO,
   // Rollout flags (docs/feed-improvements.md §6 + Riffle V1 audit, Decision 2):
@@ -242,7 +218,6 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
     poolsVarietyAndResurfacing: true,
     newThumbsDownAlgorithm: true,
     thumbsDownShadowMode: false,
-    contextualTips: false,
     optionalDislikeReasonPrompt: false,
     // ADR-0013: client topic-prefs + filtered-feed wiring. OFF by default —
     // flag off means zero behavior change (plan §8); the server's
@@ -341,8 +316,6 @@ export function applyFeedConfigEnvOverrides(env: Record<string, string | undefin
   if (ffTD !== undefined) flagOverrides.newThumbsDownAlgorithm = ffTD;
   const ffShadow = parseBoolEnv(env.FF_THUMBS_DOWN_SHADOW_MODE);
   if (ffShadow !== undefined) flagOverrides.thumbsDownShadowMode = ffShadow;
-  const ffTips = parseBoolEnv(env.FF_CONTEXTUAL_TIPS);
-  if (ffTips !== undefined) flagOverrides.contextualTips = ffTips;
   const ffPrompt = parseBoolEnv(env.FF_DISLIKE_REASON_PROMPT);
   if (ffPrompt !== undefined) flagOverrides.optionalDislikeReasonPrompt = ffPrompt;
   const ffTopicOnboarding = parseBoolEnv(env.FF_TOPIC_ONBOARDING);

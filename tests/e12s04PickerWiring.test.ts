@@ -93,7 +93,7 @@ test('onboarding complete: first-run gate, D10 ordering, telemetry, catalog fetc
 // ============================================================================
 
 test('picker done: feed clears, suppression lifts BEFORE the save, telemetry fires', () => {
-  const handler = slice('const handleTopicPickerDone', 'const handleHelpOpened');
+  const handler = slice('const handleTopicPickerDone', 'const handleVerticalNavigation');
   // D-f: the visible feed clears so pre-filter cards never linger under the
   // post-filter refetch.
   assert.ok(handler.includes('setTopics([])'));

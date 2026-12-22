@@ -38,10 +38,6 @@ export interface DeviceCohortRecord {
   topicsViewed: number;
   topicsCompleted: number;
   saves: number;
-  /** Per-tip first shown timestamp for before/after gesture adoption analysis. */
-  tipShownAt?: Record<string, number>;
-  /** Per-tip whether target gesture was used before vs after seeing the tip. */
-  tipAdoption?: Record<string, { before: boolean; after: boolean }>;
   usedHelpGesture?: boolean;
 }
 
@@ -68,13 +64,6 @@ export interface PoolStatsBucket {
   completions: number;
   goDeeperOpens: number;
   thumbsDown: number;
-}
-
-interface TipAnalyticsBucket {
-  shown: number;
-  dismissed: number;
-  adoptedBefore: number;
-  adoptedAfter: number;
 }
 
 export interface FeedbackFeatureEntry {
@@ -117,7 +106,6 @@ interface PersistedAnalytics {
     resurfaced: { views: number; engaged: number };
     firstTime: { views: number; engaged: number };
   };
-  tipStats: Record<string, TipAnalyticsBucket>;
   /** Tracks (deviceId:topicId) pairs that achieved deep engagement so skip rate is accurate. */
   engagedPairs: string[];
   viewedPairs: Array<{ key: string; isResurfaced: boolean }>;
@@ -148,8 +136,6 @@ const DEFAULT_EVENT_COUNTS: Record<string, number> = {
   intro_shown: 0,
   intro_dismissed: 0,
   help_opened: 0,
-  tip_shown: 0,
-  tip_dismissed: 0,
   gesture_used: 0,
   gesture_error: 0,
   hook_viewed_3s: 0,
@@ -184,7 +170,6 @@ let store: PersistedAnalytics = {
     resurfaced: { views: 0, engaged: 0 },
     firstTime: { views: 0, engaged: 0 },
   },
-  tipStats: {},
   engagedPairs: [],
   viewedPairs: [],
   devices: {},
@@ -258,7 +243,6 @@ export async function initAnalyticsStore(): Promise<void> {
           resurfaced: { views: 0, engaged: 0 },
           firstTime: { views: 0, engaged: 0 },
         },
-        tipStats: parsed.tipStats || {},
         engagedPairs: Array.isArray(parsed.engagedPairs) ? parsed.engagedPairs.slice(-5000) : [],
         viewedPairs: Array.isArray(parsed.viewedPairs) ? parsed.viewedPairs.slice(-5000) : [],
         devices: parsed.devices || {},
@@ -374,10 +358,6 @@ function mapEventName(eventType: string): string | null {
       return 'intro_dismissed';
     case 'HELP_OPENED':
       return 'help_opened';
-    case 'TIP_SHOWN':
-      return 'tip_shown';
-    case 'TIP_DISMISSED':
-      return 'tip_dismissed';
     case 'GESTURE_USED':
       return 'gesture_used';
     case 'GESTURE_ERROR':
@@ -396,29 +376,6 @@ function ensurePoolBucket(pool: string): PoolStatsBucket {
     store.poolStats[pool] = { views: 0, completions: 0, goDeeperOpens: 0, thumbsDown: 0 };
   }
   return store.poolStats[pool];
-}
-
-function ensureTipBucket(tipId: string): TipAnalyticsBucket {
-  if (!store.tipStats[tipId]) {
-    store.tipStats[tipId] = { shown: 0, dismissed: 0, adoptedBefore: 0, adoptedAfter: 0 };
-  }
-  return store.tipStats[tipId];
-}
-
-function tipMatchesGesture(tipId: string, canonical: string, metadata?: Record<string, any>): boolean {
-  if (tipId === 'help_gesture') {
-    return canonical === 'help_opened' || (canonical === 'gesture_used' && metadata?.gesture === 'right_help');
-  }
-  if (tipId === 'swipe_next_topic') {
-    return canonical === 'gesture_used' && (metadata?.gesture === 'up' || metadata?.gesture === 'down');
-  }
-  if (tipId === 'go_deeper_swipe_left') {
-    return canonical === 'gesture_used' && metadata?.gesture === 'left';
-  }
-  if (tipId === 'feedback_unused') {
-    return canonical === 'save' || canonical === 'more_like_this' || canonical === 'less_like_this';
-  }
-  return false;
 }
 
 function findOrCreateActiveSession(deviceId: string, now: number): SessionRecord {
@@ -549,13 +506,6 @@ export function recordAnalyticsEvent(input: {
     else if (trigger === 'keyboard') store.helpTriggers.keyboard += 1;
   }
 
-  const tipId = typeof input.metadata?.tipId === 'string' ? input.metadata.tipId : null;
-  if (canonical === 'tip_shown' && tipId) {
-    ensureTipBucket(tipId).shown += 1;
-  } else if (canonical === 'tip_dismissed' && tipId) {
-    ensureTipBucket(tipId).dismissed += 1;
-  }
-
   // Pool tracking (Section 6 metrics)
   const pool = typeof input.metadata?.pool === 'string' ? input.metadata.pool : null;
   if (pool) {
@@ -617,29 +567,6 @@ export function recordAnalyticsEvent(input: {
 
     if (canonical === 'help_opened' || (canonical === 'gesture_used' && input.metadata?.gesture === 'right_help')) {
       dev.usedHelpGesture = true;
-    }
-
-    // Track tip shown + before/after gesture adoption per device
-    if (canonical === 'tip_shown' && tipId) {
-      if (!dev.tipShownAt) dev.tipShownAt = {};
-      if (!dev.tipShownAt[tipId]) dev.tipShownAt[tipId] = now;
-    }
-    for (const id of ['help_gesture', 'swipe_next_topic', 'go_deeper_swipe_left', 'feedback_unused']) {
-      if (tipMatchesGesture(id, canonical, input.metadata)) {
-        if (!dev.tipAdoption) dev.tipAdoption = {};
-        const current = dev.tipAdoption[id] || { before: false, after: false };
-        const shownAt = dev.tipShownAt?.[id];
-        if (!shownAt) {
-          if (!current.before) {
-            current.before = true;
-            ensureTipBucket(id).adoptedBefore += 1;
-          }
-        } else if (now >= shownAt && !current.after) {
-          current.after = true;
-          ensureTipBucket(id).adoptedAfter += 1;
-        }
-        dev.tipAdoption[id] = current;
-      }
     }
 
     // Resurfaced vs first-time skip tracking
@@ -845,23 +772,6 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
     };
   }
 
-  const tipAdoptionMetrics: Record<
-    string,
-    {
-      shown: number;
-      dismissed: number;
-      adoptedBefore: number;
-      adoptedAfter: number;
-      afterShowAdoptionRate: number;
-    }
-  > = {};
-  for (const [tipId, b] of Object.entries(store.tipStats)) {
-    tipAdoptionMetrics[tipId] = {
-      ...b,
-      afterShowAdoptionRate: ratio(b.adoptedAfter, b.shown),
-    };
-  }
-
   const sessionsWithViews = store.sessions.filter((s) => s.topicsViewed > 0);
   const topicViewCounts = sessionsWithViews.map((s) => s.topicsViewed);
   const topicsPerSessionAvg =
@@ -995,7 +905,6 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
     },
     helpTriggers: { ...store.helpTriggers },
     poolMetrics,
-    tipAdoptionMetrics,
     dampening: getDampeningStats(now),
     feedbackRetentionCorrelation: {
       withFeedback: {

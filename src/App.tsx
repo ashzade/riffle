@@ -8,7 +8,6 @@ import {
   getOrCreateUserSession,
   saveUserSession,
   initDeviceHandshake,
-  getDeviceId,
   telemetryQueue,
   markSessionFromShare,
 } from './services/telemetryService';
@@ -67,22 +66,6 @@ import {
   loadLocalDownvotedCardIds,
   stripSuppressedTopicMedia,
 } from './services/freshFeedCache';
-import {
-  ContextualTip,
-  ContextualTipId,
-  ContextualTipSessionState,
-  loadTipState,
-  selectContextualTip,
-  recordTipDisplayed,
-  dismissContextualTip,
-  markHelpGestureUsed,
-  markGoDeeperUsed,
-  markFeedbackUsed,
-  markVerticalSwipeUsed,
-  recordTopicViewedForTips,
-  recordTopicCompletedForTips,
-  recordNextOnlySessionForTips,
-} from './services/contextualTips';
 import { getFeedConfig, configureFeedConfig, FeedFeatureFlags } from './config/feedConfig';
 import { normalizeTopicKey } from './utils/textCleaner';
 import { separateByCategory } from './utils/categoryCadence';
@@ -400,23 +383,6 @@ export default function App() {
   } | null>(null);
   const advanceNonceRef = useRef(0);
 
-  // Contextual tips state (Section 6)
-  const [tipState, setTipState] = useState(() => loadTipState());
-  const tipStateRef = useRef(tipState);
-  useEffect(() => {
-    tipStateRef.current = tipState;
-  }, [tipState]);
-
-  const tipSessionRef = useRef<ContextualTipSessionState>({
-    topicsViewedInSession: 0,
-    tipsShownInSession: 0,
-    usedNextOnlyInSession: true,
-    usedGoDeeperInSession: false,
-  });
-  const [activeTip, setActiveTip] = useState<ContextualTip | null>(null);
-  const completedTopicsWithoutSwipeRef = useRef<Set<string>>(new Set());
-  const activeTopicSwipedDeepRef = useRef<Set<string>>(new Set());
-
   const isFetchingMoreRef = useRef(false);
   const pendingForceRefetchRef = useRef(false);
   const consecutiveEmptyFetchesRef = useRef(0);
@@ -505,9 +471,6 @@ export default function App() {
     const onFeedbackSync = (e: Event) => {
       const detail = (e as CustomEvent<{ cardId: string; vote: 'up' | 'down' | null }>).detail;
       if (!detail?.cardId) return;
-      if (detail.vote === 'up' || detail.vote === 'down') {
-        setTipState((prev) => markFeedbackUsed(prev));
-      }
       if (detail.vote === 'down') {
         evictFromFreshCache(detail.cardId);
         // V1 (docs/v2/phase_3 task 3): a downvoted topic slides out of the
@@ -553,21 +516,6 @@ export default function App() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Track next-only sessions on unload for the `swipe_next_topic` contextual tip
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onBeforeUnload = () => {
-      if (
-        tipSessionRef.current.topicsViewedInSession >= 2 &&
-        tipSessionRef.current.usedNextOnlyInSession
-      ) {
-        recordNextOnlySessionForTips(tipStateRef.current);
-      }
-    };
-    window.addEventListener('beforeunload', onBeforeUnload);
-    return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, []);
 
   // Initialize auto-authentication layer (PRD § 2 & § 3.1), sync bookmarks,
@@ -1171,7 +1119,7 @@ export default function App() {
     []
   );
 
-  // Deck progress reporting (v2 §4.2 + Section 6 tip signals)
+  // Deck progress reporting (v2 §4.2)
   const handleFactIndexChange = useCallback(
     (topicId: string, index: number, total: number) => {
       const targetTopic = topics.find((t) => t.id === topicId);
@@ -1184,17 +1132,6 @@ export default function App() {
 
       if (index > 0) {
         warmStartTouchedRef.current = true;
-        activeTopicSwipedDeepRef.current.add(topicId);
-        tipSessionRef.current.usedGoDeeperInSession = true;
-        setActiveTip(null);
-        setTipState((prev) => markGoDeeperUsed(prev));
-      }
-
-      if (total > 1 && index >= total - 1 && !completedTopicsWithoutSwipeRef.current.has(topicId)) {
-        completedTopicsWithoutSwipeRef.current.add(topicId);
-        if (!activeTopicSwipedDeepRef.current.has(topicId)) {
-          setTipState((prev) => recordTopicCompletedForTips(prev));
-        }
       }
     },
     [topics]
@@ -1337,32 +1274,8 @@ export default function App() {
           isResurfaced: topic.isResurfaced,
         })
       );
-
-      tipSessionRef.current.topicsViewedInSession += 1;
-      const updatedTipState = recordTopicViewedForTips(tipStateRef.current);
-      tipStateRef.current = updatedTipState;
-      setTipState(updatedTipState);
-
-      const candidateTip = selectContextualTip({
-        state: updatedTipState,
-        session: tipSessionRef.current,
-        isRepeatVisit: cadence.isRepeatVisit,
-        repeatVisitCount: cadence.repeatVisitCount,
-        activeSlideIndex: 0,
-      });
-
-      if (candidateTip) {
-        tipSessionRef.current.tipsShownInSession += 1;
-        const displayedState = recordTipDisplayed(updatedTipState, candidateTip.id);
-        tipStateRef.current = displayedState;
-        setTipState(displayedState);
-        setActiveTip(candidateTip);
-        telemetryQueue.recordTipShown(candidateTip.id);
-      } else {
-        setActiveTip(null);
-      }
     },
-    [cadence.isRepeatVisit, cadence.repeatVisitCount]
+    []
   );
 
   const handleOnboardingComplete = useCallback(() => {
@@ -1459,25 +1372,8 @@ export default function App() {
     saveTopicFilter({ groups: [] });
   }, []);
 
-  const handleHelpOpened = useCallback((trigger: 'swipe' | 'keyboard' | 'a11y') => {
-    if (trigger === 'swipe') {
-      setTipState((prev) => markHelpGestureUsed(prev));
-      setActiveTip((prev) => (prev?.id === 'help_gesture' ? null : prev));
-    }
-  }, []);
-
-  const handleVerticalNavigation = useCallback((method: 'swipe' | 'button') => {
+  const handleVerticalNavigation = useCallback((_method: 'swipe' | 'button') => {
     warmStartTouchedRef.current = true;
-    if (method === 'swipe') {
-      tipSessionRef.current.usedNextOnlyInSession = false;
-      setTipState((prev) => markVerticalSwipeUsed(prev));
-    }
-  }, []);
-
-  const handleDismissTip = useCallback((tipId: ContextualTipId) => {
-    setTipState((prev) => dismissContextualTip(prev, tipId));
-    setActiveTip((prev) => (prev?.id === tipId ? null : prev));
-    telemetryQueue.recordTipDismissed(tipId);
   }, []);
 
   const handleMediaReplaced = useCallback(
@@ -1560,7 +1456,6 @@ export default function App() {
             keepReadingAdvanceTopic={keepReadingAdvance ?? undefined}
             jumpToTopicRequest={jumpRequest ?? undefined}
             onOnboardingComplete={handleOnboardingComplete}
-            onHelpOpened={handleHelpOpened}
             onVerticalNavigation={handleVerticalNavigation}
             readTodayCount={readTodayCount}
             feedExhaustion={getFeedConfig().flags.topicOnboarding ? feedExhaustion : null}

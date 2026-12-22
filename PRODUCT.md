@@ -41,7 +41,7 @@ A feed a neighboring product could not truthfully copy:
 - Feed prefetches the next batch 3 topics/cards ahead; scrolling never blocks.
 - Text-only "pacing cards" are a deliberate fallback for facts without media — never a random coin flip.
 - Sharing: every topic deep-links as `/?t=<cardId>` with server-rendered Open Graph previews; receiving client reconstructs from the pool with graceful fallback.
-- Onboarding: full-screen intro card (first-visit only — never re-shown), swipe-right gesture help, capped contextual tips, terminal "read today" loading slide.
+- Onboarding: full-screen intro card (first-visit only — never re-shown), swipe-right gesture help, terminal "read today" loading slide. Contextual tips are retired (ADR-0018): the tip UI never shipped and no tip surface is planned.
 - Feedback signals: thumbs up/down with optional "more/less like this"; bookmarks are a private per-device resource.
 - Deck bounds: hook card ≤ ~45 words / 260 chars; fact cards target 160–220 chars, sentence-boundary splits only; app-chunked decks carry 5–10 fact cards + hook + summary (5 floor, 10 cap — ADR-0007); pipeline-published decks (12–30 target) ride whole via the provenance marker, exempt from the cap.
 - Technical constraints: React 19 + Vite + Tailwind v4 SPA, Express + tsx server, PostgreSQL via Drizzle (optional locally — JSON file pools when `SQL_HOST` unset), Postgres blocklist (local JSON fallback), pino + optional Sentry, Docker/Render deploy.
