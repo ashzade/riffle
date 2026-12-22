@@ -54,7 +54,12 @@ import {
 } from './userSignals.js';
 import { logFeedDecisions } from './auditLog.js';
 import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
-import { cardDisplayCategory, normalizeCategoryKey, separateByCategory } from '../src/utils/categoryCadence.js';
+import {
+  cardDisplayCategory,
+  formatAssociatedTopicLabel,
+  normalizeCategoryKey,
+  separateByCategory,
+} from '../src/utils/categoryCadence.js';
 import { deckMeetsFactFloor, isArchiveDeckStub, isVerbatimCard, normalizeTopicKey } from './textUtils.js';
 import { getFeedConfig } from '../src/config/feedConfig.js';
 import {
@@ -132,8 +137,11 @@ interface ScoredCard {
 
 function formatCategoryLabel(card: RiffleCard): string {
   const parent = card.metadata.parentCategory?.replace(/^Category:\s*/i, '').trim();
-  if (parent) return parent;
+  const formattedParent = formatAssociatedTopicLabel(parent);
+  if (formattedParent) return formattedParent;
   const group = card.metadata.narrativeGroup || '';
+  const formattedGroup = formatAssociatedTopicLabel(group);
+  if (formattedGroup) return formattedGroup;
   if (!group) return '';
   return group
     .toLowerCase()

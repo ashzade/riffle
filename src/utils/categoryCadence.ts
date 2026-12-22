@@ -65,6 +65,20 @@ export function formatAssociatedTopicLabel(category?: string | null): string | n
   return cleaned;
 }
 
+const EXPLORED_REASON_PREFIX = 'Because you explored ';
+
+/**
+ * Formats a feed-reason badge label for readers. Ensures `Because you explored …`
+ * never surfaces raw enum strings (e.g. `CULTURAL_LORE` → `Myths & Lore`), even
+ * when a cached or legacy reason arrives pre-built.
+ */
+export function formatFeedReasonLabel(reason: string): string {
+  if (!reason.startsWith(EXPLORED_REASON_PREFIX)) return reason;
+  const rawTopic = reason.slice(EXPLORED_REASON_PREFIX.length);
+  const formatted = formatAssociatedTopicLabel(rawTopic);
+  return formatted ? `${EXPLORED_REASON_PREFIX}${formatted}` : reason;
+}
+
 interface KeyedItem<T> {
   item: T;
   key: string;

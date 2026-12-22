@@ -8,6 +8,7 @@ import { cleanCard, setCardsInPoolForTesting } from '../server/contentPool.js';
 import { clearMetricsStoreForTesting, recordMetricEvent } from '../server/metricsStore.js';
 import { clearUserSignalsForTesting, recordUserSignal } from '../server/userSignals.js';
 import { DEFAULT_FEED_CONFIG, resetFeedConfig, configureFeedConfig } from '../src/config/feedConfig.js';
+import { formatFeedReasonLabel } from '../src/utils/categoryCadence.js';
 import { enqueueTelemetryEvent } from '../server/telemetryQueue.js';
 import { getAnalyticsDashboardMetrics } from '../server/analyticsStore.js';
 import { getArchiveStore } from '../server/archiveStore.js';
@@ -202,6 +203,52 @@ test('Feed ordering: matched pool emits Related to / Because you explored reason
     reasons.some((r) => r.startsWith('Related to ') || r.startsWith('Because you explored ')),
     `expected personalized reason label, got: ${JSON.stringify(reasons)}`
   );
+});
+
+test('Feed reason formatting: converts raw enum strings into reader-facing labels', () => {
+  assert.equal(formatFeedReasonLabel('Because you explored CULTURAL_LORE'), 'Because you explored Myths & Lore');
+  assert.equal(
+    formatFeedReasonLabel('Because you explored SCIENTIFIC_PHENOMENON'),
+    'Because you explored Science Oddities',
+  );
+  assert.equal(formatFeedReasonLabel('Because you explored SCIENCE'), 'Because you explored Science');
+  assert.equal(formatFeedReasonLabel('Because you explored Category:Cryptids'), 'Because you explored Cryptids');
+  assert.equal(formatFeedReasonLabel('Something different'), 'Something different');
+  assert.equal(formatFeedReasonLabel("Today's topic"), "Today's topic");
+});
+
+test('Feed ordering: Because you explored reason formats raw enum parentCategory values', () => {
+  configureFeedConfig({ flags: { poolsVarietyAndResurfacing: true } });
+  const now = Date.parse('2026-08-01T12:00:00Z');
+  const pool: RiffleCard[] = [
+    makeFeedCard('lore_0', {
+      group: 'CULTURAL_LORE',
+      title: 'Folklore Anchor',
+      addedAt: new Date(now - 30 * DAY_MS).toISOString(),
+    }),
+    makeFeedCard('lore_1', {
+      group: 'CULTURAL_LORE',
+      title: 'Folklore Followup',
+      addedAt: new Date(now - 30 * DAY_MS).toISOString(),
+    }),
+  ];
+  // Simulate legacy cards where parentCategory holds the raw enum string.
+  pool[0].metadata.parentCategory = 'CULTURAL_LORE';
+  pool[1].metadata.parentCategory = 'CULTURAL_LORE';
+  setCardsInPoolForTesting(pool);
+
+  for (let i = 0; i < 6; i++) {
+    recordUserSignal('dev_lore_v1', 'lore_0', 'completion', now - (i + 1) * HOUR_MS);
+  }
+  recordUserSignal('dev_lore_v1', 'lore_0', 'save', now - HOUR_MS);
+
+  const res = generateFeed({ deviceId: 'dev_lore_v1', seenIds: ['lore_0'], limit: 2, batchSeed: 'lore-1' }, now);
+  const exploredReasons = res.cards
+    .map((c) => c.metadata.feedReason)
+    .filter((r): r is string => Boolean(r && r.startsWith('Because you explored ')));
+  assert.ok(exploredReasons.length > 0, `expected explored reason, got: ${JSON.stringify(res.cards.map((c) => c.metadata.feedReason))}`);
+  assert.ok(exploredReasons.every((r) => !r.includes('CULTURAL_LORE')));
+  assert.ok(exploredReasons.every((r) => r === 'Because you explored Myths & Lore'));
 });
 
 test('Hook bounding: cleanCard enforces <=45-word complete-sentence cap', () => {

@@ -19,7 +19,7 @@ import { sourceRevisionUrl } from '../../utils/sourceRevision';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
 import { DisputeLabel } from '../DisputeLabel';
-import { formatAssociatedTopicLabel } from '../../utils/categoryCadence';
+import { formatAssociatedTopicLabel, formatFeedReasonLabel } from '../../utils/categoryCadence';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
@@ -110,6 +110,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   // pills would compete for the same meta position).
   const isTodaysFeature = Boolean(topic?.isTodaysTopic);
   const chipLabel = isTodaysFeature ? "Today's topic" : feedReason;
+  const displayChipLabel = chipLabel ? formatFeedReasonLabel(chipLabel) : null;
 
   useEffect(() => {
     if (!getFeedConfig().flags.optionalDislikeReasonPrompt) return;
@@ -259,16 +260,17 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const chipSurface = isTodaysFeature
     ? 'bg-[#C6F04A] border-[#C6F04A] text-[#10231A] hover:bg-[#D6F77A] focus-visible:outline-[#10231A]'
     : 'bg-[#10231A]/80 border-white/10 text-[#F7F5EE] hover:bg-[#10231A]/90 focus-visible:outline-white';
-  const reasonChipOverlay = chipLabel ? (
-    <div className="absolute top-4 left-4 sm:top-5 sm:left-5 z-20 max-w-[calc(100%-2rem)] sm:max-w-[calc(100%-2.5rem)]">
+  const reasonChipOverlay = displayChipLabel ? (
+    <div className="absolute top-3 left-3 md:top-4 md:left-4 z-20 max-w-[calc(100%-4.75rem)]">
       <button
         type="button"
         onClick={handleReasonClick}
         aria-expanded={reasonExpanded}
-        className={`inline-flex items-center gap-2 min-h-[44px] pl-3.5 pr-4 rounded-full backdrop-blur-md border text-[13px] font-sans font-medium shadow-[0_4px_16px_rgba(16,35,26,0.25)] transition-colors cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 ${chipSurface}`}
+        title={displayChipLabel}
+        className={`relative riffle-hit-44-wide inline-flex items-center gap-1.5 h-11 md:h-9 max-w-full pl-3 pr-3.5 rounded-full backdrop-blur-md border text-[13px] font-sans font-medium leading-none shadow-[0_4px_16px_rgba(16,35,26,0.25)] transition-colors cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 ${chipSurface}`}
       >
         {reasonIcon}
-        <span className="truncate">{chipLabel}</span>
+        <span className="min-w-0 truncate">{displayChipLabel}</span>
       </button>
       {reasonExpanded && chipDetail && (
         <p className="mt-2 px-3.5 py-2.5 rounded-2xl bg-[#10231A]/80 backdrop-blur-md border border-white/10 text-[11px] font-sans font-normal text-[#F7F5EE]/85 leading-snug max-w-[240px]">
@@ -278,16 +280,17 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     </div>
   ) : null;
 
-  const wideReasonButton = chipLabel ? (
-    <div className="relative flex flex-col items-start">
+  const wideReasonButton = displayChipLabel ? (
+    <div className="relative flex flex-col items-start max-w-full">
       <button
         type="button"
         onClick={handleReasonClick}
         aria-expanded={reasonExpanded}
-        className={`inline-flex items-center gap-2 min-h-[44px] pl-3.5 pr-4 rounded-full backdrop-blur-md border text-[14px] font-sans font-medium transition-colors cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 ${isTodaysFeature ? 'bg-[#C6F04A] border-[#C6F04A] text-[#10231A] hover:bg-[#D6F77A] focus-visible:outline-[#10231A] shadow-[0_4px_16px_rgba(16,35,26,0.25)]' : 'bg-[#10231A]/78 border-transparent text-white hover:bg-[#10231A]/90 focus-visible:outline-white'}`}
+        title={displayChipLabel}
+        className={`relative riffle-hit-44-wide inline-flex items-center gap-1.5 h-9 max-w-full pl-3 pr-3.5 rounded-full backdrop-blur-md border text-[13px] font-sans font-medium leading-none transition-colors cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 ${isTodaysFeature ? 'bg-[#C6F04A] border-[#C6F04A] text-[#10231A] hover:bg-[#D6F77A] focus-visible:outline-[#10231A] shadow-[0_4px_16px_rgba(16,35,26,0.25)]' : 'bg-[#10231A]/78 border-transparent text-white hover:bg-[#10231A]/90 focus-visible:outline-white'}`}
       >
         {reasonIcon}
-        <span className="truncate">{chipLabel}</span>
+        <span className="min-w-0 truncate">{displayChipLabel}</span>
       </button>
       {reasonExpanded && chipDetail && (
         <p className="mt-2 px-3.5 py-2.5 rounded-2xl bg-[#10231A]/88 backdrop-blur-md border border-white/10 text-[12px] font-sans font-normal text-[#F7F5EE]/90 leading-snug max-w-[280px] z-30">
