@@ -415,7 +415,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 true
               )}
 
-              <p className="font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] max-w-[540px] select-text break-words">
+              <p className="w-full font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] select-text break-words">
                 {displayExtract}
               </p>
 
@@ -463,7 +463,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               )}
 
               <p
-                className={`font-sans font-normal text-[#10231A] select-text break-words w-full max-w-[65ch] ${wideTextOnlyBodyClass}`}
+                className={`font-sans font-normal text-[#10231A] select-text break-words w-full ${wideTextOnlyBodyClass}`}
               >
                 {displayExtract}
               </p>
@@ -488,7 +488,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
   // ============================================================================
   // TABLET-PORTRAIT LAYOUT (768–1199px portrait)
-  // Full-width inset magazine card with content-hugging sheet & capped measure.
+  // Full-width inset magazine card with content-hugging sheet & full-width text.
   // ============================================================================
   if (isTabletPortrait) {
     if (isMediaMode) {
@@ -527,7 +527,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                   true
                 )}
 
-                <p className="font-sans font-normal text-[18px] leading-[1.6] text-[#10231A] max-w-[62ch] select-text break-words">
+                <p className="w-full font-sans font-normal text-[18px] leading-[1.6] text-[#10231A] select-text break-words">
                   {displayExtract}
                 </p>
 
@@ -570,7 +570,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               true
             )}
 
-            <p className={`font-sans font-normal text-[#10231A] select-text break-words w-full max-w-[62ch] ${wideTextOnlyBodyClass}`}>
+            <p className={`font-sans font-normal text-[#10231A] select-text break-words w-full ${wideTextOnlyBodyClass}`}>
               {displayExtract}
             </p>
 
@@ -633,7 +633,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             {dislikeReasonBlock}
 
             {/* Zone 3: Fact / Blurb Body (DM Sans Regular, never light) */}
-            <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#10231A] font-sans font-normal select-text break-words">
+            <p className="w-full text-[16px] sm:text-[17px] leading-[1.6] text-[#10231A] font-sans font-normal select-text break-words">
               {displayExtract}
             </p>
             {metaLine && <div className="mt-2 shrink-0">{metaLine}</div>}
@@ -674,7 +674,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           />
 
           {/* Zone 3: Editorial Blurb Body */}
-          <p className={`max-w-[54ch] ${textOnlyBodyClass} font-sans font-normal text-[#10231A] select-text break-words`}>
+          <p className={`w-full ${textOnlyBodyClass} font-sans font-normal text-[#10231A] select-text break-words`}>
             "{displayExtract}"
           </p>
           {metaLine && <div className="mt-3 shrink-0">{metaLine}</div>}

@@ -229,7 +229,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 true
               )}
 
-              <p className="font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] max-w-[540px] select-text break-words">
+              <p className="w-full font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] select-text break-words">
                 {cleanText}
               </p>
 
@@ -269,7 +269,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               )}
 
               <p
-                className={`font-sans font-normal text-[#10231A] select-text break-words w-full max-w-[65ch] ${wideTextOnlyBodyClass}`}
+                className={`font-sans font-normal text-[#10231A] select-text break-words w-full ${wideTextOnlyBodyClass}`}
               >
                 {cleanText}
               </p>
@@ -293,7 +293,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
   // ============================================================================
   // TABLET-PORTRAIT LAYOUT (768–1199px portrait)
-  // Full-width inset magazine card with content-hugging sheet & capped measure.
+  // Full-width inset magazine card with content-hugging sheet & full-width text.
   // ============================================================================
   if (isTabletPortrait) {
     if (isMediaMode) {
@@ -329,7 +329,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                   true
                 )}
 
-                <p className="font-sans font-normal text-[18px] leading-[1.6] text-[#10231A] max-w-[62ch] select-text break-words">
+                <p className="w-full font-sans font-normal text-[18px] leading-[1.6] text-[#10231A] select-text break-words">
                   {cleanText}
                 </p>
 
@@ -365,7 +365,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               true
             )}
 
-            <p className={`font-sans font-normal text-[#10231A] select-text break-words w-full max-w-[62ch] ${wideTextOnlyBodyClass}`}>
+            <p className={`font-sans font-normal text-[#10231A] select-text break-words w-full ${wideTextOnlyBodyClass}`}>
               {cleanText}
             </p>
 
@@ -425,7 +425,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             {contentNoteLine && <div className="mb-1.5 shrink-0">{contentNoteLine}</div>}
 
             {/* Zone 3: Fact / Blurb Body (DM Sans Regular, never light) */}
-            <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#10231A] font-sans font-normal select-text break-words">
+            <p className="w-full text-[16px] sm:text-[17px] leading-[1.6] text-[#10231A] font-sans font-normal select-text break-words">
               {cleanText}
             </p>
           </div>
@@ -458,7 +458,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           {contentNoteLine && <div className="mb-2 shrink-0">{contentNoteLine}</div>}
 
           {/* Zone 3: Editorial Statement Body (DM Sans Regular, never light) */}
-          <p className={`max-w-[54ch] ${textOnlyBodyClass} font-sans font-normal text-[#10231A] select-text break-words`}>
+          <p className={`w-full ${textOnlyBodyClass} font-sans font-normal text-[#10231A] select-text break-words`}>
             {cleanText}
           </p>
         </div>
