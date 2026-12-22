@@ -2,7 +2,7 @@
 
 **Epic:** e12-topic-selection-personalization · **Decision record:** ADR-0013 · **Source brief:** `docs/hermes/2026-12-16/03-e12-handoff-briefs.md` (Brief e12s01)
 **Depends on:** #0 docs land (ADR-0013 + this capsule landed)
-**Type:** feature (server) · **Status:** backlog
+**Type:** feature (server) · **Status:** done
 
 ## Scope (plan §5.2, §5.7)
 

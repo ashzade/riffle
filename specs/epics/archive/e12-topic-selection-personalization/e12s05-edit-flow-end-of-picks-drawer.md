@@ -2,7 +2,7 @@
 
 **Epic:** e12-topic-selection-personalization · **Decision record:** ADR-0013 · **Source brief:** `docs/hermes/2026-12-16/03-e12-handoff-briefs.md` (Brief e12s05)
 **Depends on:** e12s03, e12s04
-**Type:** feature (client/UI) · **Status:** backlog
+**Type:** feature (client/UI) · **Status:** done
 
 ## Scope (plan §2.3, §2.4, §2.5, §5.6, §5.7)
 
