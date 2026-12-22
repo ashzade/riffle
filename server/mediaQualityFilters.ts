@@ -4,12 +4,17 @@
  */
 
 import { getMediaFlags, getResolutionFloors } from './mediaConfig.js';
+import {
+  isWikimediaUiArtifact,
+  isWikimediaUiArtifactUrl,
+  WIKIMEDIA_UI_NOISE_RE,
+} from '../src/utils/mediaIdentity.js';
 
 export const VISUAL_BLOCKLIST_REGEX =
-  /\b(logo|flag|map|locator|coat[_ ]of[_ ]arms|signature|diagram|chart|icon|stub|wordmark|seal[_ ]of|emblem|insignia|symbol|blank[_ ]map|administrative[_ ]map|ambox|disambig|commons-logo|wikipedia)\b/i;
+  /\b(logo|flag|map|locator|coat[_ ]of[_ ]arms|signature|diagram|chart|icon|stub|wordmark|seal[_ ]of|emblem|insignia|symbol|blank[_ ]map|administrative[_ ]map|ambox|disambig|commons-logo|wikipedia|question[_ ]book)\b/i;
 
 export const FILENAME_NOISE_REGEX =
-  /(ambox|disambig|edit-|crystal_clear|icon|logo|flag[_ ]of|map[_ ]of|locator|coat[_ ]of[_ ]arms|signature|diagram|chart|wordmark|blank_map|stub|commons-logo|wikipedia)/i;
+  /(ambox|disambig|edit-|crystal_clear|icon|logo|flag[_ ]of|map[_ ]of|locator|coat[_ ]of[_ ]arms|signature|diagram|chart|wordmark|blank_map|stub|commons-logo|wikipedia|question[_ -]book|wiki[_ -]letter|merge-arrows|edit-clear|refimprove|unreferenced|citation[_ -]needed)/i;
 
 export const GRAPHIC_OR_NUDITY_RE =
   /\b(corpse|dead bod(?:y|ies)|autopsy|mutilat\w*|gore|gory|decapitat\w*|severed|execution photo|bloodied|bloodbath|nude|nudity|naked|nsfw|genitalia|explicit|wounded bod(?:y|ies)|mass grave|lynching photo|victim bod(?:y|ies)|skeletal remains)\b/i;
@@ -17,8 +22,7 @@ export const GRAPHIC_OR_NUDITY_RE =
 export const SENSITIVE_MEDIA_EXTRA_BLOCK_RE =
   /\b(casualt\w*|victim\w*|skull|skeleton|gallows|guillotine|massacre|bombing|wreckage|grave|coffin|execution|torture|blood|wound\w*|corpse|hanging|hanged)\b/i;
 
-export const HARD_UI_NOISE_RE =
-  /(?:^|[\s_./-])(ambox|disambig|commons-logo|wikipedia-logo|favicon|wordmark|edit-icon|crystal_clear|stub_icon|placeholder|wikisource-logo|wikidata-logo|wiktionary-logo)(?:[\s_./-]|$)/i;
+export const HARD_UI_NOISE_RE = WIKIMEDIA_UI_NOISE_RE;
 
 export const NON_SUBJECT_ICON_RE =
   /(?:^|[\s_./-])(logo|flag[_ ]of|coat[_ ]of[_ ]arms|seal[_ ]of|emblem|insignia|locator[_ ]map|blank[_ ]map|administrative[_ ]map|icon)(?:[\s_./-]|$)/i;
@@ -41,7 +45,13 @@ export function classifyUnsafeMedia(input: {
   if (!combined.trim()) return null;
   if (GRAPHIC_OR_NUDITY_RE.test(combined)) return 'graphic';
   if (input.sensitiveSubject && SENSITIVE_MEDIA_EXTRA_BLOCK_RE.test(combined)) return 'graphic';
-  if (HARD_UI_NOISE_RE.test(combined)) return 'non_subject';
+  if (
+    isWikimediaUiArtifactUrl(input.url) ||
+    isWikimediaUiArtifact(input.title) ||
+    HARD_UI_NOISE_RE.test(combined)
+  ) {
+    return 'non_subject';
+  }
   if (NON_SUBJECT_ICON_RE.test(combined) && !isFlagOrEmblemTopic(input.topicTitle)) {
     return 'non_subject';
   }

@@ -144,6 +144,59 @@ export function isImageUrl(raw?: string | null): boolean {
   return Boolean(s) && IMAGE_EXT_RE.test(s);
 }
 
+/**
+ * Canonical pattern for Wikipedia/Wikimedia maintenance, template, protection,
+ * stub, and interface chrome files that must never render as card media
+ * (e.g. `Question_book-new.svg`, `Ambox_important.svg`, `Commons-logo.svg`,
+ * `Edit-clear.svg`, `Merge-arrows.svg`, `Wiki_letter_w.svg`, `Padlock.svg`).
+ *
+ * Anchored on filename/path token boundaries so ordinary article titles and
+ * editorial photographs are unaffected.
+ */
+export const WIKIMEDIA_UI_NOISE_RE =
+  /(?:^|[\s_./:-])(?:ambox(?:[ _-][a-z0-9_-]+)?|ombox(?:[ _-][a-z0-9_-]+)?|cmbox(?:[ _-][a-z0-9_-]+)?|tmbox(?:[ _-][a-z0-9_-]+)?|fmbox(?:[ _-][a-z0-9_-]+)?|imbox(?:[ _-][a-z0-9_-]+)?|dmbox(?:[ _-][a-z0-9_-]+)?|disambig(?:uation)?(?:[ _-](?:gray|blue|red|icon|colour|color))?|question[ _-]book(?:[ _-][a-z0-9_-]*)?|text[ _-]document[ _-]with[ _-]red[ _-]question[ _-]mark|wiki[ _-]letter[ _-][a-z0-9]|commons-logo|wikipedia-logo|wikipedia[ _-]puzzle|wikisource-logo|wikidata-logo|wiktionary-logo|wikiquote-logo|wikibooks-logo|wikinews-logo|wikivoyage-logo|wikiversity-logo|wikispecies-logo|mediawiki-\d{4}-logo|mediawiki-logo|wikimedia-logo|favicon|wordmark|edit-icon|edit-clear(?:[ _-][a-z0-9_-]*)?|crystal[ _-]clear(?:[ _-][a-z0-9_-]*)?|stub[ _-]icon|puzzle[ _-]stub|portal-puzzle|placeholder|merge-arrows(?:[ _-][a-z0-9_-]*)?|mergefrom|mergeto|splitsection|symbol[ _-](?:question|delete|support|oppose|neutral|keep|merge|wait|comment|information|warning|star|dot|voting|redirect)(?:[ _-][a-z0-9_-]*)?|padlock-(?:silver|gold|olive|red|blue|green|pink|black|gray|grey|icon)(?:[ _-][a-z0-9_-]*)?|semi-protection-shackle|full-protection-shackle|move-protection-shackle|cascade-protection-shackle|oojs[ _-]ui[ _-]icon[ _-][a-z0-9_-]*|broom[ _-]icon|folder[ _-]hexagonal[ _-]icon|nuvola[ _-]apps[ _-][a-z0-9_-]*|tango[ _-](?:style|icon)[ _-][a-z0-9_-]*|gnome-mime[ _-][a-z0-9_-]*|loudspeaker(?:\.svg|[ _-](?:rtl|ltr|icon))|speaker[ _-]icon|translation[ _-]arrow|red[ _-]question[ _-]mark|blue[ _-]pencil|dialog-warning|emblem-important|info[ _-]simple|info[ _-]non-talk|unbalanced[ _-]scales|increase[ _-]negative|decrease[ _-]positive|steady2|clock[ _-]icon|magnifying[ _-]glass[ _-]icon|refimprove|unreferenced|citation[ _-]needed|notice[ _-]icon|warning[ _-]icon)(?:$|[?#.]|[\s_./-])/i;
+
+function decodeSafe(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * True when a bare filename or `File:` title names a Wikimedia UI/maintenance
+ * artifact rather than topical media.
+ */
+export function isWikimediaUiArtifact(name?: string | null): boolean {
+  if (!name || typeof name !== 'string') return false;
+  const cleaned = decodeSafe(name).replace(/^File:/i, '').trim();
+  if (!cleaned) return false;
+  return WIKIMEDIA_UI_NOISE_RE.test(cleaned);
+}
+
+/**
+ * True when a media URL (raw, thumbnail, or `/api/proxy-image?url=...`) points
+ * to a Wikimedia UI/maintenance artifact like `Question_book-new.svg`.
+ */
+export function isWikimediaUiArtifactUrl(raw?: string | null): boolean {
+  if (!raw || typeof raw !== 'string') return false;
+  const unwrapped = unwrapProxyUrl(raw);
+  if (!unwrapped) return false;
+  const wikimediaKey = extractWikimediaFileKey(unwrapped);
+  if (wikimediaKey) {
+    const file = wikimediaKey.replace(/^commons-file:/, '');
+    if (isWikimediaUiArtifact(file)) return true;
+  }
+  const pathPart = unwrapped.split(/[?#]/)[0];
+  const segments = pathPart.split('/').filter(Boolean);
+  for (const seg of segments.slice(-2)) {
+    const bare = decodeSafe(seg).replace(/^\d+px-/, '');
+    if (isWikimediaUiArtifact(bare)) return true;
+  }
+  return false;
+}
+
 export function extractYouTubeVideoId(raw: string): string | null {
   const s = unwrapProxyUrl(raw);
   if (!s) return null;

@@ -22,7 +22,12 @@ import type { RiffleCard, RiffleFact, RiffleMediaTier, RiffleMediaType } from '.
 import { MIN_FACTS } from './textUtils.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 import type { DisputeLabel } from './eligibility.js';
-import { extractYouTubeVideoId, isImageUrl, isVideoFileUrl } from '../src/utils/mediaIdentity.js';
+import {
+  extractYouTubeVideoId,
+  isImageUrl,
+  isVideoFileUrl,
+  isWikimediaUiArtifactUrl,
+} from '../src/utils/mediaIdentity.js';
 
 /** Slide shape (structurally identical to `ArchiveDeckSlide`; kept local to
  *  avoid an import cycle with archiveStore). */
@@ -221,7 +226,10 @@ export function mapSlideMedia(slide: DeckSlideLike): MappedMedia {
     }
     return { mediaType: 'video', videoUrl: url };
   }
-  if (url && (type === 'image' || type == null)) return { mediaType: 'image', mediaUrl: url };
+  if (url && (type === 'image' || type == null)) {
+    if (isWikimediaUiArtifactUrl(url)) return { mediaType: 'text_dominant' };
+    return { mediaType: 'image', mediaUrl: url };
+  }
   return { mediaType: 'text_dominant' };
 }
 

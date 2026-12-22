@@ -10,7 +10,7 @@
 
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
-import { normalizeLicense, computeVisualScore } from '../mediaScoring.js';
+import { normalizeLicense, computeVisualScore, classifyUnsafeMedia } from '../mediaScoring.js';
 import { fetchArticleMedia } from '../articleMedia.js';
 
 export const wikipediaAdapter: MediaSourceAdapter = {
@@ -55,9 +55,18 @@ export const wikipediaAdapter: MediaSourceAdapter = {
             keys: keysFor(ii.url, [ii.thumburl]),
           };
           c.features.visual = computeVisualScore(c);
-          // Lead image must pass the visual bar (Phase 4). A logo/map lead
-          // (visual < 0.35) is dropped; article-embedded media takes over.
-          if (c.features.visual >= 0.35) out.push(c);
+          // Lead image must pass safety/UI-noise checks and the visual bar (Phase 4).
+          if (
+            !classifyUnsafeMedia({
+              url: c.url,
+              title: c.title,
+              description: c.description,
+              topicTitle: title,
+            }) &&
+            c.features.visual >= 0.35
+          ) {
+            out.push(c);
+          }
         }
       }
     } catch { /* lead image is best-effort */ }

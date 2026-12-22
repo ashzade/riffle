@@ -18,6 +18,7 @@ import {
   CandidateExtraction,
 } from '../utils/snippetPipeline';
 import { isGenericTopicTitle } from '../utils/genericTopicFilter';
+import { isWikimediaUiArtifact, isWikimediaUiArtifactUrl } from '../utils/mediaIdentity';
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -52,7 +53,12 @@ async function fetchPageImages(title: string, excludeUrl?: string, limit = 10): 
 
     const titles: string[] = (data?.query?.pages?.[0]?.images || [])
       .map((im: { title: string }) => im.title)
-      .filter((t: string) => /^File:/i.test(t) && !GALLERY_FILENAME_BLOCKLIST.test(t))
+      .filter(
+        (t: string) =>
+          /^File:/i.test(t) &&
+          !GALLERY_FILENAME_BLOCKLIST.test(t) &&
+          !isWikimediaUiArtifact(t)
+      )
       .slice(0, limit * 3);
 
     if (titles.length === 0) return [];
@@ -76,7 +82,7 @@ async function fetchPageImages(title: string, excludeUrl?: string, limit = 10): 
       if (license && !PERMISSIVE_IMAGE_LICENSE.test(license)) continue;
 
       const url: string | undefined = ii.thumburl || ii.url;
-      if (!url || url === excludeUrl || isMediaSuppressed(url)) continue;
+      if (!url || url === excludeUrl || isMediaSuppressed(url) || isWikimediaUiArtifactUrl(url)) continue;
 
       const w = Number(ii.width) || 0;
       const h = Number(ii.height) || 0;

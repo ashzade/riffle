@@ -8,7 +8,11 @@ import { lookupIndexedAsset } from './mediaIndex.js';
 import { fetchArticleMedia, ArticleMediaItem } from './articleMedia.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
 import { isMediaReported, stripReportedMediaFromCard } from './reportedMediaStore.js';
-import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
+import {
+  extractMediaKeys,
+  isWikimediaUiArtifact,
+  isWikimediaUiArtifactUrl,
+} from '../src/utils/mediaIdentity.js';
 import { normalizeMediaSlots, type MediaSlotFields } from '../src/utils/mediaSlots.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 import { detectDisputeLabel } from './eligibility.js';
@@ -158,7 +162,12 @@ export async function fetchPageGallery(
 
     const titles: string[] = (data?.query?.pages?.[0]?.images || [])
       .map((im: { title: string }) => im.title)
-      .filter((t: string) => /^File:/i.test(t) && !GALLERY_FILENAME_BLOCKLIST.test(t))
+      .filter(
+        (t: string) =>
+          /^File:/i.test(t) &&
+          !GALLERY_FILENAME_BLOCKLIST.test(t) &&
+          !isWikimediaUiArtifact(t)
+      )
       .slice(0, limit * 3);
 
     if (titles.length === 0) return [];
@@ -310,7 +319,9 @@ export function galleryToSeedCandidates(items: ArticleMediaItem[]): MediaCandida
         (it.type === 'image' || it.type === 'video') &&
         it.url &&
         !isMediaReported(it.url) &&
-        !GALLERY_FILENAME_BLOCKLIST.test(it.filename || '')
+        !GALLERY_FILENAME_BLOCKLIST.test(it.filename || '') &&
+        !isWikimediaUiArtifact(it.filename || '') &&
+        !isWikimediaUiArtifactUrl(it.thumbUrl || it.url)
     )
     .map((it) => ({
       source: 'wikipedia',

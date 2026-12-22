@@ -17,6 +17,7 @@
 import { WIKIMEDIA_USER_AGENT } from './wikimediaShared.js';
 import { normalizeLicense, classifyUnsafeMedia } from './mediaScoring.js';
 import { parseCommonsLength } from './mediaSources/commons.js';
+import { isWikimediaUiArtifact } from '../src/utils/mediaIdentity.js';
 
 // Local copy (not imported from contentPool.js — that would create an import
 // cycle: contentPool -> mediaResolver -> adapters -> articleMedia -> contentPool).
@@ -41,8 +42,124 @@ export interface ArticleMediaItem {
   showInGallery: boolean;
 }
 
-const FILE_LINK_RE = /<a[^>]+href="\/wiki\/File:[^"]+"/gi;
+const FILE_LINK_RE = /<a\b[^>]*href="\/wiki\/File:[^"]+"[^>]*>([\s\S]*?)<\/a>/gi;
 const HEADING_RE = /<h([23])[^>]*id="([^"]+)"[^>]*>(.*?)<\/h\1>/gi;
+
+// MediaWiki non-content containers whose File: links are maintenance icons,
+// sister-project logos, navbox badges, or UI chrome (never article media).
+const NON_CONTENT_MEDIA_CLASS_RE =
+  /\b(?:ambox|ombox|cmbox|tmbox|fmbox|imbox|dmbox|mbox|mbox-image|mbox-text|metadata|navbox|vertical-navbox|sistersitebox|side-box|noprint|hatnote|mw-hatnote|dablink|rellink|mw-editsection|shortdescription|catlinks|mw-empty-elt|noviewer|toc|portal-bar|portalbox)\b/i;
+
+const TAG_ATTR_RE = '(?:"[^"]*"|\'[^\']*\'|[^>"\'])';
+const VOID_HTML_TAGS = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+const MIN_INLINE_ICON_PX = 80;
+
+/**
+ * Removes Wikipedia maintenance banners, message boxes, navboxes, hatnotes,
+ * sister-project boxes, and `noviewer` wrappers so embedded template icons
+ * (such as `File:Question_book-new.svg`) are never harvested as article media.
+ */
+export function stripNonContentMediaContainers(html: string): string {
+  const source = (html || '').replace(/<!--[\s\S]*?-->/g, ' ');
+  const tagRe = new RegExp(`<\\/?([a-zA-Z0-9]+)((?:${TAG_ATTR_RE})*)>`, 'g');
+  const out: string[] = [];
+  const skipStack: string[] = [];
+  let cursor = 0;
+
+  let m: RegExpExecArray | null;
+  while ((m = tagRe.exec(source)) !== null) {
+    const fullTag = m[0];
+    const tagName = m[1].toLowerCase();
+    const attrs = m[2] || '';
+    const isClosing = fullTag.startsWith('</');
+    const isSelfClosing = fullTag.endsWith('/>') || VOID_HTML_TAGS.has(tagName);
+
+    if (skipStack.length > 0) {
+      if (!isClosing && !isSelfClosing && tagName === skipStack[skipStack.length - 1]) {
+        skipStack.push(tagName);
+      } else if (isClosing && tagName === skipStack[skipStack.length - 1]) {
+        skipStack.pop();
+        if (skipStack.length === 0) {
+          cursor = m.index + fullTag.length;
+        }
+      }
+      continue;
+    }
+
+    if (isClosing) continue;
+    const classMatch = attrs.match(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const classValue = classMatch ? (classMatch[1] ?? classMatch[2] ?? classMatch[3] ?? '') : '';
+    if (classValue && NON_CONTENT_MEDIA_CLASS_RE.test(classValue)) {
+      out.push(source.slice(cursor, m.index));
+      if (isSelfClosing) {
+        cursor = m.index + fullTag.length;
+      } else {
+        skipStack.push(tagName);
+      }
+    }
+  }
+
+  if (skipStack.length === 0) {
+    out.push(source.slice(cursor));
+  }
+  return out.join(' ');
+}
+
+function isTinyInlineIconHtml(innerHtml: string): boolean {
+  const imgMatch = innerHtml.match(/<img\b[^>]*>/i);
+  if (!imgMatch) return false;
+  const tag = imgMatch[0];
+  const wMatch = tag.match(/\bwidth\s*=\s*["']?(\d+)/i);
+  const hMatch = tag.match(/\bheight\s*=\s*["']?(\d+)/i);
+  const w = wMatch ? Number(wMatch[1]) : 0;
+  const h = hMatch ? Number(hMatch[1]) : 0;
+  return (w > 0 && w <= MIN_INLINE_ICON_PX) || (h > 0 && h <= MIN_INLINE_ICON_PX);
+}
+
+/**
+ * Extracts ordered, content-only File: links and their enclosing section
+ * headings from MediaWiki `action=parse` HTML.
+ */
+export function extractArticleFileLinks(
+  html: string
+): Array<{ filename: string; rawName: string; queryName: string; section: string }> {
+  const contentHtml = stripNonContentMediaContainers(html);
+  const events: Array<{ pos: number; kind: 'file' | 'heading'; value: string }> = [];
+  let m: RegExpExecArray | null;
+  FILE_LINK_RE.lastIndex = 0;
+  while ((m = FILE_LINK_RE.exec(contentHtml))) {
+    const openTag = m[0].slice(0, m[0].indexOf('>') + 1);
+    const innerHtml = m[1] || '';
+    if (/\bnoviewer\b/i.test(openTag) || /\bnoviewer\b/i.test(innerHtml)) continue;
+    if (isTinyInlineIconHtml(innerHtml)) continue;
+    const href = openTag.match(/href="\/wiki\/File:([^"]+)"/);
+    if (href) events.push({ pos: m.index, kind: 'file', value: href[1] });
+  }
+  HEADING_RE.lastIndex = 0;
+  while ((m = HEADING_RE.exec(contentHtml))) {
+    events.push({ pos: m.index, kind: 'heading', value: stripTags(m[3]) });
+  }
+  events.sort((a, b) => a.pos - b.pos);
+
+  const fileSections: Array<{ filename: string; rawName: string; queryName: string; section: string }> = [];
+  let currentSection = '';
+  for (const ev of events) {
+    if (ev.kind === 'heading') {
+      currentSection = ev.value;
+    } else {
+      const rawName = decodeURIComponent(decodeEntities(ev.value));
+      if (isWikimediaUiArtifact(rawName)) continue;
+      const filename = rawName.replace(/\.[a-z0-9]+$/i, '');
+      if (filename && !fileSections.some((f) => f.rawName === rawName)) {
+        // MediaWiki hrefs use underscores; canonical File: titles use
+        // spaces (File:Ball_lightning.png is not a title, File:Ball
+        // lightning.png is). Query with spaces, fall back to the raw name.
+        fileSections.push({ filename, rawName, queryName: rawName.replace(/_/g, ' '), section: currentSection });
+      }
+    }
+  }
+  return fileSections;
+}
 
 function decodeEntities(s: string): string {
   s = s || '';
@@ -95,36 +212,9 @@ export async function fetchArticleMedia(
     }
     if (!html) return [];
 
-    // Walk the HTML in document order, tracking the current section heading.
-    const events: Array<{ pos: number; kind: 'file' | 'heading'; value: string }> = [];
-    let m: RegExpExecArray | null;
-    FILE_LINK_RE.lastIndex = 0;
-    while ((m = FILE_LINK_RE.exec(html))) {
-      const href = m[0].match(/href="\/wiki\/File:([^"]+)"/);
-      if (href) events.push({ pos: m.index, kind: 'file', value: href[1] });
-    }
-    HEADING_RE.lastIndex = 0;
-    while ((m = HEADING_RE.exec(html))) {
-      events.push({ pos: m.index, kind: 'heading', value: stripTags(m[3]) });
-    }
-    events.sort((a, b) => a.pos - b.pos);
-
-    const fileSections: Array<{ filename: string; rawName: string; queryName: string; section: string }> = [];
-    let currentSection = '';
-    for (const ev of events) {
-      if (ev.kind === 'heading') {
-        currentSection = ev.value;
-      } else {
-        const rawName = decodeURIComponent(decodeEntities(ev.value));
-        const filename = rawName.replace(/\.[a-z0-9]+$/i, '');
-        if (filename && !fileSections.some((f) => f.rawName === rawName)) {
-          // MediaWiki hrefs use underscores; canonical File: titles use
-          // spaces (File:Ball_lightning.png is not a title, File:Ball
-          // lightning.png is). Query with spaces, fall back to the raw name.
-          fileSections.push({ filename, rawName, queryName: rawName.replace(/_/g, ' '), section: currentSection });
-        }
-      }
-    }
+    // Walk the cleaned content HTML in document order, tracking the current
+    // section heading and excluding maintenance banners / noviewer UI icons.
+    const fileSections = extractArticleFileLinks(html);
     if (fileSections.length === 0) return [];
 
     // 2. Batched metadata for the in-article files.

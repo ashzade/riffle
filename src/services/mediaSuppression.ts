@@ -15,7 +15,11 @@
  */
 import { FeedCard } from '../types';
 import { getDeviceId } from './telemetryService';
-import { extractCardMediaKeys, extractMediaKeys } from '../utils/mediaIdentity';
+import {
+  extractCardMediaKeys,
+  extractMediaKeys,
+  isWikimediaUiArtifactUrl,
+} from '../utils/mediaIdentity';
 
 const STORAGE_KEY = 'riffle_suppressed_media';
 const MAX_ENTRIES = 2000;
@@ -232,8 +236,13 @@ export function stripSuppressedMedia(card: FeedCard): FeedCard {
   const canonicalId = canonicalMediaId(card);
   const videoSuppressed = Boolean(card.videoUrl && isMediaSuppressed(card.videoUrl));
   const ytSuppressed = Boolean(card.youtubeVideoId && isMediaSuppressed(`yt:${card.youtubeVideoId}`));
-  const mediaUrlSuppressed = Boolean(card.mediaUrl && isMediaSuppressed(card.mediaUrl));
-  const thumbSuppressed = Boolean(card.videoThumbnailUrl && isMediaSuppressed(card.videoThumbnailUrl));
+  const mediaUrlSuppressed = Boolean(
+    card.mediaUrl && (isMediaSuppressed(card.mediaUrl) || isWikimediaUiArtifactUrl(card.mediaUrl))
+  );
+  const thumbSuppressed = Boolean(
+    card.videoThumbnailUrl &&
+      (isMediaSuppressed(card.videoThumbnailUrl) || isWikimediaUiArtifactUrl(card.videoThumbnailUrl))
+  );
   const canonicalSuppressed = isMediaSuppressed(canonicalId);
 
   if (
