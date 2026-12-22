@@ -37,6 +37,11 @@ export interface RankingConfig {
   evergreenDecayExponent: number;
   // Pseudo-impression weight K for the intrinsic editorial prior in evergreen DCR scoring.
   evergreenPriorStrength: number;
+  // Fallback catalog-average empirical DCR baseline used to scale the intrinsic prior
+  // when the metrics store does not yet have enough rated cards/impressions.
+  evergreenPriorBaseline: number;
+  // Pseudo-impression weight K for catalog-average empirical-Bayes smoothing on the legacy path.
+  legacyPriorStrength: number;
   // DCR-first weights (excludes external sourceClicks; dwell is a soft tie-breaker).
   evergreenWeights: {
     completion: number;
@@ -99,6 +104,8 @@ export const DEFAULT_RANKING_CONFIG: RankingConfig = {
   decayExponent: 0.3,
   evergreenDecayExponent: 0.05,
   evergreenPriorStrength: 20,
+  evergreenPriorBaseline: 0.12,
+  legacyPriorStrength: 30,
   evergreenWeights: {
     completion: 0.24,
     goDeeper: 0.28,
@@ -172,6 +179,14 @@ export function applyEnvOverrides(): void {
     const val = Number(env.RANK_EVERGREEN_PRIOR_STRENGTH);
     if (Number.isFinite(val) && val >= 0) overrides.evergreenPriorStrength = val;
   }
+  if (env.RANK_EVERGREEN_PRIOR_BASELINE !== undefined && env.RANK_EVERGREEN_PRIOR_BASELINE !== '') {
+    const val = Number(env.RANK_EVERGREEN_PRIOR_BASELINE);
+    if (Number.isFinite(val) && val > 0) overrides.evergreenPriorBaseline = Math.max(0.04, Math.min(0.5, val));
+  }
+  if (env.RANK_LEGACY_PRIOR_STRENGTH !== undefined && env.RANK_LEGACY_PRIOR_STRENGTH !== '') {
+    const val = Number(env.RANK_LEGACY_PRIOR_STRENGTH);
+    if (Number.isFinite(val) && val >= 0) overrides.legacyPriorStrength = val;
+  }
   if (Object.keys(overrides).length > 0) configureRanking(overrides);
 }
 
@@ -189,12 +204,48 @@ function clamp01(n: number): number {
 // ---------------------------------------------------------------------------
 
 /**
- * Laplace-smoothed rate: (count + 1) / (impressions + 2). The pseudo-counts
- * give any card with little data a neutral ~0.5 prior instead of a noisy
- * 0/1 extreme, which keeps cold-start and low-traffic cards comparable.
+ * Impression-weighted catalog conversion averages used as empirical-Bayes priors
+ * so unseen or low-traffic cards start near the catalog average instead of 50%.
+ */
+export interface CatalogMetricPriors {
+  completion: number;
+  goDeeper: number;
+  saves: number;
+  shares: number;
+  positiveFeedback: number;
+  negativeFeedback: number;
+  hookViewed3s: number;
+  sourceClicks: number;
+  returnVisit: number;
+  evergreenDcr: number;
+  ratedCardCount: number;
+  totalImpressions: number;
+}
+
+/**
+ * Laplace-smoothed rate: (count + 1) / (impressions + 2). Used only when no
+ * catalog-average prior is supplied (e.g., isolated unit tests).
  */
 function laplaceRate(count: number, impressions: number): number {
   return (count + 1) / (impressions + 2);
+}
+
+/**
+ * Empirical-Bayes smoothed rate: (count + k * prior) / (impressions + k).
+ * Falls back to Laplace smoothing when `prior` is omitted.
+ */
+function empiricalBayesRate(
+  count: number,
+  impressions: number,
+  prior?: number,
+  k: number = config.legacyPriorStrength
+): number {
+  if (typeof prior !== 'number' || !Number.isFinite(prior)) {
+    return laplaceRate(count, impressions);
+  }
+  const p = clamp01(prior);
+  const strength = Math.max(0, k);
+  return impressions + strength > 0 ? (count + strength * p) / (impressions + strength) : p;
 }
 
 /**
@@ -207,17 +258,63 @@ function laplaceRate(count: number, impressions: number): number {
  * engagement measure; per ADR-0003 they carry their own small quality weight
  * (see calculateGlobalQuality) while staying excluded from DCR.
  */
-const MAX_DWELL_MS = 45_000;
+export const MAX_DWELL_MS = 45_000;
 
 export function calculateActiveDwellEngagement(
   record: CardMetricRecord,
-  now: number = Date.now()
+  _now: number = Date.now(),
+  catalogPriors?: Partial<CatalogMetricPriors>,
+  priorStrengthK: number = config.legacyPriorStrength
 ): number {
   const imp = Math.max(0, record.impressions);
-  const hook3sRate = laplaceRate(record.hookViewed3s, imp);
+  const hook3sRate = empiricalBayesRate(
+    record.hookViewed3s,
+    imp,
+    catalogPriors?.hookViewed3s,
+    priorStrengthK
+  );
   const avgDwellMs = record.dwellSamples > 0 ? record.activeDwellMs / record.dwellSamples : 0;
   const normalizedDwell = Math.min(Math.max(avgDwellMs, 0), MAX_DWELL_MS) / MAX_DWELL_MS;
   return Math.max(0, Math.min(1, 0.5 * hook3sRate + 0.5 * normalizedDwell));
+}
+
+/**
+ * Compute raw (unsmoothed) empirical evergreen DCR for a record with impressions > 0.
+ */
+export function calculateEmpiricalEvergreenDcr(
+  record: CardMetricRecord,
+  cfg: RankingConfig = config
+): number | null {
+  const imp = Math.max(0, record.impressions);
+  if (imp <= 0) return null;
+  const w = cfg.evergreenWeights;
+  const weightSum =
+    Math.abs(w.completion) +
+    Math.abs(w.goDeeper) +
+    Math.abs(w.saves) +
+    Math.abs(w.shares) +
+    Math.abs(w.positiveFeedback) +
+    Math.abs(w.dwell);
+  if (weightSum <= 0) return null;
+
+  const completionRate = clamp01(record.completions / imp);
+  const goDeeperRate = clamp01(record.goDeeper / imp);
+  const saveRate = clamp01(record.saves / imp);
+  const shareRate = clamp01(record.shares / imp);
+  const positiveRate = clamp01(record.positiveFeedback / imp);
+  const avgDwellMs = record.dwellSamples > 0 ? record.activeDwellMs / record.dwellSamples : 0;
+  const normalizedDwell = clamp01(avgDwellMs / MAX_DWELL_MS);
+  const hook3sRate = clamp01(record.hookViewed3s / imp);
+  const dwellSignal = clamp01(0.5 * hook3sRate + 0.5 * normalizedDwell);
+
+  const raw =
+    w.completion * completionRate +
+    w.goDeeper * goDeeperRate +
+    w.saves * saveRate +
+    w.shares * shareRate +
+    w.positiveFeedback * positiveRate +
+    w.dwell * dwellSignal;
+  return clamp01(raw / weightSum);
 }
 
 /**
@@ -228,18 +325,34 @@ export function calculateActiveDwellEngagement(
 export function calculateBaseGlobalQuality(
   record: CardMetricRecord,
   cfg: RankingConfig = config,
-  now: number = Date.now()
+  now: number = Date.now(),
+  catalogPriors?: CatalogMetricPriors
 ): number {
   const imp = Math.max(0, record.impressions);
   const w = cfg.weights;
+  const k = cfg.legacyPriorStrength;
 
-  const completionRate = laplaceRate(record.completions, imp);
-  const goDeeperRate = laplaceRate(record.goDeeper, imp);
-  const saveRate = laplaceRate(record.saves, imp);
-  const shareRate = laplaceRate(record.shares, imp);
-  const positiveRate = laplaceRate(record.positiveFeedback, imp);
+  const completionRate = empiricalBayesRate(record.completions, imp, catalogPriors?.completion, k);
+  const goDeeperRate = empiricalBayesRate(record.goDeeper, imp, catalogPriors?.goDeeper, k);
+  const saveRate = empiricalBayesRate(record.saves, imp, catalogPriors?.saves, k);
+  const shareRate = empiricalBayesRate(record.shares, imp, catalogPriors?.shares, k);
+  const positiveRate = empiricalBayesRate(
+    record.positiveFeedback,
+    imp,
+    catalogPriors?.positiveFeedback,
+    k
+  );
   const returnVisitRate =
-    record.visitors > 0 ? (record.returnVisitors + 1) / (record.visitors + 2) : 0.5;
+    catalogPriors !== undefined
+      ? empiricalBayesRate(
+          record.returnVisitors,
+          Math.max(0, record.visitors),
+          catalogPriors.returnVisit,
+          k
+        )
+      : record.visitors > 0
+        ? (record.returnVisitors + 1) / (record.visitors + 2)
+        : 0.5;
 
   let quality =
     w.completion * completionRate +
@@ -248,8 +361,8 @@ export function calculateBaseGlobalQuality(
     w.shares * shareRate +
     w.positiveFeedback * positiveRate +
     w.returnVisit * returnVisitRate +
-    w.dwell * calculateActiveDwellEngagement(record, now) +
-    w.sourceClicks * laplaceRate(record.sourceClicks || 0, imp);
+    w.dwell * calculateActiveDwellEngagement(record, now, catalogPriors, k) +
+    w.sourceClicks * empiricalBayesRate(record.sourceClicks || 0, imp, catalogPriors?.sourceClicks, k);
 
   const positiveWeightSum =
     Math.abs(w.completion) +
@@ -274,9 +387,10 @@ export function calculateCalibratedGlobalQuality(
   record: CardMetricRecord,
   dampener: number,
   cfg: RankingConfig = config,
-  now: number = Date.now()
+  now: number = Date.now(),
+  catalogPriors?: CatalogMetricPriors
 ): number {
-  const baseQuality = calculateBaseGlobalQuality(record, cfg, now);
+  const baseQuality = calculateBaseGlobalQuality(record, cfg, now, catalogPriors);
   return baseQuality * Math.max(0, Math.min(1, dampener));
 }
 
@@ -343,56 +457,34 @@ export function calculateIntrinsicQualityPrior(card?: IntrinsicQualityCard | nul
 }
 
 /**
- * Evergreen DCR-first quality score (behind FF_EVERGREEN_DCR_RANKING).
+ * Evergreen DCR-first quality score (default scorer; FF_EVERGREEN_DCR_RANKING).
  *
  * Uses a Bayesian posterior anchored to the card's intrinsic editorial prior
- * so cold-start topics rank by content readiness immediately, then hands off
- * smoothly to real Depth Conversion Rate signals (completion, goDeeper, saves,
- * shares, light positive feedback + soft dwell tie-breaker; external
- * sourceClicks excluded from primary DCR rank). Applies a gentle evergreen
- * decay curve instead of crushing older archive gems.
+ * **scaled onto the empirical DCR scale** (`baseline * (0.85 + 0.3 * intrinsic)`),
+ * so untested cards still sort video > image > text around the catalog average
+ * without burying proven real-world performers whose conversion rates live in
+ * the ~0.05–0.20 range. Excludes external sourceClicks from primary DCR rank and
+ * applies a gentle evergreen decay curve instead of crushing older archive gems.
  */
 export function calculateEvergreenDcrQuality(
   record: CardMetricRecord,
   card: IntrinsicQualityCard | null | undefined,
   dampener: number,
   cfg: RankingConfig = config,
-  now: number = Date.now()
+  now: number = Date.now(),
+  catalogBaselineDcr?: number
 ): number {
-  const prior = calculateIntrinsicQualityPrior(card);
+  const intrinsicPrior = calculateIntrinsicQualityPrior(card);
+  const rawBaseline =
+    typeof catalogBaselineDcr === 'number' && Number.isFinite(catalogBaselineDcr)
+      ? catalogBaselineDcr
+      : cfg.evergreenPriorBaseline;
+  const baseline = Math.max(0.04, Math.min(0.5, rawBaseline));
+  const prior = clamp01(baseline * (0.85 + 0.3 * intrinsicPrior));
   const imp = Math.max(0, record.impressions);
   const k = Math.max(0, cfg.evergreenPriorStrength);
 
-  let empirical = prior;
-  if (imp > 0) {
-    const w = cfg.evergreenWeights;
-    const weightSum =
-      Math.abs(w.completion) +
-      Math.abs(w.goDeeper) +
-      Math.abs(w.saves) +
-      Math.abs(w.shares) +
-      Math.abs(w.positiveFeedback) +
-      Math.abs(w.dwell);
-    const completionRate = clamp01(record.completions / imp);
-    const goDeeperRate = clamp01(record.goDeeper / imp);
-    const saveRate = clamp01(record.saves / imp);
-    const shareRate = clamp01(record.shares / imp);
-    const positiveRate = clamp01(record.positiveFeedback / imp);
-    const avgDwellMs = record.dwellSamples > 0 ? record.activeDwellMs / record.dwellSamples : 0;
-    const normalizedDwell = clamp01(avgDwellMs / MAX_DWELL_MS);
-    const hook3sRate = clamp01(record.hookViewed3s / imp);
-    const dwellSignal = clamp01(0.5 * hook3sRate + 0.5 * normalizedDwell);
-
-    const raw =
-      w.completion * completionRate +
-      w.goDeeper * goDeeperRate +
-      w.saves * saveRate +
-      w.shares * shareRate +
-      w.positiveFeedback * positiveRate +
-      w.dwell * dwellSignal;
-    empirical = weightSum > 0 ? clamp01(raw / weightSum) : prior;
-  }
-
+  const empirical = imp > 0 ? (calculateEmpiricalEvergreenDcr(record, cfg) ?? prior) : prior;
   const posterior = imp + k > 0 ? (empirical * imp + prior * k) / (imp + k) : prior;
 
   const createdMs =
@@ -410,20 +502,41 @@ export function calculateEvergreenDcrQuality(
 export function calculateGlobalQuality(
   record: CardMetricRecord,
   cfg: RankingConfig = config,
-  now: number = Date.now()
+  now: number = Date.now(),
+  catalogPriors?: CatalogMetricPriors
 ): number {
   const imp = Math.max(0, record.impressions);
   const w = cfg.weights;
+  const k = cfg.legacyPriorStrength;
 
-  const completionRate = laplaceRate(record.completions, imp);
-  const goDeeperRate = laplaceRate(record.goDeeper, imp);
-  const saveRate = laplaceRate(record.saves, imp);
-  const shareRate = laplaceRate(record.shares, imp);
-  const positiveRate = laplaceRate(record.positiveFeedback, imp);
-  const negativeRate = laplaceRate(record.negativeFeedback, imp);
+  const completionRate = empiricalBayesRate(record.completions, imp, catalogPriors?.completion, k);
+  const goDeeperRate = empiricalBayesRate(record.goDeeper, imp, catalogPriors?.goDeeper, k);
+  const saveRate = empiricalBayesRate(record.saves, imp, catalogPriors?.saves, k);
+  const shareRate = empiricalBayesRate(record.shares, imp, catalogPriors?.shares, k);
+  const positiveRate = empiricalBayesRate(
+    record.positiveFeedback,
+    imp,
+    catalogPriors?.positiveFeedback,
+    k
+  );
+  const negativeRate = empiricalBayesRate(
+    record.negativeFeedback,
+    imp,
+    catalogPriors?.negativeFeedback,
+    k
+  );
   // Return-visit rate is over distinct visitors, not impressions.
   const returnVisitRate =
-    record.visitors > 0 ? (record.returnVisitors + 1) / (record.visitors + 2) : 0.5;
+    catalogPriors !== undefined
+      ? empiricalBayesRate(
+          record.returnVisitors,
+          Math.max(0, record.visitors),
+          catalogPriors.returnVisit,
+          k
+        )
+      : record.visitors > 0
+        ? (record.returnVisitors + 1) / (record.visitors + 2)
+        : 0.5;
 
   let quality =
     w.completion * completionRate +
@@ -433,8 +546,8 @@ export function calculateGlobalQuality(
     w.positiveFeedback * positiveRate +
     w.negativeFeedback * negativeRate +
     w.returnVisit * returnVisitRate +
-    w.dwell * calculateActiveDwellEngagement(record, now) +
-    w.sourceClicks * laplaceRate(record.sourceClicks || 0, imp);
+    w.dwell * calculateActiveDwellEngagement(record, now, catalogPriors, k) +
+    w.sourceClicks * empiricalBayesRate(record.sourceClicks || 0, imp, catalogPriors?.sourceClicks, k);
 
   // Weights are tuned to sum to ~1 for the positive terms, but normalize to be
   // safe against misconfiguration so the score stays in a stable range.
@@ -508,7 +621,7 @@ export function calculateFinalScore(
   personalRelevance: number,
   alphaEff: number
 ): number {
-  return globalQuality * (1 - alphaEff * (1 - clamp01(personalRelevance)));
+  return globalQuality * (1 - clamp01(alphaEff) * (1 - clamp01(personalRelevance)));
 }
 
 // ---------------------------------------------------------------------------

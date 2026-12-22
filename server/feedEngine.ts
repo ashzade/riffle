@@ -21,6 +21,7 @@ import { stripReportedMediaFromCard } from './reportedMediaStore.js';
 import { DISCOVERY_CATEGORIES, type NarrativeGroup } from '../src/data/curationConfig.js';
 import {
   getCatalogDownvoteStats,
+  getCatalogMetricPriors,
   getMetricRecord,
   markCardEverDampened,
 } from './metricsStore.js';
@@ -763,12 +764,13 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     }
   }
 
-  // Layer B catalogue baseline stats
+  // Layer B catalogue baseline stats + empirical-Bayes metric priors
   const deviceDownRates = getAllDeviceDownvoteRates();
   const { catalogDownRate, catalogMu, deviceDownRates: resolvedRates } = getCatalogDownvoteStats(
     now,
     deviceDownRates.size > 0 ? deviceDownRates : undefined
   );
+  const catalogPriors = getCatalogMetricPriors();
 
   const useNewScoring = flags.newThumbsDownAlgorithm && !flags.thumbsDownShadowMode;
 
@@ -795,7 +797,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
         : !isSkippedCandidate && isRecentEnough;
 
     // Legacy score
-    const legacyGlobalQuality = calculateGlobalQuality(metric, rankCfg, now);
+    const legacyGlobalQuality = calculateGlobalQuality(metric, rankCfg, now, catalogPriors);
 
     // Calibrated Layer B score
     const evalDisapproval = evaluateCardDisapproval({
@@ -813,7 +815,8 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       metric,
       evalDisapproval.dampener,
       rankCfg,
-      now
+      now,
+      catalogPriors
     );
 
     const computePersonal = (affMap: Map<string, number>) => {
@@ -859,7 +862,8 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
           card,
           useNewScoring ? evalDisapproval.dampener : 1,
           rankCfg,
-          now
+          now,
+          catalogPriors?.evergreenDcr
         )
       : calibratedGlobalQuality;
     const activeGlobalQuality = useEvergreenDcr

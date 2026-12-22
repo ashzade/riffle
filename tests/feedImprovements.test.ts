@@ -261,6 +261,16 @@ test('Layer A: soft tag/category penalty decays with 30d half-life and never dro
   assert.ok(Math.abs(histShareFloored - DEFAULT_FEED_CONFIG.tagAffinityFloorRatio) < 1e-9);
   assert.equal(floored.get('SCIENCE'), 1);
 
+  // Sole-category heavy downvotes must still drop to the 0.3 floor (not re-normalize back to 1.0)
+  const soleCategoryFloored = computeSoftPenalizedAffinities(
+    new Map([['HISTORY_MYSTERY', 2]]),
+    manyDownvotes,
+    t0
+  );
+  assert.ok(
+    Math.abs((soleCategoryFloored.get('HISTORY_MYSTERY') ?? 0) - DEFAULT_FEED_CONFIG.tagAffinityFloorRatio) < 1e-9
+  );
+
   const groupLookup = (id: string) =>
     id === 'c_pos_hist' ? 'HISTORY_MYSTERY' : id === 'c_pos_sci' ? 'SCIENCE' : undefined;
   recordUserSignal('dev_1', 'c_pos_hist', 'completion', t0);

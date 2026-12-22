@@ -50,8 +50,9 @@ Every batch uses a deterministic PRNG seed (`batchSeed`, or a default hash of `d
 
 ### Step A: Scoring Each Eligible Card (`server/qualityScore.ts`, `server/thumbsDownAlgorithm.ts`)
 
-1. **Global Quality (default mode — `FF_EVERGREEN_DCR_RANKING` OFF):**
-   - Computes Laplace-smoothed rates `(count + 1) / (impressions + 2)` across:
+1. **Global Quality (`server/qualityScore.ts`, `server/metricsStore.ts`):**
+   - **Default mode (`FF_EVERGREEN_DCR_RANKING` ON by default, ADR-0017):** Uses a Bayesian posterior anchored to an intrinsic editorial readiness prior (40% media readiness, 30% deck depth, 20% article quality score, 10% hook length) **scaled onto the empirical DCR scale** via `baseline * (0.85 + 0.3 × intrinsicPrior)` (`baseline` is the impression-weighted catalog average DCR, clamped to `[0.04, 0.50]`, defaulting to `0.12` when `< 5` rated cards or `< 100` total impressions exist). Blends with `k = 20` pseudo-impressions against observed DCR conversion rates (`goDeeper` `0.28`, `completion` `0.24`, `saves` `0.22`, `shares` `0.14`, `positiveFeedback` `0.06`, `dwell` `0.06`; excludes `sourceClicks`), applies a gentle decay exponent (`0.05`), and multiplies by the calibrated disapproval **dampener** (`[0.25, 1.0]`).
+   - *Legacy alternative (`FF_EVERGREEN_DCR_RANKING=false`):* Uses empirical-Bayes smoothed rates `(count + k × catalogAvg) / (impressions + k)` with `k = 30` (falling back to Laplace `(count + 1) / (impressions + 2)` only when no catalog priors are available) across:
      - `goDeeper`: weight `0.22`
      - `activeDwell`: weight `0.20` (50% `hook_viewed_3s` rate + 50% average dwell clamped to `45s`)
      - `saves`: weight `0.18`
@@ -60,18 +61,17 @@ Every batch uses a deterministic PRNG seed (`batchSeed`, or a default hash of `d
      - `shares`: weight `0.10`
      - `returnVisit`: weight `0.05` (over distinct visitors, not impressions)
      - `sourceClicks`: weight `0.05` (external Wiki/source/citation clicks; excluded from DCR)
-   - Normalizes by total positive weight sum, applies freshness decay `quality / (daysSinceAdded + 1)^1.2`, and multiplies by the calibrated disapproval **dampener** (`[0.25, 1.0]`).
-   - *Opt-in alternative (`FF_EVERGREEN_DCR_RANKING` ON):* Uses a Bayesian posterior anchored to an intrinsic editorial readiness prior (40% media readiness, 30% deck depth, 20% article quality score, 10% hook length) blended with DCR conversion rates (`goDeeper` `0.28`, `completion` `0.24`, `saves` `0.22`, `shares` `0.14`, `positiveFeedback` `0.06`, `dwell` `0.06`; excludes `sourceClicks`) and a gentle decay exponent (`0.05`).
+   - Normalizes by total positive weight sum, applies freshness decay `quality / (daysSinceAdded + 1)^0.3` (lowered from `1.2` in ADR-0017), and multiplies by the calibrated disapproval **dampener** (`[0.25, 1.0]`).
 
 2. **Personal Relevance (`[0, 1]`):**
    - Personalization strength `α_eff` ramps linearly from `0` (cold user) up to `0.5` at `15` deliberate signals (`personalizationK`).
    - `personalRelevance = 0.6 × categoryAffinity + 0.4 × relatedOverlap`
-     - `categoryAffinity`: normalized share of the user's weighted positive signals per `narrativeGroup` (soft-penalized by downvotes with a 30-day half-life and `0.3×` floor).
+     - `categoryAffinity`: positive signal weight per `narrativeGroup` scaled against the user's **top unpenalized category** (`weight / normalMax`), so a broad reader's top group scores `1.0` and heavy downvotes on even a sole/dominant category still drop affinity toward the `0.3×` floor (30-day penalty half-life).
      - `relatedOverlap`: fraction of the card's `relatedTopics` that the user has previously engaged with (excluding downvoted cards).
 
 3. **Final Score Blend:**
-   - `finalScore = globalQuality × (1 - α_eff × 0.5 × (1 - personalRelevance)) × sessionDampenMultiplier`
-   - Zero-relevance cards are penalized at most 50% (at full `α_eff`), never zeroed.
+   - `finalScore = globalQuality × (1 - clamp01(α_eff) × (1 - clamp01(personalRelevance))) × sessionDampenMultiplier`
+   - Zero-relevance cards are penalized at most **50%** (at full `α_eff = 0.5`), never zeroed.
 
 4. **Optional Trend Boost (`FF_WIKIMEDIA_TREND_BOOST`, default OFF):**
    - Boosts up to `2` non-dampened cards per batch (max `1.2×` multiplier) when matching a daily-cached Wikimedia Topviews title, related topic, or ≥2 distinct theme tokens.
@@ -150,8 +150,8 @@ Stored in `localStorage` (`riffle:topic_history`, capped at 120 entries):
 
 ### Feature Flag Defaults (`src/config/feedConfig.ts`)
 
-- **ON by default:** `introCadenceAndHelpGesture`, `freshFeedCache`, `poolsVarietyAndResurfacing`, `newThumbsDownAlgorithm`.
-- **OFF by default:** `thumbsDownShadowMode`, `contextualTips`, `optionalDislikeReasonPrompt`, `topicOnboarding`, `evergreenDcrRanking`, `wikimediaTrendBoost`.
+- **ON by default:** `introCadenceAndHelpGesture`, `freshFeedCache`, `poolsVarietyAndResurfacing`, `newThumbsDownAlgorithm`, `evergreenDcrRanking`.
+- **OFF by default:** `thumbsDownShadowMode`, `optionalDislikeReasonPrompt`, `topicOnboarding`, `wikimediaTrendBoost`.
 
 ### Notable Implementation Gaps / Nuances
 

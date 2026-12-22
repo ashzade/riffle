@@ -7,6 +7,11 @@ import {
   evaluateCardDisapproval,
 } from './thumbsDownAlgorithm.js';
 import { getFeedConfig } from '../src/config/feedConfig.js';
+import {
+  calculateEmpiricalEvergreenDcr,
+  getRankingConfig,
+  type CatalogMetricPriors,
+} from './qualityScore.js';
 
 export type MetricEvent =
   | 'impression'
@@ -256,6 +261,74 @@ export function getMetricRecord(cardId: string): CardMetricRecord {
 
 export function getAllMetricEntries(): Array<[string, CardMetricRecord]> {
   return Array.from(metricsMap.entries());
+}
+
+const MIN_CATALOG_PRIOR_CARDS = 5;
+const MIN_CATALOG_PRIOR_IMPRESSIONS = 100;
+
+/**
+ * Computes impression-weighted catalog conversion averages for empirical-Bayes
+ * smoothing and evergreen DCR prior scaling. Returns `undefined` when the
+ * catalog has too little data (< 5 rated cards or < 100 total impressions) so
+ * callers fall back to explicit configured baselines instead of overfitting.
+ */
+export function getCatalogMetricPriors(): CatalogMetricPriors | undefined {
+  const rankCfg = getRankingConfig();
+  let ratedCardCount = 0;
+  let totalImpressions = 0;
+  let totalCompletions = 0;
+  let totalGoDeeper = 0;
+  let totalSaves = 0;
+  let totalShares = 0;
+  let totalPositive = 0;
+  let totalNegative = 0;
+  let totalHook3s = 0;
+  let totalSourceClicks = 0;
+  let totalVisitors = 0;
+  let totalReturnVisitors = 0;
+  let weightedDcrSum = 0;
+
+  for (const rec of metricsMap.values()) {
+    const imp = Math.max(0, rec.impressions);
+    if (imp <= 0) continue;
+    ratedCardCount += 1;
+    totalImpressions += imp;
+    totalCompletions += Math.max(0, rec.completions);
+    totalGoDeeper += Math.max(0, rec.goDeeper);
+    totalSaves += Math.max(0, rec.saves);
+    totalShares += Math.max(0, rec.shares);
+    totalPositive += Math.max(0, rec.positiveFeedback);
+    totalNegative += Math.max(0, rec.negativeFeedback);
+    totalHook3s += Math.max(0, rec.hookViewed3s);
+    totalSourceClicks += Math.max(0, rec.sourceClicks || 0);
+    totalVisitors += Math.max(0, rec.visitors);
+    totalReturnVisitors += Math.max(0, rec.returnVisitors);
+    const empiricalDcr = calculateEmpiricalEvergreenDcr(rec, rankCfg);
+    if (empiricalDcr !== null) {
+      weightedDcrSum += empiricalDcr * imp;
+    }
+  }
+
+  if (ratedCardCount < MIN_CATALOG_PRIOR_CARDS || totalImpressions < MIN_CATALOG_PRIOR_IMPRESSIONS) {
+    return undefined;
+  }
+
+  const rate = (n: number) => Math.max(0, Math.min(1, n / totalImpressions));
+  return {
+    completion: rate(totalCompletions),
+    goDeeper: rate(totalGoDeeper),
+    saves: rate(totalSaves),
+    shares: rate(totalShares),
+    positiveFeedback: rate(totalPositive),
+    negativeFeedback: rate(totalNegative),
+    hookViewed3s: rate(totalHook3s),
+    sourceClicks: rate(totalSourceClicks),
+    returnVisit:
+      totalVisitors > 0 ? Math.max(0, Math.min(1, totalReturnVisitors / totalVisitors)) : 0.05,
+    evergreenDcr: Math.max(0, Math.min(1, weightedDcrSum / totalImpressions)),
+    ratedCardCount,
+    totalImpressions,
+  };
 }
 
 /**

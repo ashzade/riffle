@@ -7,6 +7,7 @@ import {
   calculateFinalScore,
   calculateGlobalQuality,
   calculateIntrinsicQualityPrior,
+  type CatalogMetricPriors,
 } from '../server/qualityScore.js';
 import {
   DEFAULT_FEED_CONFIG,
@@ -15,7 +16,11 @@ import {
   getFeedConfig,
   resetFeedConfig,
 } from '../src/config/feedConfig.js';
-import { clearMetricsStoreForTesting, recordMetricEvent } from '../server/metricsStore.js';
+import {
+  clearMetricsStoreForTesting,
+  getCatalogMetricPriors,
+  recordMetricEvent,
+} from '../server/metricsStore.js';
 import { clearUserSignalsForTesting } from '../server/userSignals.js';
 import { setCardsInPoolForTesting } from '../server/contentPool.js';
 import { generateFeed } from '../server/feedEngine.js';
@@ -94,12 +99,15 @@ test('FF_EVERGREEN_DCR_RANKING defaults on and toggles cleanly via env', () => {
   assert.equal(getFeedConfig().flags.evergreenDcrRanking, true);
 });
 
-test('calculateFinalScore caps the zero-relevance penalty at 50% (ADR-0017)', () => {
+test('calculateFinalScore caps the zero-relevance penalty at 50% and clamps alphaEff (ADR-0017)', () => {
   // Full alpha_eff (personalizationStrength 0.5) + zero relevance: exactly -50%.
   assert.equal(calculateFinalScore(0.8, 0, 0.5), 0.4);
   // No personalization (alphaEff 0) or full relevance: score unchanged.
   assert.equal(calculateFinalScore(0.8, 0, 0), 0.8);
   assert.equal(calculateFinalScore(0.8, 1, 0.5), 0.8);
+  // Out-of-range alphaEff clamps cleanly to [0, 1] (never negative or > globalQuality).
+  assert.equal(calculateFinalScore(0.8, 0, 1.5), 0);
+  assert.equal(calculateFinalScore(0.8, 0, -0.5), 0.8);
 });
 
 test('calculateIntrinsicQualityPrior favors verified videos, rich decks, and works on archive stubs', () => {
@@ -149,16 +157,20 @@ test('calculateIntrinsicQualityPrior favors verified videos, rich decks, and wor
   assert.equal(calculateIntrinsicQualityPrior(stub8), calculateIntrinsicQualityPrior(full8));
 });
 
-test('calculateEvergreenDcrQuality starts at intrinsic prior, ignores sourceClicks, and resists age collapse', () => {
+test('calculateEvergreenDcrQuality starts at scaled intrinsic prior, ignores sourceClicks, and resists age collapse', () => {
   const card = makeCard('c1', {
     mediaType: 'video',
     mediaTier: 3,
     youtubeVideoId: 'abc12345678',
     topicQualityScore: 80,
   });
-  const prior = calculateIntrinsicQualityPrior(card);
+  const intrinsic = calculateIntrinsicQualityPrior(card);
+  const scaledPrior = DEFAULT_RANKING_CONFIG.evergreenPriorBaseline * (0.85 + 0.3 * intrinsic);
   const cold = calculateEvergreenDcrQuality(makeRecord({ impressions: 0 }), card, 1, DEFAULT_RANKING_CONFIG, NOW);
-  assert.ok(Math.abs(cold - prior) < 1e-12, 'zero-impression score must equal intrinsic prior');
+  assert.ok(
+    Math.abs(cold - scaledPrior) < 1e-12,
+    `zero-impression score (${cold}) must equal scaled intrinsic prior (${scaledPrior})`
+  );
 
   // External sourceClicks do not move the DCR-first score
   const noClicks = calculateEvergreenDcrQuality(
@@ -216,7 +228,134 @@ test('calculateEvergreenDcrQuality starts at intrinsic prior, ignores sourceClic
     DEFAULT_RANKING_CONFIG,
     NOW
   );
-  assert.ok(lowDcrHighImp < prior * 0.4, 'poor observed DCR must drag score below intrinsic prior');
+  assert.ok(lowDcrHighImp < scaledPrior * 0.4, 'poor observed DCR must drag score below scaled prior');
+});
+
+test('calculateEvergreenDcrQuality keeps proven realistic cards ahead of untested video/image/text cards', () => {
+  const videoUntested = makeCard('v_cold', {
+    mediaType: 'video',
+    mediaTier: 1,
+    videoUrl: 'https://upload.wikimedia.org/commons/demo.webm',
+    facts: Array.from({ length: 8 }, (_, i) => ({
+      id: `v_${i}`,
+      title: `F${i}`,
+      text: `Fact ${i}`,
+      focusTag: 'HISTORY_MYSTERY',
+    })),
+    takeaways: ['a', 'b', 'c'],
+    relatedTopics: ['Other'],
+    topicQualityScore: 85,
+  });
+  const imageCard = makeCard('i_proven', { mediaType: 'image', topicQualityScore: 60 });
+  const textUntested = makeCard('t_cold', {
+    mediaType: 'text_dominant',
+    imageUrl: undefined,
+    topicQualityScore: 40,
+  });
+
+  const sVideoCold = calculateEvergreenDcrQuality(makeRecord(), videoUntested, 1, DEFAULT_RANKING_CONFIG, NOW);
+  const sImageCold = calculateEvergreenDcrQuality(makeRecord(), imageCard, 1, DEFAULT_RANKING_CONFIG, NOW);
+  const sTextCold = calculateEvergreenDcrQuality(makeRecord(), textUntested, 1, DEFAULT_RANKING_CONFIG, NOW);
+  assert.ok(
+    sVideoCold > sImageCold && sImageCold > sTextCold,
+    `cold ordering must remain video (${sVideoCold}) > image (${sImageCold}) > text (${sTextCold})`
+  );
+
+  // Realistic strong card (100 imp, 25% completion, 20% goDeeper, 5% save, 2% share, 5% pos, ~0.50 dwell)
+  const provenStrong = calculateEvergreenDcrQuality(
+    makeRecord({
+      impressions: 100,
+      completions: 25,
+      goDeeper: 20,
+      saves: 5,
+      shares: 2,
+      positiveFeedback: 5,
+      hookViewed3s: 60,
+      activeDwellMs: 18_000 * 50,
+      dwellSamples: 50,
+    }),
+    imageCard,
+    1,
+    DEFAULT_RANKING_CONFIG,
+    NOW
+  );
+  assert.ok(
+    provenStrong > sVideoCold,
+    `proven strong image card (${provenStrong}) must beat untested tier-1 video (${sVideoCold})`
+  );
+
+  const provenWeak = calculateEvergreenDcrQuality(
+    makeRecord({
+      impressions: 100,
+      completions: 5,
+      goDeeper: 3,
+      saves: 1,
+      hookViewed3s: 20,
+      activeDwellMs: 9_000 * 20,
+      dwellSamples: 20,
+    }),
+    imageCard,
+    1,
+    DEFAULT_RANKING_CONFIG,
+    NOW
+  );
+  assert.ok(
+    provenWeak < sTextCold,
+    `proven weak card (${provenWeak}) must fall below untested cards (${sTextCold})`
+  );
+});
+
+test('legacy calculateGlobalQuality uses empirical-Bayes catalog priors instead of 50% Laplace when provided', async () => {
+  const { getMetricRecord } = await import('../server/metricsStore.js');
+
+  const priors: CatalogMetricPriors = {
+    completion: 0.12,
+    goDeeper: 0.10,
+    saves: 0.04,
+    shares: 0.02,
+    positiveFeedback: 0.04,
+    negativeFeedback: 0.01,
+    hookViewed3s: 0.35,
+    sourceClicks: 0.02,
+    returnVisit: 0.05,
+    evergreenDcr: 0.10,
+    ratedCardCount: 10,
+    totalImpressions: 1000,
+  };
+
+  const unseen = makeRecord({ impressions: 0 });
+  const provenStrong = makeRecord({
+    impressions: 100,
+    completions: 30,
+    goDeeper: 25,
+    saves: 10,
+    shares: 5,
+    positiveFeedback: 10,
+    hookViewed3s: 60,
+    activeDwellMs: 22_000 * 50,
+    dwellSamples: 50,
+    visitors: 80,
+    returnVisitors: 12,
+  });
+
+  const qUnseenBayes = calculateGlobalQuality(unseen, DEFAULT_RANKING_CONFIG, NOW, priors);
+  const qStrongBayes = calculateGlobalQuality(provenStrong, DEFAULT_RANKING_CONFIG, NOW, priors);
+  assert.ok(qUnseenBayes < 0.15, `unseen empirical-Bayes score (${qUnseenBayes}) should sit near catalog avg, not ~0.5`);
+  assert.ok(qStrongBayes > qUnseenBayes, `proven strong card (${qStrongBayes}) must beat unseen (${qUnseenBayes})`);
+
+  // Store-level threshold: < 5 rated cards returns undefined; >= 5 cards & >= 100 imp returns priors
+  for (let i = 0; i < 4; i++) {
+    recordMetricEvent(`small_${i}`, 'impression');
+    Object.assign(getMetricRecord(`small_${i}`), { impressions: 30, completions: 6 });
+  }
+  assert.equal(getCatalogMetricPriors(), undefined);
+  recordMetricEvent('small_4', 'impression');
+  Object.assign(getMetricRecord('small_4'), { impressions: 30, completions: 6 });
+  const computed = getCatalogMetricPriors();
+  assert.ok(computed !== undefined);
+  assert.ok(Math.abs(computed.completion - 0.2) < 1e-9);
+  assert.equal(computed.ratedCardCount, 5);
+  assert.equal(computed.totalImpressions, 150);
 });
 
 test('generateFeed ranks older rich deck ahead of newer weak deck on both legacy and evergreen paths (ADR-0017)', async () => {
