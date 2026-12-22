@@ -10,6 +10,8 @@ export interface LayoutInfo {
   isWide: boolean;
   isDesktop: boolean;
   isTabletLandscape: boolean;
+  /** True for tablet portrait (768–1199px width with height > width) */
+  isTabletPortrait: boolean;
   /** Below 1100px wide while in wide-screen mode (used to stack Intro & Loading) */
   isStackedWide: boolean;
   isCoarsePointer: boolean;
@@ -24,6 +26,7 @@ function computeLayoutInfo(): LayoutInfo {
       isWide: true,
       isDesktop: true,
       isTabletLandscape: false,
+      isTabletPortrait: false,
       isStackedWide: false,
       isCoarsePointer: false,
     };
@@ -51,6 +54,7 @@ function computeLayoutInfo(): LayoutInfo {
     isWide,
     isDesktop: mode === 'desktop',
     isTabletLandscape: mode === 'tablet',
+    isTabletPortrait: mode === 'tablet-portrait',
     isStackedWide: isWide && width < 1100,
     isCoarsePointer,
   };

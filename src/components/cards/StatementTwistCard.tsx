@@ -55,7 +55,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   saved = false,
   onToggleSave,
 }) => {
-  const { isWide, isDesktop } = useLayoutMode();
+  const { isWide, isDesktop, isTabletPortrait } = useLayoutMode();
   const saveTopicId = canonicalCardId ?? (topic?.cardId ?? topic?.id);
   const [mediaFailed, setMediaFailed] = useState(false);
   useEffect(() => {
@@ -292,7 +292,101 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   }
 
   // ============================================================================
-  // MOBILE & TABLET-PORTRAIT LAYOUTS (unchanged)
+  // TABLET-PORTRAIT LAYOUT (768–1199px portrait)
+  // Full-width inset magazine card with content-hugging sheet & capped measure.
+  // ============================================================================
+  if (isTabletPortrait) {
+    if (isMediaMode) {
+      return (
+        <article className="w-full h-full px-6 pb-6 flex flex-col min-h-0 select-none overflow-hidden">
+          <div className="w-full h-full min-h-0 bg-white rounded-[28px] shadow-[0_8px_28px_rgba(16,35,26,0.10)] flex flex-col overflow-hidden">
+            {/* Top Artwork Pane */}
+            <div className="relative flex-1 min-h-[48%] min-w-0 w-full bg-[#C8D2D8] overflow-hidden">
+              <RiffleMediaViewer
+                card={card}
+                isActive={isActive}
+                category={topic?.category}
+                topicId={topic?.id}
+                sourceUrl={sourceUrl}
+                onMediaFailed={() => {
+                  setMediaFailed(true);
+                  onMediaFailed?.();
+                }}
+                onMediaReported={onMediaReported}
+                onMediaReplaced={onMediaReplaced}
+                topicLeadImage={topic?.leadImage}
+                topicLeadAttribution={topic?.leadAttribution}
+                wideLayout={true}
+                topLeftBadge={overlayTopicBadge}
+              />
+            </div>
+
+            {/* Bottom Content-Hugging Editorial Sheet */}
+            <div className="shrink-0 max-h-[46%] bg-white px-8 pt-6 pb-6 flex flex-col min-w-0 overflow-hidden">
+              <div className="min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-3">
+                {renderTitleActionRow(
+                  'font-display font-semibold text-[#10231A] leading-[1.1] tracking-[-0.02em] text-[28px] text-balance',
+                  true
+                )}
+
+                <p className="font-sans font-normal text-[18px] leading-[1.6] text-[#10231A] max-w-[62ch] select-text break-words">
+                  {cleanText}
+                </p>
+
+                {contentNoteLine}
+              </div>
+
+              <WideCardFooter
+                currentIndex={cardIndex}
+                totalCards={totalCards}
+                onPrevFact={onPrevFact}
+                onNextFact={onNextFact}
+                onScrollNextTopic={onScrollNextTopic}
+                isLoadingNextTopic={isLoadingNextTopic}
+              />
+            </div>
+          </div>
+        </article>
+      );
+    }
+
+    // TABLET-PORTRAIT MODE B: Framed Text-Only Card
+    return (
+      <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-6 pb-6 min-h-0 select-none overflow-hidden">
+        {overlayTopicBadge && (
+          <div className="w-full flex justify-start shrink-0">
+            {overlayTopicBadge}
+          </div>
+        )}
+        <div className="w-full min-h-0 bg-white rounded-[28px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 flex flex-col overflow-hidden">
+          <div className="min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
+            {renderTitleActionRow(
+              'font-display font-semibold text-[#10231A] leading-[1.06] tracking-[-0.025em] text-[40px] text-balance',
+              true
+            )}
+
+            <p className={`font-sans font-normal text-[#10231A] select-text break-words w-full max-w-[62ch] ${wideTextOnlyBodyClass}`}>
+              {cleanText}
+            </p>
+
+            {contentNoteLine}
+          </div>
+
+          <WideCardFooter
+            currentIndex={cardIndex}
+            totalCards={totalCards}
+            onPrevFact={onPrevFact}
+            onNextFact={onNextFact}
+            onScrollNextTopic={onScrollNextTopic}
+            isLoadingNextTopic={isLoadingNextTopic}
+          />
+        </div>
+      </article>
+    );
+  }
+
+  // ============================================================================
+  // MOBILE LAYOUT (<768px) (unchanged)
   // ============================================================================
 
   // MODE A: Full-Bleed Media + Overlapping Bottom Sheet

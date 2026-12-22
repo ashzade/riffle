@@ -147,7 +147,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   saved = false,
   onToggleSave,
 }) => {
-  const { isWide } = useLayoutMode();
+  const { isWide, isTabletPortrait } = useLayoutMode();
   const saveTopicId = canonicalCardId ?? topic.cardId ?? topic.id;
   const hasPrevFact = cardIndex > 0 && Boolean(onPrevFact);
   const [candidateIndex, setCandidateIndex] = useState(0);
@@ -519,6 +519,28 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             </p>
           </div>
           {keepReadingBlock}
+        </div>
+      </article>
+    );
+  }
+
+  if (isTabletPortrait) {
+    return (
+      <article className="w-full h-full flex flex-col items-center justify-stretch px-6 pb-6 min-h-0 overflow-hidden">
+        <div className="w-full flex-1 min-h-0 bg-white rounded-[28px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-8 flex flex-col overflow-hidden select-none">
+          {renderHeaderRow(true)}
+
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
+            <div className="min-h-[280px] flex-1 flex flex-col">{renderNextTopicHero(true)}</div>
+            {renderRelatedTopicsList(true)}
+          </div>
+
+          {keepReadingBlock}
+
+          <div className="shrink-0 mt-5 border-t border-[#E1E3DC] pt-4 flex items-center justify-between gap-4">
+            <WideBackButton currentIndex={cardIndex} onPrevFact={onPrevFact} />
+            {topic.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant="bare" />}
+          </div>
         </div>
       </article>
     );

@@ -122,7 +122,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   transitionStyle,
   onRegisterHorizontalNav,
 }) => {
-  const { isWide } = useLayoutMode();
+  const { isWide, isTabletPortrait } = useLayoutMode();
+  const hasTopBar = isWide || isTabletPortrait;
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
   const [failedMediaCardIds, setFailedMediaCardIds] = useState<Set<string>>(() => new Set());
@@ -629,7 +630,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       !failedMediaCardIds.has(activeSlideCard.id)
   );
   const innerWrapperStyle: React.CSSProperties | undefined =
-    isWide && !activeSlideIsMediaMode
+    hasTopBar && !activeSlideIsMediaMode
       ? {
           ...transitionStyle,
           background: 'linear-gradient(155deg, #F3EEDF 0%, #F7F6F1 45%, #D8E6DA 100%)',
@@ -649,7 +650,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       </h2>
       <div
         className={`w-full h-full flex flex-col justify-between ${
-          isWide && !activeSlideIsMediaMode ? '' : 'bg-[#F7F5EE]'
+          hasTopBar && !activeSlideIsMediaMode ? '' : 'bg-[#F7F5EE]'
         }`}
         style={innerWrapperStyle}
       >
@@ -664,12 +665,13 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         </button>
       )}
 
-      {/* Wide-screen persistent TopBar */}
-      {isWide && (
+      {/* Persistent TopBar (wide desktop/landscape & compact tablet portrait) */}
+      {hasTopBar && (
         <TopBar
           variant="feed"
           currentIndex={activeFactIndex}
           totalSlides={totalSlides}
+          compact={isTabletPortrait}
         />
       )}
 
@@ -773,9 +775,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         })}
       </div>
 
-      {/* Set 1 § 3: Unified Bottom Bar with Zero-Shift Navigation (Mobile & Tablet Portrait only).
-          Hidden on the key takeaways card, which has its own footer controls. */}
-      {!isWide && activeSlideCard?.cardType !== 'summary' && (
+      {/* Set 1 § 3: Unified Bottom Bar with Zero-Shift Navigation (Mobile only).
+          Hidden on the key takeaways card and on tablet/desktop layouts, which embed WideCardFooter. */}
+      {!hasTopBar && activeSlideCard?.cardType !== 'summary' && (
         <div className="shrink-0 w-full z-30">
           <TopicCardFooter
             currentIndex={activeFactIndex}
