@@ -10,7 +10,7 @@ Derived by `map-codebase` on 2026-11-25 from a cold scan of HEAD (`be40096`). Th
 - **Data:** dual-mode persistence — Supabase Postgres via Drizzle (`src/db/`, CA-pinned TLS via `certs/supabase-ca-certificate.crt`) when `SQL_HOST` is set; JSON file pools under `data/` (14 files: `contentPool.json`, `mediaIndex.json`, quotas…) otherwise.
 - **Auth:** anonymous device JWT (`jsonwebtoken`, 365-day, `server/auth.ts` + `authMiddleware.ts`); Firebase used for the Firestore reported-content blocklist.
 - **AI:** `@google/genai` (`server/aiCurator.ts`, `aiModels.ts`) — re-rank/label only, grounding-gated; Gemini 429 handled as terminal (`bb142b9`).
-- **Observability:** pino structured logs (`server/logger.ts`, `LOG_DIR`, `pino-http`), child loggers; optional Sentry (env-gated `SENTRY_DSN`); telemetry endpoints (`/api/telemetry/*`, DCR north star).
+- **Observability:** pino structured logs (`server/logger.ts`, `LOG_DIR`), child loggers; optional Sentry (env-gated `SENTRY_DSN`); telemetry endpoints (`/api/telemetry/*`, DCR north star).
 - **Media:** SSRF-guarded proxy (`/api/proxy-image`, `/api/proxy-video`, `server/ssrfGuard.ts` blocks private IPv4/IPv6-mapped), quota ledgers (`data/*Quota.json`), failure + report logs, cascade replacement.
 
 ## Architecture

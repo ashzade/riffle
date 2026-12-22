@@ -21,7 +21,6 @@ export default defineConfig(() => {
               if (id.includes('react') || id.includes('react-dom') || id.includes('scheduler')) {
                 return 'react';
               }
-              if (id.includes('motion')) return 'motion';
               if (id.includes('lucide-react')) return 'lucide-react';
             }
             return undefined;
