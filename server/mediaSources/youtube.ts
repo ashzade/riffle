@@ -62,8 +62,6 @@ function isDailyQuotaExceeded(body: any): boolean {
 // ---------------------------------------------------------------------------
 
 let ytBudget: { date: string; ingestUsed: number; interactiveUsed: number } | null = null;
-const ytBudgetExhaustedLoggedOn = '';
-
 /** Total daily search budget (each search.list = 1 search = 2 units). */
 function ytBudgetTotal(): number {
   const raw = process.env.YOUTUBE_DAILY_SEARCH_BUDGET;

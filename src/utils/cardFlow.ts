@@ -139,12 +139,6 @@ export interface DeckOptions {
 // Lexical tables
 // ---------------------------------------------------------------------------
 
-const PRONOUNS = new Set([
-  'he', 'she', 'it', 'they', 'him', 'her', 'his', 'hers', 'its', 'their',
-  'theirs', 'them', 'you', 'we', 'me', 'my', 'mine', 'us', 'your', 'yours',
-  'this', 'that', 'these', 'those',
-]);
-
 const STOPWORDS = new Set([
   'the', 'a', 'an', 'in', 'on', 'at', 'of', 'to', 'for', 'with', 'from',
   'by', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'be', 'been',

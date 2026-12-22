@@ -24,7 +24,6 @@ import { RiffleCard, RiffleFact, RiffleCardMetadata } from './types.js';
 import { NarrativeGroup } from './contentPool.js';
 import {
   sanitizeText,
-  normalizeContentFingerprint,
   hasOverviewOverlap,
   standardizeFacts,
   extractHookRemainder,
@@ -34,10 +33,6 @@ import {
   CURRENT_QUALITY_VERSION,
   splitSentencesSafe,
   truncateApodExplanation,
-  resolveOpenerConservatively,
-  evaluateStructuralGate,
-  scoreCandidate,
-  selectFactsWithMMR,
   runDeterministicPipeline,
   extractParagraphsFromMediaWikiHtml,
   extractCandidatesFromText,

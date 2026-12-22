@@ -5,7 +5,6 @@ import {
   RiffleMediaTier,
   MediaTrace,
   MediaTraceStep,
-  MediaOutcome,
   MediaRejectionReason,
   MediaCandidate,
   TopicProfile,
@@ -15,7 +14,7 @@ import { getMediaGoodEnoughThreshold } from './mediaConfig.js';
 import { isMediaReported } from './reportedMediaStore.js';
 import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
 import { normalizeMediaSlots } from '../src/utils/mediaSlots.js';
-import { LOG_DIR, DATA_DIR } from './paths.js';
+import { LOG_DIR } from './paths.js';
 import { normalizeTopic, fetchWikipediaAliases } from './mediaQuery.js';
 import {
   gateAndScore,

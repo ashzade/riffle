@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { fileURLToPath } from 'url';
 
 /**
  * User media-report log (docs/media-reporting.md §2 & §7).

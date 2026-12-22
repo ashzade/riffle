@@ -38,8 +38,6 @@ const PX_MISS_CACHE_TTL_MS = 2 * 60 * 60 * 1000;
 let pxBudget: { date: string; used: number } | null = null;
 let pxHourlyCalls: number[] = [];
 let pxCooldownUntil = 0;
-const pxBudgetExhaustedLoggedOn = '';
-
 function pxBudgetTotal(): number {
   const raw = process.env.PIXABAY_DAILY_BUDGET;
   const parsed = raw === undefined || raw === '' ? NaN : Number(raw);

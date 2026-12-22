@@ -1,11 +1,10 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { MediaCandidate, RiffleCard, RiffleFact, MediaOutcome } from './types.js';
 import { resolveMediaForCard, searchMediaCandidates, ResolvedMedia } from './mediaResolver.js';
 import { classifyUnsafeMedia, isVideoDurationAllowed } from './mediaScoring.js';
-import { lookupIndexedAsset, IndexedAsset } from './mediaIndex.js';
+import { lookupIndexedAsset } from './mediaIndex.js';
 import { fetchArticleMedia, ArticleMediaItem } from './articleMedia.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
 import { isMediaReported, stripReportedMediaFromCard } from './reportedMediaStore.js';
@@ -59,7 +58,6 @@ import {
   normalizeTopicKey,
   standardizeFacts,
   extractHookRemainder,
-  MAX_FACTS,
   MIN_FACTS,
   meetsMinFacts,
   isVerbatimCard,
@@ -483,7 +481,6 @@ import {
 
 import { db } from '../src/db/index.ts';
 import { topics, cards } from '../src/db/schema.ts';
-import { eq, sql } from 'drizzle-orm';
 import { getArchiveStore, retirementProvenanceMergeSql } from './archiveStore.js';
 import { dedupeActiveTopics } from './archiveDedupe.js';
 

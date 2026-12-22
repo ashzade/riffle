@@ -95,7 +95,6 @@ import {
   getServableTopicIds,
   getServableGroupsWithCards,
   describeServingSet,
-  invalidateServingIndex,
 } from './server/servingIndex.js';
 import { gateLiveTopics } from './server/wikiSafety.js';
 import { INTERACTIVE_MEDIA_PRIORITY, resolveMediaForCard, type ResolvedMedia } from './server/mediaResolver.js';
@@ -115,7 +114,7 @@ import {
 import { requireDeviceAuth } from './server/authMiddleware.js';
 import { requireAdminAuth } from './server/adminMiddleware.js';
 import { assertPublicMediaUrl, fetchGuardedChain } from './server/ssrfGuard.js';
-import { installGracefulShutdown, registerShutdownHook } from './server/shutdown.js';
+import { installGracefulShutdown } from './server/shutdown.js';
 import { logger } from './server/logger.js';
 import { closePool } from './src/db/index.js';
 import * as Sentry from '@sentry/node';
@@ -895,8 +894,6 @@ async function startServer() {
         res.status(403).send(`Blocked: ${ssrf.reason}`);
         return;
       }
-      const parsedUrl = ssrf.url;
-
       const headers: Record<string, string> = {
         'User-Agent': WIKIMEDIA_USER_AGENT,
         'Accept': 'video/webm,video/ogg,video/mp4,video/*,*/*;q=0.8',
@@ -1718,7 +1715,7 @@ async function startServer() {
     try {
       await db.execute(sql`SELECT 1`);
       res.status(200).json({ status: 'ready', db: 'up' });
-    } catch (err) {
+    } catch {
       res.status(503).json({ status: 'not_ready', db: 'down' });
     }
   });

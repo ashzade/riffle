@@ -21,7 +21,7 @@ const MUSEUMS: MuseumDef[] = [
     label: 'Metropolitan Museum of Art',
     searchUrl: (q) =>
       `https://collectionapi.metmuseum.org/public/collection/v1/search?q=${encodeURIComponent(q)}`,
-    map: (row) => null, // ids only; detail fetched below
+    map: (_row) => null, // ids only; detail fetched below
   },
   {
     id: 'aic',

@@ -99,7 +99,7 @@ export const youtubeCuratedAdapter: MediaSourceAdapter = {
   rateLimit: { qps: 1 },
   requiredEnv: undefined, // the no-key video path always works; channels need the key
 
-  async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
+  async search(topic: TopicProfile, _ctx: AdapterBudget): Promise<MediaCandidate[]> {
     const cfg = getYouTubeConfig();
     const sources = loadSources();
     const dead = getFailedUrls();

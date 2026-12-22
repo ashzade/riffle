@@ -10,7 +10,6 @@ import { transformCardToTopic, type RiffleCard } from '../src/services/feedServi
  * flow must pass all of them. These are the exact inputs from the spec.
  */
 
-const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 const startsWithHe = (s: string) => /^(he|she|it|they)\b/i.test(s.trim());
 
 // ---------------------------------------------------------------------------

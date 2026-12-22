@@ -9,7 +9,6 @@
 
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
-import { normalizeLicense } from '../mediaScoring.js';
 import { effectiveSearchQuery, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 
 /**

@@ -25,7 +25,6 @@ import {
 import {
   fetchCompleteCategories,
   probeCategoryMembership,
-  probeLivingPeople,
   gatherSafetySignals,
   gateLiveTopics,
 } from '../server/wikiSafety.js';

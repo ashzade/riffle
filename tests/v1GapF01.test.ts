@@ -22,7 +22,6 @@ process.env.LOG_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-f01-logs-'))
 const { getArchiveStore } = await import('../server/archiveStore.ts');
 const {
   getServingCandidates,
-  archiveStubCard,
   hydrateServingCards,
   evaluateArchiveServability,
   getServingStats,

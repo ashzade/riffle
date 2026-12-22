@@ -14,7 +14,6 @@ import { nameCoverage, passesDisambiguatorGate, singularize, tokenizeTopic } fro
 import { isMediaReported } from './reportedMediaStore.js';
 import { getFailedUrls } from './mediaFailureLog.js';
 import { getAssetIndexAdjustment } from './mediaIndex.js';
-import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
 import { classifyUnsafeMedia } from './mediaQualityFilters.js';
 
 export { classifyUnsafeMedia };
@@ -22,8 +21,6 @@ export { classifyUnsafeMedia };
 // ---------------------------------------------------------------------------
 // License normalization (Phase 6.0 shared)
 // ---------------------------------------------------------------------------
-
-const PERMISSIVE_LICENSE = /public domain|cc0|cc by(-sa)?|gfdl|open (gl|database|data)|pdm/i;
 
 export interface LicenseInfo {
   ok: boolean;

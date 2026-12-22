@@ -10,7 +10,6 @@
 
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
-import { WIKIMEDIA_USER_AGENT } from '../wikimediaShared.js';
 import { normalizeLicense, computeVisualScore } from '../mediaScoring.js';
 import { fetchArticleMedia } from '../articleMedia.js';
 

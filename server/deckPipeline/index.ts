@@ -300,7 +300,6 @@ export function deckCardFromDocument(document: DeckDocument, options: BuildCardO
     };
   });
 
-  const leadImage = document.chapters[0]?.image ?? null;
   const wordCount = flat.reduce((total, card) => total + card.text.split(/\s+/).filter(Boolean).length, 0);
   const signals = options.safety?.signals;
   const contentNote = options.safety?.contentNote ?? null;

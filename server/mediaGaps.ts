@@ -566,8 +566,7 @@ async function fillTopic(topicId: string, targets: MediaGapTarget[]): Promise<To
   // Fact + chapter slots: ONE candidate search for the whole topic, then the
   // highest-ranked unused candidate goes to each empty slide. This is what
   // makes a multi-slot topic cheap: 4 gaps, one fan-out.
-  for (const t of facts) result.attempted++;
-  for (const t of chapters) result.attempted++;
+  result.attempted += facts.length + chapters.length;
   try {
     const used = await usedDeckKeys(topicId);
     const { candidates } = await searchMediaCandidates(

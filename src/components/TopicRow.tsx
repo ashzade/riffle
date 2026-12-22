@@ -609,7 +609,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       // A media report is not navigation intent — it must not open the deck stage.
       reportDeepDiveProgress(nextIdx, 'report');
     },
-    [slides.length, recordDwell, scrollToCard, reportDeepDiveProgress, topic.id]
+    [slides.length, recordDwell, scrollToCard, reportDeepDiveProgress]
   );
 
   const activeSlideCard = slides[activeFactIndex];
@@ -628,7 +628,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       !(activeFactIndex > 0 && activeSlideSuppressMedia) &&
       !failedMediaCardIds.has(activeSlideCard.id)
   );
-  const activeSourceUrl = activeSlideCard?.sourceUrl || topic.cards[0]?.sourceUrl;
   const innerWrapperStyle: React.CSSProperties | undefined =
     isWide && !activeSlideIsMediaMode
       ? {

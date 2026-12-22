@@ -15,7 +15,6 @@ import {
   scoreCandidate,
   assignContentLabel,
   selectFactsWithMMR,
-  runDeterministicPipeline,
   scoreTopicQuality,
   buildIdfMap,
   computeNoveltyVsLead,
