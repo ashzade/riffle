@@ -133,3 +133,33 @@ test('semanticRelevance degrades to 0 without usable text', () => {
     );
   });
 });
+
+test('absolute similarity floor penalizes homogeneous off-topic video pools', () => {
+  withFlag('true', () => {
+    const auroraTopic: TopicProfile = {
+      title: 'Aurora (aircraft)',
+      category: 'Legend',
+      clean: 'Aurora',
+      disambiguator: 'aircraft',
+      tokens: ['aurora'],
+      aliases: [],
+      summary:
+        'Aurora is a rumored mid-1980s American reconnaissance aircraft with no substantial evidence it was ever built or flown.',
+    };
+    const clips = [1, 2, 3].map((n) => {
+      const c = cand({
+        url: `https://example.org/borealis-${n}.webm`,
+        title: `Aurora borealis timelapse ${n}`,
+        description: 'northern lights dancing over snowy forest night sky',
+        kind: 'video',
+      });
+      c.score = 0.85;
+      return c;
+    });
+    const judged = applySemanticJudge(clips, auroraTopic);
+    for (const c of judged) {
+      assert.ok(c.score <= 0.5, `expected off-topic clip penalized below floor, got ${c.score}`);
+    }
+  });
+});
+

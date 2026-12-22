@@ -256,6 +256,54 @@ export function isTrustedCandidate(c: MediaCandidate): boolean {
 }
 
 /**
+ * True when a topic is inherently ambiguous for open video search: either it
+ * carries a meaningful parenthetical disambiguator ("Aurora (aircraft)") or its
+ * clean name reduces to a single token ("Aurora").
+ */
+export function isAmbiguousVideoTopic(topic: { tokens: string[]; disambiguator?: string }): boolean {
+  const hasDisamb = Boolean(topic.disambiguator && tokenizeTopic(topic.disambiguator).length > 0);
+  return hasDisamb || topic.tokens.length <= 1;
+}
+
+/**
+ * Detects a competing multi-word phrase in a non-trusted video's title for a
+ * single-token clean title (e.g. "Aurora Borealis from an aircraft" for topic
+ * "Aurora (aircraft)"): returns true when `<clean>` is immediately followed
+ * by a non-stopword token absent from both the disambiguator and the summary.
+ */
+export function hasAdjacentSenseConflict(
+  candidateTitle: string,
+  topic: { tokens: string[]; disambiguator?: string; summary?: string }
+): boolean {
+  if (topic.tokens.length !== 1 || !topic.summary) return false;
+  const summaryTokens = tokenizeTopic(topic.summary);
+  if (summaryTokens.length < 3) return false;
+  const allowed = new Set<string>([
+    ...summaryTokens,
+    ...summaryTokens.map(singularize),
+    ...topic.tokens,
+    ...(topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []),
+    ...(topic.disambiguator ? tokenizeTopic(topic.disambiguator).map(singularize) : []),
+  ]);
+  const cleanTok = topic.tokens[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const normalizedTitle = candidateTitle
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const re = new RegExp(`\\b${cleanTok}\\s+([a-z0-9]+)\\b`, 'g');
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(normalizedTitle)) !== null) {
+    const nextTokens = tokenizeTopic(m[1]);
+    if (nextTokens.length === 0) continue; // stopword or short glue word
+    const next = nextTokens[0];
+    if (!allowed.has(next) && !allowed.has(singularize(next))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Applies the shared hard gates to a candidate. `deadUrls` may be passed in
  * to reuse a single snapshot per resolution (the in-memory failure log).
  */
@@ -267,6 +315,7 @@ export function passHardGates(
     topicTitle?: string;
     topicTokens?: string[];
     disambiguator?: string;
+    topicSummary?: string;
     sensitiveSubject?: boolean;
   } = {}
 ): GateResult {
@@ -298,11 +347,16 @@ export function passHardGates(
   // all non-trusted search candidates at the single choke point so bare-name
   // collisions ("Abergavenny Steeple Chase") cannot slip through any adapter.
   if (!isTrustedCandidate(c)) {
-    const text = `${c.title} ${c.description || ''} ${(c.categories || []).join(' ')}`;
+    const titleAndCats = `${c.title} ${(c.categories || []).join(' ')}`;
+    const text = `${titleAndCats} ${c.description || ''}`;
     if (opts.disambiguator) {
       const disambTokens = tokenizeTopic(opts.disambiguator);
       if (disambTokens.length > 0) {
-        const { matchedDisamb } = nameCoverage(text, [], disambTokens);
+        // For videos, require the disambiguator in title/categories rather than
+        // free-form descriptions (where phrases like "shot from an aircraft"
+        // let Aurora Borealis clips pass as "Aurora (aircraft)").
+        const disambText = c.kind === 'video' ? titleAndCats : text;
+        const { matchedDisamb } = nameCoverage(disambText, [], disambTokens);
         if (!passesDisambiguatorGate(disambTokens, matchedDisamb)) {
           return { ok: false, reason: 'relevance_name' };
         }
@@ -315,6 +369,29 @@ export function passHardGates(
       const { coverage } = nameCoverage(text, opts.topicTokens);
       if (coverage < 0.75) {
         return { ok: false, reason: 'relevance_name' };
+      }
+    }
+    // For single-token titles (e.g. "Aurora", "Aurora (aircraft)"), matching the
+    // single noun is trivially satisfied by unrelated homographs. Require full
+    // coverage of that token AND at least one context word from the summary
+    // (excluding the clean title token itself) when a summary is available.
+    if (c.kind === 'video' && opts.topicTokens && opts.topicTokens.length === 1) {
+      const { coverage } = nameCoverage(text, opts.topicTokens);
+      if (coverage < 1) {
+        return { ok: false, reason: 'relevance_name' };
+      }
+      if (opts.topicSummary) {
+        const cleanSet = new Set([...opts.topicTokens, ...opts.topicTokens.map(singularize)]);
+        const contextTokens = tokenizeTopic(opts.topicSummary).filter(
+          (t) => !cleanSet.has(t) && !cleanSet.has(singularize(t))
+        );
+        if (contextTokens.length >= 2) {
+          const candSet = new Set(tokenizeTopic(text));
+          const hasContext = contextTokens.some((t) => candSet.has(t) || candSet.has(singularize(t)));
+          if (!hasContext) {
+            return { ok: false, reason: 'relevance_name' };
+          }
+        }
       }
     }
   }
@@ -384,12 +461,18 @@ export function semanticRelevance(candidate: MediaCandidate, topic: TopicProfile
   if (judgeCache.size > 4000) judgeCache.clear();
 
   const summary = topic.summary || '';
-  const summaryTokens = tokenizeTopic(summary);
+  const allSummaryTokens = tokenizeTopic(summary);
+  const titleSet = new Set([...topic.tokens, ...topic.tokens.map(singularize)]);
+  const contextOnlyTokens = allSummaryTokens.filter(
+    (t) => !titleSet.has(t) && !titleSet.has(singularize(t))
+  );
+  // Exclude the bare clean title tokens when context words exist so echoing a
+  // homograph like "aurora" does not fake summary similarity.
+  const summaryTokens = contextOnlyTokens.length >= 3 ? contextOnlyTokens : allSummaryTokens;
   if (summaryTokens.length < 3) {
     judgeCache.set(cacheKey, 0);
     return 0; // not enough context to judge
   }
-  const summarySet = new Set(summaryTokens);
   const candTokens = tokenizeTopic(text);
   if (candTokens.length === 0) {
     judgeCache.set(cacheKey, 0);
@@ -414,10 +497,16 @@ export function isSemanticJudgeEnabled(): boolean {
   return (process.env.MEDIA_FLAG_SEMANTIC_JUDGE ?? 'false').toLowerCase() !== 'false';
 }
 
+function semanticSimFloor(): number {
+  return num('MEDIA_SEMANTIC_SIM_FLOOR', 0.08);
+}
+
 /**
  * Applies the semantic judge to the top K candidates: demotes (does not hard-
- * reject) candidates whose summary similarity is far below the median, so a
- * same-name-different-thing asset with a good name match loses its ranking.
+ * reject) candidates whose summary similarity is either below the absolute
+ * similarity floor (so an all-off-topic pool like 5 aurora borealis clips is
+ * still penalized) or far below the median, so a same-name-different-thing
+ * asset with a good name match loses its ranking.
  */
 export function applySemanticJudge(
   candidates: GatedCandidate[],
@@ -425,15 +514,22 @@ export function applySemanticJudge(
   k = 5
 ): GatedCandidate[] {
   if (!isSemanticJudgeEnabled() || !topic.summary) return candidates;
+  if (tokenizeTopic(topic.summary).length < 3) return candidates;
   const top = [...candidates].sort((a, b) => b.score - a.score).slice(0, k);
   const sims = top.map((c) => semanticRelevance(c, topic));
   const median = [...sims].sort((a, b) => a - b)[Math.floor(sims.length / 2)] ?? 0;
+  const absFloor = semanticSimFloor();
   return candidates.map((c) => {
     const idx = top.indexOf(c);
     if (idx === -1) return c;
+    if (isTrustedCandidate(c)) return c;
     const sim = sims[idx];
-    // Penalize only when clearly below the median (borderline handling).
-    const penalty = sim < median * 0.5 ? 0.25 : sim < median * 0.75 ? 0.1 : 0;
+    // Absolute floor catches homogeneous off-topic pools where median is also ~0.
+    let penalty = sim < absFloor ? (c.kind === 'video' ? 0.35 : 0.25) : 0;
+    // Relative check demotes outliers far below a topical median.
+    if (penalty === 0) {
+      penalty = sim < median * 0.5 ? 0.25 : sim < median * 0.75 ? 0.1 : 0;
+    }
     return penalty > 0 ? { ...c, score: c.score - penalty } : c;
   });
 }
@@ -466,6 +562,7 @@ export function gateAndScore(
       topicTitle: opts.topicTitle ?? topic.title,
       topicTokens: topic.tokens,
       disambiguator: topic.disambiguator,
+      topicSummary: topic.summary,
       sensitiveSubject: opts.sensitiveSubject,
     });
     if (!gate.ok) continue;
@@ -473,6 +570,12 @@ export function gateAndScore(
     // 0, so always compute the canonical interestingness here.
     const withVisual: GatedCandidate = { ...c, features: { ...c.features, visual: computeVisualScore(c) }, score: 0 };
     withVisual.score = scoreCandidate(withVisual, topic, weights);
+    // Penalize single-token videos whose title immediately pairs the clean name
+    // with an unrelated modifier absent from both the disambiguator and summary
+    // (e.g. "Aurora Borealis from an aircraft" for "Aurora (aircraft)").
+    if (c.kind === 'video' && !isTrustedCandidate(c) && hasAdjacentSenseConflict(c.title, topic)) {
+      withVisual.score -= 0.35;
+    }
     // Phase 8.2: fold in the asset's accumulated index history (demote failing,
     // promote strong-dwell) so the learning loop shapes live picks too.
     withVisual.score += getAssetIndexAdjustment(c.keys);

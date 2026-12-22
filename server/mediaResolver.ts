@@ -20,6 +20,7 @@ import { normalizeTopic, fetchWikipediaAliases } from './mediaQuery.js';
 import {
   gateAndScore,
   GatedCandidate,
+  isAmbiguousVideoTopic,
   isTrustedCandidate,
   meetsQualityThreshold,
   classifyUnsafeMedia,
@@ -246,17 +247,25 @@ function videoPreferThreshold(): number {
  * Runs the Gemini video judge on non-trusted, non-YouTube video candidates
  * (Commons, Internet Archive, NASA, Pixabay). YouTube already judges its own
  * results inside `youtubeAdapter`, so skipping it avoids a duplicate call.
- * Fails open automatically when no key is set or the judge is in cooldown.
+ * For unambiguous topics, fails open when no key is set or the judge is in
+ * cooldown. For ambiguous topics (disambiguated or single-token clean names),
+ * fails closed by dropping unjudged non-trusted videos so resolution falls
+ * back cleanly to a verified image instead of serving a homograph collision.
  */
 async function filterUnjudgedVideos(
   candidates: GatedCandidate[],
   profile: TopicProfile
 ): Promise<GatedCandidate[]> {
-  if (!isVideoJudgeEnabled()) return candidates;
   const unjudged = candidates.filter(
     (c) => c.kind === 'video' && c.source !== 'youtube' && !isTrustedCandidate(c)
   );
   if (unjudged.length === 0) return candidates;
+  const ambiguous = isAmbiguousVideoTopic(profile);
+  if (!isVideoJudgeEnabled()) {
+    if (!ambiguous) return candidates;
+    const dropSet = new Set(unjudged);
+    return candidates.filter((c) => !dropSet.has(c));
+  }
   const judgeInput = unjudged.map((c) => ({
     ref: c,
     title: c.title,
@@ -267,6 +276,10 @@ async function filterUnjudgedVideos(
     topicTitle: profile.title,
     topicSummary: profile.summary,
   });
+  if (judged.fallbackReason && ambiguous) {
+    const dropSet = new Set(unjudged);
+    return candidates.filter((c) => !dropSet.has(c));
+  }
   const keptRefs = new Set(judged.candidates.map((item) => item.ref));
   const dropped = new Set(unjudged.filter((c) => !keptRefs.has(c)));
   const scoreAdjustments = new Map<GatedCandidate, number>();
@@ -850,7 +863,7 @@ export async function searchMediaCandidates(
   const timer = setTimeout(() => controller.abort(), overallDeadline);
   const rungsLeft = mode === 'ingest' ? 3 : 2;
 
-  const entityPromise = resolveEntity(profile.clean, { force: false }).catch(() => null);
+  const entityPromise = resolveEntity(profile.disambiguator ? profile.title : profile.clean, { force: false }).catch(() => null);
   const adapters = applicableAdapters(profile);
   const results = await Promise.all(
     adapters.map((a) =>

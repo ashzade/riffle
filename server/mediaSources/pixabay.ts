@@ -160,6 +160,13 @@ export const pixabayAdapter: MediaSourceAdapter = {
     if (!apiKey || apiKey.length < 8) return [];
     if (!pixabaySpendAllowed(ctx.mode ?? 'ingest', topic.youtubePriority)) return [];
 
+    // Stock-footage libraries almost never contain specific disambiguated
+    // entities (e.g. "Aurora (aircraft)") and instead match the bare noun
+    // ("aurora borealis"). Skip Pixabay so Wikipedia/Commons/YouTube or the
+    // article image win cleanly.
+    const disambTokens = topic.disambiguator ? tokenizeTopic(topic.disambiguator) : [];
+    if (disambTokens.length > 0) return [];
+
     const cleanTitle = effectiveSearchQuery(topic) || topic.title;
     const cacheKey = `${cleanTitle}\u0000${topic.summary ? 'ctx' : 'plain'}`;
     const deadUrls = getFailedUrls();
@@ -197,9 +204,12 @@ export const pixabayAdapter: MediaSourceAdapter = {
       if (durationSec > maxDurationS) continue;
 
       const text = `${hit.name || ''} ${hit.tags || ''} ${hit.description || ''}`;
-      const { coverage } = nameCoverage(text, topic.tokens, topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []);
+      const { coverage } = nameCoverage(text, topic.tokens, disambTokens);
       if (coverage < minRelevance) continue;
-      if (durationSec < minDurationS && !(coverage >= 0.8)) continue; // strong matches may be short
+      // Only multi-token strong matches may waive the 30s floor: on 1-token
+      // titles (e.g. "Aurora"), any tangentially tagged clip hits coverage=1.
+      const strongMultiToken = topic.tokens.length >= 2 && coverage >= 0.8;
+      if (durationSec < minDurationS && !strongMultiToken) continue;
 
       const views = Number(hit.views) || 0;
       const likes = Number(hit.likes) || 0;
@@ -207,6 +217,11 @@ export const pixabayAdapter: MediaSourceAdapter = {
 
       const medium = hit.videos?.medium || hit.videos?.small || hit.videos?.large;
       if (!medium?.url) continue;
+
+      const categories = String(hit.tags || '')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
 
       const relevance = Math.min(coverage, 1);
       candidates.push({
@@ -220,6 +235,7 @@ export const pixabayAdapter: MediaSourceAdapter = {
         durationSec,
         title: (hit.name || hit.tags || cleanTitle).slice(0, 120),
         description: (hit.description || hit.tags || '').slice(0, 500),
+        categories: categories.length > 0 ? categories : undefined,
         license: 'Pixabay Content License',
         attribution: `Pixabay / ${hit.user || 'unknown'}`,
         features: { relevance, quality, visual: 0.5 },

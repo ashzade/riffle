@@ -95,8 +95,14 @@ function scheduleSave(): void {
   }, 2000);
 }
 
+function fallbackIndexKey(title: string): string {
+  const norm = normalizeTopic(title);
+  const clean = norm.clean.toLowerCase();
+  return norm.disambiguator ? `${clean} (${norm.disambiguator.toLowerCase()})` : clean;
+}
+
 function entryKey(topic: { qid?: string; title: string }): string {
-  return topic.qid || normalizeTopic(topic.title).clean.toLowerCase();
+  return topic.qid || fallbackIndexKey(topic.title);
 }
 
 function isAssetDead(a: IndexedAsset, deadUrls: Set<string>): boolean {
@@ -122,7 +128,7 @@ export function lookupIndexedAsset(
 
   const keys = [
     topic.qid,
-    normalizeTopic(topic.title).clean.toLowerCase(),
+    fallbackIndexKey(topic.title),
     ...(topic.instanceOf || []),
   ].filter(Boolean) as string[];
 

@@ -688,3 +688,299 @@ test('gateAndScore applies bounded judgeScore adjustment', () => {
   assert.ok(diff > 0.15 && diff <= 0.25, `expected bounded judgeScore delta (~0.1875), got ${diff}`);
 });
 
+test('Aurora (aircraft): passHardGates rejects borealis videos even when description mentions aircraft', () => {
+  const topic = makeTopic('Aurora (aircraft)', {
+    summary:
+      'Aurora is a rumored mid-1980s American reconnaissance aircraft. There is no substantial evidence that it was ever built or flown and it has been termed a myth.',
+  });
+
+  const borealisDescHit = makeCandidate({
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    durationSec: 19,
+    url: 'https://upload.wikimedia.org/commons/aurora-borealis.webm',
+    thumbnailUrl: 'https://upload.wikimedia.org/commons/aurora-borealis.jpg',
+    keys: ['https://upload.wikimedia.org/commons/aurora-borealis.webm'],
+    title: 'Aurora Borealis timelapse over forest',
+    description: 'Northern lights filmed from a commercial aircraft window',
+    categories: ['aurora', 'borealis', 'night sky'],
+    provenance: { query: 'Aurora', rung: 1, rank: 0 },
+  });
+
+  assert.equal(
+    passHardGates(borealisDescHit, {
+      deadUrls: new Set(),
+      topicTitle: topic.title,
+      topicTokens: topic.tokens,
+      disambiguator: topic.disambiguator,
+      topicSummary: topic.summary,
+    }).ok,
+    false
+  );
+
+  // Single-token title without disambiguator must still carry summary context.
+  const singleTokenTopic = makeTopic('Aurora', {
+    summary:
+      'Aurora is a rumored mid-1980s American reconnaissance aircraft. There is no substantial evidence that it was ever built or flown.',
+  });
+  assert.equal(
+    passHardGates(
+      { ...borealisDescHit, description: 'Northern lights timelapse in winter' },
+      {
+        deadUrls: new Set(),
+        topicTitle: singleTokenTopic.title,
+        topicTokens: singleTokenTopic.tokens,
+        topicSummary: singleTokenTopic.summary,
+      }
+    ).ok,
+    false
+  );
+
+  const onTopic = makeCandidate({
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    durationSec: 90,
+    url: 'https://upload.wikimedia.org/commons/aurora-aircraft.webm',
+    thumbnailUrl: 'https://upload.wikimedia.org/commons/aurora-aircraft.jpg',
+    keys: ['https://upload.wikimedia.org/commons/aurora-aircraft.webm'],
+    title: 'Aurora aircraft reconnaissance concept',
+    description: 'Rumored American spy plane from the 1980s',
+    provenance: { query: 'Aurora aircraft', rung: 0, rank: 0 },
+  });
+
+  assert.equal(
+    passHardGates(onTopic, {
+      deadUrls: new Set(),
+      topicTitle: topic.title,
+      topicTokens: topic.tokens,
+      disambiguator: topic.disambiguator,
+      topicSummary: topic.summary,
+    }).ok,
+    true
+  );
+});
+
+test('Aurora (aircraft): gateAndScore penalizes adjacent-sense collision even when aircraft is in title', async () => {
+  const { hasAdjacentSenseConflict } = await import('../server/mediaScoring.js');
+  const topic = makeTopic('Aurora (aircraft)', {
+    summary:
+      'Aurora is a rumored mid-1980s American reconnaissance aircraft. There is no substantial evidence that it was ever built or flown.',
+  });
+
+  assert.equal(hasAdjacentSenseConflict('Aurora Borealis viewed from an aircraft', topic), true);
+  assert.equal(hasAdjacentSenseConflict('Aurora aircraft documentary', topic), false);
+  assert.equal(hasAdjacentSenseConflict('Aurora rumored spy plane', topic), false);
+
+  const borealisFromPlane = makeCandidate({
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    durationSec: 90,
+    url: 'https://upload.wikimedia.org/commons/aurora-borealis-plane.webm',
+    thumbnailUrl: 'https://upload.wikimedia.org/commons/aurora-borealis-plane.jpg',
+    keys: ['https://upload.wikimedia.org/commons/aurora-borealis-plane.webm'],
+    title: 'Aurora Borealis viewed from an aircraft',
+    description: 'Northern lights over Alaska',
+    features: { relevance: 1, quality: 0.7, visual: 0.7 },
+    provenance: { query: 'Aurora aircraft', rung: 0, rank: 0 },
+  });
+
+  const cleanDoc = makeCandidate({
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    durationSec: 90,
+    url: 'https://upload.wikimedia.org/commons/aurora-doc.webm',
+    thumbnailUrl: 'https://upload.wikimedia.org/commons/aurora-doc.jpg',
+    keys: ['https://upload.wikimedia.org/commons/aurora-doc.webm'],
+    title: 'Aurora aircraft documentary',
+    description: 'Rumored 1980s reconnaissance aircraft',
+    features: { relevance: 1, quality: 0.7, visual: 0.7 },
+    provenance: { query: 'Aurora aircraft', rung: 0, rank: 0 },
+  });
+
+  const ranked = gateAndScore([borealisFromPlane, cleanDoc], topic, { deadUrls: new Set(), judge: false });
+  assert.equal(ranked.length, 2);
+  assert.equal(ranked[0].url, cleanDoc.url);
+  assert.ok(ranked[0].score - ranked[1].score >= 0.3);
+});
+
+test('pixabayAdapter skips disambiguated topics and enforces 30s floor on 1-token titles', async (t) => {
+  const { pixabayAdapter } = await import('../server/mediaSources/pixabay.js');
+  const origFetch = globalThis.fetch;
+  const origKey = process.env.PIXABAY_API_KEY;
+  process.env.PIXABAY_API_KEY = 'test-pixabay-key-12345';
+  let fetches = 0;
+
+  globalThis.fetch = (async () => {
+    fetches += 1;
+    return json({
+      hits: [
+        {
+          id: 9991,
+          duration: 19,
+          name: 'Aurora Borealis',
+          tags: 'aurora, borealis, northern lights',
+          description: 'Night sky timelapse',
+          views: 50000,
+          likes: 1000,
+          videos: { medium: { url: 'https://cdn.pixabay.com/aurora-19s.mp4', width: 1280, height: 720 } },
+        },
+        {
+          id: 9992,
+          duration: 45,
+          name: 'Aurora lights',
+          tags: 'aurora, sky, night',
+          description: 'Longer aurora timelapse',
+          views: 50000,
+          likes: 1000,
+          videos: { medium: { url: 'https://cdn.pixabay.com/aurora-45s.mp4', width: 1280, height: 720 } },
+        },
+      ],
+    });
+  }) as unknown as typeof fetch;
+
+  t.after(() => {
+    globalThis.fetch = origFetch;
+    if (origKey === undefined) delete process.env.PIXABAY_API_KEY;
+    else process.env.PIXABAY_API_KEY = origKey;
+  });
+
+  const disambiguated = await pixabayAdapter.search(makeTopic('Aurora (aircraft)'), {
+    signal: new AbortController().signal,
+    rungsLeft: 1,
+    mode: 'ingest',
+  });
+  assert.deepEqual(disambiguated, []);
+  assert.equal(fetches, 0, 'disambiguated topic must not even query Pixabay');
+
+  const singleToken = await pixabayAdapter.search(makeTopic('Aurora'), {
+    signal: new AbortController().signal,
+    rungsLeft: 1,
+    mode: 'ingest',
+  });
+  assert.deepEqual(
+    singleToken.map((c) => c.url),
+    ['https://cdn.pixabay.com/aurora-45s.mp4'],
+    '19s single-token clip must not waive the 30s floor'
+  );
+  assert.deepEqual(singleToken[0].categories, ['aurora', 'sky', 'night']);
+});
+
+test('mediaIndex keeps disambiguated topics isolated when qid is absent', async () => {
+  const {
+    _resetIndexForTesting,
+    lookupIndexedAsset,
+    recordResolution,
+    recordSignal,
+  } = await import('../server/mediaIndex.js');
+  _resetIndexForTesting();
+
+  const borealisTopic = makeTopic('Aurora (astronomy)', { qid: undefined });
+  const borealisVideo = makeCandidate({
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    durationSec: 45,
+    url: 'https://upload.wikimedia.org/commons/aurora-sky-index-test.webm',
+    thumbnailUrl: 'https://upload.wikimedia.org/commons/aurora-sky-index-test.jpg',
+    keys: ['https://upload.wikimedia.org/commons/aurora-sky-index-test.webm'],
+    title: 'Aurora Borealis',
+  });
+
+  recordResolution(borealisTopic, borealisVideo, 0.9);
+  // Promote to verified via impressions.
+  for (let i = 0; i < 6; i += 1) {
+    recordSignal({ type: 'media_view', url: borealisVideo.url, dwellMs: 9000 } as never, borealisVideo.keys);
+  }
+
+  assert.equal(lookupIndexedAsset({ title: 'Aurora (astronomy)' })?.url, borealisVideo.url);
+  assert.equal(lookupIndexedAsset({ title: 'Aurora (aircraft)' }), null);
+  assert.equal(lookupIndexedAsset({ title: 'Aurora' }), null);
+});
+
+test('youtubeAdapter fails closed on ambiguous topics when video judge falls back', async (t) => {
+  const { youtubeAdapter } = await import('../server/mediaSources/youtube.js');
+  const { _setVideoJudgeAdapter } = await import('../server/videoJudge.js');
+
+  const origFetch = globalThis.fetch;
+  const origYtKey = process.env.YOUTUBE_API_KEY;
+  const origGeminiKey = process.env.GEMINI_API_KEY;
+  const origLocalUrl = process.env.AI_CURATION_LOCAL_URL;
+  process.env.YOUTUBE_API_KEY = 'test-youtube-api-key-failclosed';
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.AI_CURATION_LOCAL_URL;
+  _setVideoJudgeAdapter(null);
+
+  globalThis.fetch = (async (input: unknown) => {
+    const urlStr = String(input);
+    if (urlStr.includes('/youtube/v3/search')) {
+      return json({
+        items: [
+          {
+            id: { videoId: 'aur11111111' },
+            snippet: {
+              title: 'Aurora aircraft reconnaissance documentary',
+              description: 'Rumored 1980s American aircraft',
+              channelTitle: 'AeroDoc',
+            },
+          },
+        ],
+      });
+    }
+    if (urlStr.includes('/youtube/v3/videos')) {
+      return json({
+        items: [
+          {
+            id: 'aur11111111',
+            snippet: {
+              title: 'Aurora aircraft reconnaissance documentary',
+              description: 'Rumored 1980s American aircraft',
+              channelTitle: 'AeroDoc',
+              channelId: 'chAero',
+              defaultAudioLanguage: 'en',
+            },
+            contentDetails: { duration: 'PT3M0S' },
+            statistics: { viewCount: '100000', likeCount: '4000' },
+            status: { embeddable: true },
+          },
+        ],
+      });
+    }
+    if (urlStr.includes('/youtube/v3/channels')) {
+      return json({
+        items: [
+          { id: 'chAero', snippet: { publishedAt: '2015-01-01T00:00:00Z' }, statistics: { subscriberCount: '500000' } },
+        ],
+      });
+    }
+    return json({});
+  }) as unknown as typeof fetch;
+
+  t.after(() => {
+    globalThis.fetch = origFetch;
+    _setVideoJudgeAdapter(null);
+    if (origYtKey === undefined) delete process.env.YOUTUBE_API_KEY;
+    else process.env.YOUTUBE_API_KEY = origYtKey;
+    if (origGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = origGeminiKey;
+    if (origLocalUrl === undefined) delete process.env.AI_CURATION_LOCAL_URL;
+    else process.env.AI_CURATION_LOCAL_URL = origLocalUrl;
+  });
+
+  const topic = makeTopic('Aurora (aircraft)', {
+    summary: 'Aurora is a rumored mid-1980s American reconnaissance aircraft.',
+  });
+  const detailed = await youtubeAdapter.searchDetailed!(topic, {
+    signal: new AbortController().signal,
+    rungsLeft: 1,
+    mode: 'ingest',
+  });
+  assert.deepEqual(detailed.candidates, [], 'unjudged ambiguous YouTube video must fail closed');
+  assert.ok(detailed.rejections?.some((r) => r.id === 'judge' && r.count === 1));
+});
+
+
+

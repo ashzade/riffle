@@ -28,7 +28,7 @@ import { DATA_DIR } from '../paths.js';
 import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
 import { effectiveSearchQuery, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
-import { videoMaxDurationS, cardFriendlyStartSec } from '../mediaScoring.js';
+import { videoMaxDurationS, cardFriendlyStartSec, isAmbiguousVideoTopic } from '../mediaScoring.js';
 import { judgeVideoCandidates } from '../videoJudge.js';
 import { logger } from '../logger.js';
 
@@ -681,16 +681,22 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
       topicTitle: topic.title,
       topicSummary: topic.summary,
     });
-    const judgeDropped = preJudge - judged.candidates.length;
-    if (judgeDropped > 0) bump('judge', judgeDropped);
-    candidates = judged.candidates.map((item, rank) => {
-      const s = judged.scores?.get(item);
-      const next = { ...item.ref, provenance: { ...item.ref.provenance, rank } };
-      if (s !== undefined) next.judgeScore = s;
-      return next;
-    });
+    const judgeFailedClosed = Boolean(judged.fallbackReason && isAmbiguousVideoTopic(topic));
+    if (judgeFailedClosed) {
+      if (preJudge > 0) bump('judge', preJudge);
+      candidates = [];
+    } else {
+      const judgeDropped = preJudge - judged.candidates.length;
+      if (judgeDropped > 0) bump('judge', judgeDropped);
+      candidates = judged.candidates.map((item, rank) => {
+        const s = judged.scores?.get(item);
+        const next = { ...item.ref, provenance: { ...item.ref.provenance, rank } };
+        if (s !== undefined) next.judgeScore = s;
+        return next;
+      });
+    }
 
-    const willCache = trueEmpty || candidates.length > 0; // D6: transient empties are never cached
+    const willCache = !judgeFailedClosed && (trueEmpty || candidates.length > 0); // D6: transient/fail-closed empties are never cached
     logger.info(
       {
         term: cleanTitle,
