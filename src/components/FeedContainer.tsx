@@ -690,7 +690,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       container.removeEventListener('wheel', handleWheel);
       clearTimeout(timeoutId);
     };
-  }, [topics, showIntroRow, rowOffset, initialFactIndexFor]);
+  }, [topics, showIntroRow, rowOffset, hasFrontRow, initialFactIndexFor]);
 
   const handleStartExploring = useCallback(() => {
     if (!onboardingCompletedRef.current) {
@@ -799,7 +799,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [scrollToTopic, handleStartExploring, openHelp, closeHelp, topics, rowOffset, showIntroRow]);
+  }, [scrollToTopic, handleStartExploring, openHelp, closeHelp, topics, rowOffset, showIntroRow, hasFrontRow]);
 
   const activeTopic = topics[activeTopicIndex];
 

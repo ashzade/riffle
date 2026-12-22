@@ -194,19 +194,23 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
   // What the media viewer renders: the hook's own media when usable,
   // otherwise the topic's fallback image as a plain image card.
-  const mediaCard = ownMediaUsable
-    ? card
-    : {
-        ...card,
-        mediaUrl: fallbackImage?.url,
-        mediaType: 'image' as const,
-        mediaTier: undefined,
-        mediaSource: 'Wikimedia Commons',
-        videoUrl: undefined,
-        videoThumbnailUrl: undefined,
-        youtubeVideoId: undefined,
-        mediaAttribution: fallbackImage?.attribution || 'Via Wikipedia',
-      };
+  const mediaCard = useMemo(
+    () =>
+      ownMediaUsable
+        ? card
+        : {
+            ...card,
+            mediaUrl: fallbackImage?.url,
+            mediaType: 'image' as const,
+            mediaTier: undefined,
+            mediaSource: 'Wikimedia Commons',
+            videoUrl: undefined,
+            videoThumbnailUrl: undefined,
+            youtubeVideoId: undefined,
+            mediaAttribution: fallbackImage?.attribution || 'Via Wikipedia',
+          },
+    [ownMediaUsable, card, fallbackImage],
+  );
 
   // A card the viewer cannot show: remember every key of what was on screen and
   // ask for the topic's own image instead (docs/mixed-media.md §3.3).
