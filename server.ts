@@ -1560,7 +1560,7 @@ async function startServer() {
   // deliver right now (≥1 card), in taxonomy order. Drives the e12s04 topic
   // picker's data-driven grid (empty groups stay hidden until harvest fills
   // them). Read-only and additive; same class as /api/flags (no auth).
-  app.get('/api/topics/serving-groups', (_req, res) => {
+  app.get('/api/topics/serving-groups', readLimiter, (_req, res) => {
     res.json({ groupsWithCards: getServableGroupsWithCards(getCardsInPool()) });
   });
 
@@ -1640,7 +1640,7 @@ async function startServer() {
   });
 
   // API Route: Fetch a server-upgraded curated deck by title when available
-  app.get('/api/topics/curated', (req, res) => {
+  app.get('/api/topics/curated', readLimiter, (req, res) => {
     const title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
     if (!title) {
       res.status(400).json({ error: 'Missing title' });
@@ -1661,7 +1661,7 @@ async function startServer() {
   // archive (docs/v2/phase_1) — a RETIRED topic resolves to a structured
   // `{ status: 'retired', topic }` payload instead of a 404, so shared links
   // never die. 404 only when the id was never in the archive.
-  app.get('/api/share/topic', async (req, res) => {
+  app.get('/api/share/topic', readLimiter, async (req, res) => {
     const cardId = typeof req.query.cardId === 'string' ? req.query.cardId : '';
     if (!cardId) {
       res.status(400).json({ error: 'Missing cardId' });

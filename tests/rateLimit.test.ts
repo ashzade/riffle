@@ -13,6 +13,9 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { isPageLoadRequest, limitMessage, LIMIT_POLICIES, resolveTrustProxy } from '../server/rateLimit';
 import { runAdapter } from '../server/mediaSources/index';
 
@@ -248,3 +251,31 @@ describe('media adapter timing (server/mediaSources/index.ts)', () => {
   });
 });
 
+
+describe('readLimiter registration (server.ts)', () => {
+  const serverSource = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'server.ts'), 'utf8');
+
+  function registrationSignature(route: string): string {
+    const needle = `app.get('${route}'`;
+    const start = serverSource.indexOf(needle);
+    assert.notEqual(start, -1, `route not found in server.ts: ${route}`);
+    const end = serverSource.indexOf('=>', start);
+    assert.notEqual(end, -1, `handler arrow not found for route: ${route}`);
+    return serverSource.slice(start, end);
+  }
+
+  it('guards each pool-read route with readLimiter before its handler', () => {
+    for (const route of [
+      '/api/topics/serving-groups',
+      '/api/topics/curated',
+      '/api/share/topic',
+      '/api/topics/:id/chapters',
+    ]) {
+      assert.match(
+        registrationSignature(route),
+        /app\.get\('[^']+',\s*readLimiter,/,
+        `${route} must register readLimiter before its handler`
+      );
+    }
+  });
+});
