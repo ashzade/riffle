@@ -1030,7 +1030,15 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
   const attributionText = resolvedAttribution || 'Public Domain Archive';
 
-  const isLightSurface = !hasDirectVideo && !hasYouTubeVideo && fitPolicy.showLightPlate;
+  const hasCardCaptionOverlay =
+    !hasDirectVideo &&
+    !hasYouTubeVideo &&
+    !imageFailed &&
+    Boolean(effectivePosterSrc) &&
+    Boolean(card.mediaCaption) &&
+    imageLoaded;
+  const isLightSurface =
+    !hasDirectVideo && !hasYouTubeVideo && fitPolicy.showLightPlate && !hasCardCaptionOverlay;
   const infoPosClass = wideLayout
     ? 'bottom-4 right-4'
     : hasDirectVideo
@@ -1135,6 +1143,65 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       )}
     </div>
   );
+
+  const useContainedLightPlate = isContained && fitPolicy.showLightPlate;
+  const subjectImageEl =
+    !imageFailed && effectivePosterSrc ? (
+      <img
+        key={effectivePosterSrc}
+        ref={imgRef}
+        src={effectivePosterSrc}
+        alt={card.mediaCaption || card.title}
+        loading={isActive ? 'eager' : 'lazy'}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        role="button"
+        tabIndex={0}
+        aria-label={`View full uncropped image: ${card.mediaCaption || card.title}`}
+        onPointerDown={(e) => {
+          imagePointerDownRef.current = { x: e.clientX, y: e.clientY };
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          const start = imagePointerDownRef.current;
+          imagePointerDownRef.current = null;
+          if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) {
+            return;
+          }
+          if (showAttributionSheet) {
+            setShowAttributionSheet(false);
+            return;
+          }
+          setIsImageModalOpen(true);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            setShowAttributionSheet(false);
+            setIsImageModalOpen(true);
+          }
+        }}
+        onLoad={(e) => {
+          const el = e.currentTarget;
+          if (el.naturalWidth > 0 && el.naturalHeight > 0) {
+            setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
+          }
+          setImageLoaded(true);
+          markViewed();
+        }}
+        onError={handlePosterError}
+        className={`block ${
+          useContainedLightPlate
+            ? `${fitPolicy.isSvg ? 'w-full h-full' : 'max-w-[100cqw] max-h-[100cqh] w-auto h-auto'} rounded-xl bg-[#EEF0EC] p-2 sm:p-3 shadow-[0_8px_28px_rgba(16,35,26,0.28)] object-contain object-center`
+            : isContained
+              ? 'w-full h-full object-contain object-center'
+              : 'w-full h-full object-cover object-[center_20%]'
+        } relative z-10 transition-opacity duration-500 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-[-2px] ${
+          imageLoaded ? 'opacity-100' : 'opacity-0'
+        }`}
+      />
+    ) : null;
 
   return (
     <div className={`w-full h-full ${className}`}>
@@ -1422,63 +1489,30 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               </div>
             )}
 
-            {!imageFailed && effectivePosterSrc ? (
-              <img
-                key={effectivePosterSrc}
-                ref={imgRef}
-                src={effectivePosterSrc}
-                alt={card.mediaCaption || card.title}
-                loading={isActive ? 'eager' : 'lazy'}
-                decoding="async"
-                referrerPolicy="no-referrer"
-                role="button"
-                tabIndex={0}
-                aria-label={`View full uncropped image: ${card.mediaCaption || card.title}`}
-                onPointerDown={(e) => {
-                  imagePointerDownRef.current = { x: e.clientX, y: e.clientY };
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const start = imagePointerDownRef.current;
-                  imagePointerDownRef.current = null;
-                  if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) {
-                    return;
-                  }
-                  if (showAttributionSheet) {
-                    setShowAttributionSheet(false);
-                    return;
-                  }
-                  setIsImageModalOpen(true);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setShowAttributionSheet(false);
-                    setIsImageModalOpen(true);
-                  }
-                }}
-                onLoad={(e) => {
-                  const el = e.currentTarget;
-                  if (el.naturalWidth > 0 && el.naturalHeight > 0) {
-                    setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
-                  }
-                  setImageLoaded(true);
-                  markViewed();
-                }}
-                onError={handlePosterError}
-                className={`block ${
-                  isContained
-                    ? `${
-                        fitPolicy.showLightPlate
-                          ? `${fitPolicy.isSvg ? 'w-full h-full' : 'max-w-full max-h-full w-auto h-auto'} rounded-xl bg-[#EEF0EC] p-2 sm:p-3 shadow-[0_8px_28px_rgba(16,35,26,0.28)]`
-                          : 'w-full h-full'
-                      } object-contain object-center`
-                    : 'w-full h-full object-cover object-[center_20%]'
-                } relative z-10 transition-opacity duration-500 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-[-2px] ${
-                  imageLoaded ? 'opacity-100' : 'opacity-0'
-                }`}
-              />
+            {subjectImageEl ? (
+              useContainedLightPlate ? (
+                <div className="relative w-full h-full flex items-center justify-center [container-type:size]">
+                  <div
+                    className={`relative inline-flex items-center justify-center max-w-full max-h-full ${
+                      fitPolicy.isSvg ? 'w-full h-full' : ''
+                    }`}
+                  >
+                    {subjectImageEl}
+                    {hasCardCaptionOverlay && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 rounded-b-xl pt-9 pb-2.5 px-11 bg-gradient-to-t from-[#10231A]/90 via-[#10231A]/65 via-60% to-transparent"
+                      >
+                        <p className="text-[12px] sm:text-[13px] font-sans font-normal text-[#F7F5EE] text-center leading-snug line-clamp-2 max-w-xl mx-auto">
+                          {card.mediaCaption}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                subjectImageEl
+              )
             ) : (
               /* Media unavailable fallback: explained state + retry */
               <div className={`relative w-full h-full ${wideLayout ? '' : 'pb-7'} flex flex-col items-center justify-center text-[#5B6B61] z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
@@ -1524,6 +1558,19 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               </div>
             )}
           </div>
+
+          {hasCardCaptionOverlay && !(isContained && fitPolicy.showLightPlate) && (
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-10 ${
+                wideLayout ? 'pb-4 px-14' : 'pb-9 pl-4 pr-12'
+              } bg-gradient-to-t from-[#10231A]/90 via-[#10231A]/65 via-60% to-transparent`}
+            >
+              <p className="text-[12px] sm:text-[13px] font-sans font-normal text-[#F7F5EE] text-center leading-snug line-clamp-2 max-w-xl mx-auto">
+                {card.mediaCaption}
+              </p>
+            </div>
+          )}
 
           {topLeftBadgeOverlay}
           {attributionSheet}
