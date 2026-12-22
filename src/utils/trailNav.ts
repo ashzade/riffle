@@ -1,9 +1,9 @@
 import { TopicDirectoryItem } from '../types';
 
 /**
- * V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): trail-stack +
- * insert-below-current navigation helpers. Kept pure so the exact feed
- * mutation order is unit-testable — App owns the state, these functions own
+ * V1 Related Topics rabbit hole (docs/v2/phase_5 task 1):
+ * insert-below-current navigation helper. Kept pure so the exact feed
+ * mutation order is unit-testable — App owns the state, this function owns
  * the rules.
  */
 
@@ -39,21 +39,4 @@ export function insertTopicBelowCurrent(
   if (originIndex < 0) originIndex = next.length - 1;
   next.splice(originIndex + 1, 0, newTopic);
   return { topics: next, targetIndex: originIndex + 1, alreadyPresent: false };
-}
-
-/**
- * The trail stack (docs/v2/phase_5 task 1): origin topic ids pushed when the
- * reader descends a related link / saved-topic jump, popped by "← Back to
- * feed". Rows survive in the feed (they are never removed), so popping
- * scrolls back to the origin row — whose horizontal position was preserved
- * in the DOM — i.e. the reader's exact previous position.
- */
-export function pushTrail(trail: string[], originTopicId: string | null): string[] {
-  return originTopicId ? [...trail, originTopicId] : trail;
-}
-
-export function popTrail(trail: string[]): { trail: string[]; popped: string | null } {
-  if (trail.length === 0) return { trail, popped: null };
-  const popped = trail[trail.length - 1];
-  return { trail: trail.slice(0, -1), popped };
 }

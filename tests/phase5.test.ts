@@ -3,7 +3,7 @@
  *
  *  - 3–5 resolved, valid, non-retired related topics (scored + same-category
  *    fallback top-up), stamped onto feed & share payloads
- *  - trail-stack insert-below-current navigation helpers
+ *  - insert-below-current navigation helper
  *  - device-only bookmark metadata / first-save disclosure (localStorage shim)
  *  - POST /api/bookmarks idempotency + DELETE /api/bookmarks (HTTP)
  */
@@ -13,11 +13,7 @@ import assert from 'node:assert/strict';
 import { resolveRelatedTopics } from '../server/relatedTopics.js';
 import { ArchiveStore, computeRelatedTopicIds } from '../server/archiveStore.js';
 import type { RiffleCard } from '../server/types.js';
-import {
-  insertTopicBelowCurrent,
-  pushTrail,
-  popTrail,
-} from '../src/utils/trailNav.js';
+import { insertTopicBelowCurrent } from '../src/utils/trailNav.js';
 import {
   upsertSavedMeta,
   removeSavedMeta,
@@ -296,22 +292,6 @@ test('insertTopicBelowCurrent: falls back to append when origin is unknown', () 
   const newTopic = topicItem('topic_new', 'R');
   const res = insertTopicBelowCurrent([t0], 'topic_missing', newTopic);
   assert.deepEqual(res.topics.map((t) => t.id), ['topic_0', 'topic_new']);
-});
-
-test('trail stack: push preserves order, pop returns to the exact origin', () => {
-  let trail: string[] = [];
-  trail = pushTrail(trail, 'topic_a');
-  trail = pushTrail(trail, 'topic_b');
-  assert.deepEqual(trail, ['topic_a', 'topic_b']);
-  const p1 = popTrail(trail);
-  assert.equal(p1.popped, 'topic_b', 'LIFO: deepest descent pops first');
-  assert.deepEqual(p1.trail, ['topic_a']);
-  const p2 = popTrail(p1.trail);
-  assert.equal(p2.popped, 'topic_a');
-  assert.deepEqual(p2.trail, []);
-  const p3 = popTrail([]);
-  assert.equal(p3.popped, null, 'empty stack pops nothing');
-  assert.equal(pushTrail([], null).length, 0, 'null origin pushes nothing');
 });
 
 // ============================================================================

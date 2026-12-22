@@ -34,7 +34,7 @@ import {
   getAllSavedMeta,
   mirrorBookmarkMutation,
 } from './services/bookmarkService';
-import { insertTopicBelowCurrent, pushTrail, popTrail } from './utils/trailNav';
+import { insertTopicBelowCurrent } from './utils/trailNav';
 import { SavedDrawer } from './components/SavedDrawer';
 import { FeedContainer } from './components/FeedContainer';
 import { TopicPicker } from './components/TopicPicker';
@@ -289,12 +289,7 @@ export default function App() {
   const [retiredLanding, setRetiredLanding] = useState(false);
   const [retiredTopicTitle, setRetiredTopicTitle] = useState<string | null>(null);
 
-  // V1 rabbit-hole trail stack (docs/v2/phase_5 task 1): origin topic ids
-  // pushed on every related-link / saved-topic jump; "← Back to feed" pops
-  // one and scrolls back to that row (its horizontal position is preserved
-  // in the DOM, so the reader lands exactly where they left off).
-  const [trail, setTrail] = useState<string[]>([]);
-  // Jump command to FeedContainer (related jump / back-to-feed / saved drawer).
+  // Jump command to FeedContainer (related jump / saved drawer).
   const [jumpRequest, setJumpRequest] = useState<{
     topicId: string;
     resetToFirst?: boolean;
@@ -1155,8 +1150,8 @@ export default function App() {
    * V1 rabbit-hole descent (docs/v2/phase_5 task 1): resolve the target
    * (server-resolved id first, title fallback otherwise), then EITHER jump to
    * the row if the topic is already in the feed OR insert it immediately
-   * below the reader's current row — and in both cases push the origin onto
-   * the trail stack and snap-scroll straight to Slide 0 of the target.
+   * below the reader's current row — and in both cases snap-scroll straight
+   * to Slide 0 of the target.
    */
   const descendIntoTopic = useCallback(
     (origin: TopicDirectoryItem | null, target: TopicDirectoryItem) => {
@@ -1171,7 +1166,6 @@ export default function App() {
         }
         return result.topics;
       });
-      setTrail((prev) => pushTrail(prev, origin?.id ?? null));
       requestJump(target.id, true);
     },
     [requestJump]
@@ -1202,19 +1196,10 @@ export default function App() {
     [descendIntoTopic]
   );
 
-  /** V1 "← Back to feed" (docs/v2/phase_5 task 1): pop the trail and return. */
-  const handleBackToFeed = useCallback(() => {
-    setTrail((prev) => {
-      const { trail: next, popped } = popTrail(prev);
-      if (popped) requestJump(popped, false);
-      return next;
-    });
-  }, [requestJump]);
-
   /**
    * V1 Saved drawer tap (docs/v2/phase_5 task 3): close the drawer and jump
    * into that topic in the reader (inserting it below the current row when it
-   * is not loaded) — with "← Back to feed" available to return.
+   * is not loaded).
    */
   const handleJumpToSavedTopic = useCallback(
     async (topicId: string, title: string) => {
@@ -1468,40 +1453,26 @@ export default function App() {
         </div>
       )}
 
-      {/* V1 rabbit-hole top chrome (docs/v2/phase_5 task 1): the quiet
-          "← Back to feed" pill (visible only while the trail stack is
-          non-empty) + the Saved entry point with its count badge. */}
-      {!deepLinkLoading && (trail.length > 0 || !isSummaryCardActive) && (
+      {/* Top chrome: the Saved entry point with its count badge. */}
+      {!deepLinkLoading && !isSummaryCardActive && (
         <div className="fixed top-3 right-3 md:top-4 md:right-4 z-[70] flex items-center gap-2">
-          {trail.length > 0 && (
-            <button
-              type="button"
-              onClick={handleBackToFeed}
-              className="h-11 min-h-[44px] md:h-9 px-4 rounded-full bg-[#10231A] text-[#F7F5EE] text-[13px] font-medium shadow-[0_6px_20px_rgba(16,35,26,0.25)] flex items-center gap-1.5 cursor-pointer hover:bg-[#1F7A4D] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-              aria-label="Back to feed"
-            >
-              <span aria-hidden="true">←</span> Back to feed
-            </button>
-          )}
-          {!isSummaryCardActive && (
-            <button
-              ref={savedDrawerTriggerRef}
-              type="button"
-              onClick={() => setSavedDrawerOpen(true)}
-              aria-label={`Saved topics${savedCardIds.size > 0 ? ` (${savedCardIds.size})` : ''}`}
-              title="Saved topics"
-              // story: e06s02 — 44px at mobile, 36px from `md:` up: the desktop header measured 36x36 against
-              // the house floor. The utility restores 44 without changing the visible button at any width.
-              className="relative riffle-hit-44 h-11 w-11 md:h-9 md:w-9 rounded-full bg-[#F7F5EE]/95 backdrop-blur flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-            >
-              <LibraryBig className={`w-[18px] h-[18px] ${savedCardIds.size > 0 ? 'text-[#18623D]' : 'text-[#5B6B61]'}`} />
-              {savedCardIds.size > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#18623D] text-white text-[11px] font-mono font-medium flex items-center justify-center">
-                  {savedCardIds.size}
-                </span>
-              )}
-            </button>
-          )}
+          <button
+            ref={savedDrawerTriggerRef}
+            type="button"
+            onClick={() => setSavedDrawerOpen(true)}
+            aria-label={`Saved topics${savedCardIds.size > 0 ? ` (${savedCardIds.size})` : ''}`}
+            title="Saved topics"
+            // story: e06s02 — 44px at mobile, 36px from `md:` up: the desktop header measured 36x36 against
+            // the house floor. The utility restores 44 without changing the visible button at any width.
+            className="relative riffle-hit-44 h-11 w-11 md:h-9 md:w-9 rounded-full bg-[#F7F5EE]/95 backdrop-blur flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+          >
+            <LibraryBig className={`w-[18px] h-[18px] ${savedCardIds.size > 0 ? 'text-[#18623D]' : 'text-[#5B6B61]'}`} />
+            {savedCardIds.size > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#18623D] text-white text-[11px] font-mono font-medium flex items-center justify-center">
+                {savedCardIds.size}
+              </span>
+            )}
+          </button>
         </div>
       )}
 
