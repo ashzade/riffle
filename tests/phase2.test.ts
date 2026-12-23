@@ -315,6 +315,24 @@ test('reorderFactsToSourceOrder: restores article order for LLM-emitted facts', 
   );
 });
 
+test('reorderFactsToSourceOrder: prefers explicit sourceCandidateIndex for paraphrased facts', () => {
+  const candidates = [
+    { text: 'Original early passage about survey methods.', sourceOrder: 0 },
+    { text: 'Original middle passage about radio silence.', sourceOrder: 1 },
+    { text: 'Original closing passage about modern exhibits.', sourceOrder: 2 },
+  ];
+  const facts: RiffleFact[] = [
+    fact('c', 'Heavily reworded closing takeaway.'),
+    fact('a', 'Completely rewritten opening note.'),
+    fact('b', 'Paraphrased middle turning point.'),
+  ];
+  const ordered = reorderFactsToSourceOrder(facts, candidates, [2, 0, 1]);
+  assert.deepEqual(
+    ordered.map((f) => f.id),
+    ['a', 'b', 'c']
+  );
+});
+
 // ============================================================================
 // 7. Strongly related topic graph
 // ============================================================================

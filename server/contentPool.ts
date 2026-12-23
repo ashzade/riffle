@@ -14,7 +14,7 @@ import {
   isWikimediaUiArtifactUrl,
 } from '../src/utils/mediaIdentity.js';
 import { normalizeMediaSlots, type MediaSlotFields } from '../src/utils/mediaSlots.js';
-import { buildTakeaways, estimateReadSeconds } from './chronology.js';
+import { buildTakeaways, estimateReadSeconds, orderFactsChronologically } from './chronology.js';
 import { detectDisputeLabel } from './eligibility.js';
 import {
   assessTopicSafety,
@@ -417,10 +417,21 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
  */
 export function reorderFactsToSourceOrder(
   facts: RiffleFact[],
-  candidates: Array<{ text: string; sourceOrder?: number }>
+  candidates: Array<{ text: string; sourceOrder?: number }>,
+  candidateIndices?: Array<number | undefined>
 ): RiffleFact[] {
   const used = new Set<number>();
-  const orderOf = (fact: RiffleFact): number | null => {
+  const orderOf = (fact: RiffleFact, factIdx: number): number | null => {
+    const explicitIdx = candidateIndices?.[factIdx];
+    if (
+      typeof explicitIdx === 'number' &&
+      Number.isInteger(explicitIdx) &&
+      explicitIdx >= 0 &&
+      explicitIdx < candidates.length
+    ) {
+      used.add(explicitIdx);
+      return candidates[explicitIdx].sourceOrder ?? explicitIdx;
+    }
     const tokens = new Set(
       (fact.text || '')
         .toLowerCase()
@@ -454,8 +465,8 @@ export function reorderFactsToSourceOrder(
 
   const anchored: Array<{ fact: RiffleFact; order: number }> = [];
   const unanchored: RiffleFact[] = [];
-  facts.forEach((fact) => {
-    const order = orderOf(fact);
+  facts.forEach((fact, idx) => {
+    const order = orderOf(fact, idx);
     if (order == null) unanchored.push(fact);
     else anchored.push({ fact, order });
   });
@@ -1054,6 +1065,7 @@ export async function fetchWikipediaCard(
 
     // 5. Optional primary LLM curation at harvest (Decision 8), with strict grounding & fallback
     let finalFacts: RiffleFact[] = [];
+    let llmCandidateIndices: Array<number | undefined> | undefined;
     let usedLlmForCard = false;
     let curationProvider: 'local' | 'gemini' | 'deterministic' = 'deterministic';
     if (isAiCurationEnabled() && pipeline.shortlisted.length >= MIN_FACTS) {
@@ -1074,6 +1086,7 @@ export async function fetchWikipediaCard(
       if (aiResult.usedLlm && aiResult.facts.length >= MIN_FACTS) {
         usedLlmForCard = true;
         curationProvider = getLocalLlmBaseUrl() ? 'local' : 'gemini';
+        llmCandidateIndices = aiResult.facts.map((f) => f.sourceCandidateIndex);
         console.log(`[AiCurator] "${canonicalTitle}" curated ${aiResult.facts.length} facts via LLM (${curationProvider}).`);
         finalFacts = aiResult.facts.map((f, idx) => ({
           id: generateCardId(canonicalTitle, 100 + idx),
@@ -1114,13 +1127,16 @@ export async function fetchWikipediaCard(
         labelSource: item.labelSource,
       }));
     } else {
-      // LLM-curation path: the model may emit facts in any order — re-anchor
-      // each to its source candidate and restore the article's section order.
-      finalFacts = reorderFactsToSourceOrder(finalFacts, pipeline.shortlisted);
+      // LLM-curation path: re-anchor via explicit sourceCandidateIndex first
+      // (token-overlap fallback), restoring article section order.
+      finalFacts = reorderFactsToSourceOrder(finalFacts, pipeline.shortlisted, llmCandidateIndices);
     }
 
     // Hard 5-fact floor: never pad with weak sentences
     if (finalFacts.length < MIN_FACTS) return null;
+
+    // Enforce smooth narrative arc + forward chronological flow (background -> event -> outcome).
+    finalFacts = orderFactsChronologically(finalFacts);
 
     // Pair per-fact archival media (section-aware, keyword-verified —
     // Phase 2: no round-robin fallback; unverified facts stay text-only).

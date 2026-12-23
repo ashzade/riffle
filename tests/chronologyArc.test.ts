@@ -33,6 +33,19 @@ test('extractTemporalMarkers rejects implausible numbers as years', () => {
   assert.deepEqual(m.relative, []);
 });
 
+test('extractTemporalMarkers and orderFactsChronologically handle BC/BCE before AD/CE', () => {
+  assert.deepEqual(extractTemporalMarkers('Built around 400 BC and altered in 150 BCE.').years, [-400, -150]);
+  const ordered = orderFactsChronologically([
+    fact('modern', 'In 1901 divers recovered the bronze gears.'),
+    fact('later-bc', 'By 100 BCE artisans refined the dial.'),
+    fact('early-bc', 'Around 300 BC scholars proposed the early model.'),
+  ]);
+  assert.deepEqual(
+    ordered.map((f) => f.id),
+    ['early-bc', 'later-bc', 'modern']
+  );
+});
+
 test('classifyArcStage trusts keyword scores over the positional hint', () => {
   // Background wording wins even though the positional hint says outcome.
   assert.equal(

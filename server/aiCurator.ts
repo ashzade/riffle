@@ -168,6 +168,7 @@ const CURATION_SYSTEM_INSTRUCTION = [
   '3. Assign each fact a short uppercase label from: DISCOVERY, ANOMALY, MYSTERY, CONTROVERSY, MISCONCEPTION, MECHANISM, ORIGIN, TURNING POINT, LEGACY, or FACT.',
   '4. Do NOT select episode counts, broadcast schedules, birth/death lists, or generic lead-paragraph definitions.',
   '5. Set skip=true if the article lacks at least 5 genuinely interesting, verifiable facts.',
+  '6. Order facts into a smooth narrative arc (Background/Origin -> Key Event/Turning Point -> Discovery/Outcome/Legacy) and keep explicit dates/years moving forward chronologically without jumping back and forth in time.',
   FEW_SHOT_DYK_EXAMPLES,
 ].join('\n');
 

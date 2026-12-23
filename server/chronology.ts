@@ -17,7 +17,7 @@ export type ArcStage = 'background' | 'event' | 'outcome';
 
 const ARC_STAGE_RANK: Record<ArcStage, number> = { background: 0, event: 1, outcome: 2 };
 
-const YEAR_RE = /\b(\d{3,4})\s?(?:BC|BCE|AD|CE)?\b/gi;
+const YEAR_RE = /\b(\d{3,4})\s?(BC|BCE|AD|CE)?\b/gi;
 
 const RELATIVE_KEYWORDS = [
   'before', 'prior to', 'earlier', 'subsequently', 'afterwards', 'later',
@@ -34,8 +34,13 @@ export function extractTemporalMarkers(sentence: string): TemporalMarkers {
   const years: number[] = [];
   const maxYear = new Date().getFullYear() + 1;
   for (const m of sentence.matchAll(YEAR_RE)) {
-    const y = Number(m[1]);
-    if (y >= 100 && y <= maxYear) years.push(y);
+    const rawYear = Number(m[1]);
+    const isBce = m[2] != null && /^BCE?$/i.test(m[2]);
+    if (isBce && rawYear >= 1 && rawYear <= 9999) {
+      years.push(-rawYear);
+    } else if (rawYear >= 100 && rawYear <= maxYear) {
+      years.push(rawYear);
+    }
   }
   const lower = sentence.toLowerCase();
   const relative = RELATIVE_KEYWORDS.filter((kw) => new RegExp(`\\b${kw}\\b`).test(lower));
@@ -85,27 +90,38 @@ export function classifyArcStage(sentence: string, positionalHint: ArcStage): Ar
   return (hinted ?? top[0])[0];
 }
 
+const NO_YEAR = Number.MAX_SAFE_INTEGER;
+
+function chronologyBucket(stage: ArcStage, firstYear: number): number {
+  if (firstYear !== NO_YEAR) return 1;
+  if (stage === 'background') return 0;
+  if (stage === 'event') return 2;
+  return 3;
+}
+
 /**
- * Orders facts into the deterministic narrative arc:
- *   Background / Origin -> Key Event / Core Finding -> Outcome / Impact
- * Stable sort guarantees facts with no temporal signal keep their original
- * relative order (Wikipedia prose is already roughly chronological).
+ * Orders facts into a smooth, non-jumping narrative arc:
+ *   undated background -> dated facts (strictly chronological) -> undated event -> undated outcome
+ * Strictly transitive and stable on ties.
  */
 export function orderFactsChronologically(facts: RiffleFact[]): RiffleFact[] {
   const staged = facts.map((fact, index) => {
     const stage = classifyArcStage(fact.text, positionalStage(index, facts.length));
+    const firstYear = extractTemporalMarkers(fact.text).years[0] ?? NO_YEAR;
     return {
       fact,
       stage,
-      firstYear: extractTemporalMarkers(fact.text).years[0] ?? Number.MAX_SAFE_INTEGER,
+      firstYear,
+      bucket: chronologyBucket(stage, firstYear),
       index,
     };
   });
 
   staged.sort(
     (a, b) =>
-      ARC_STAGE_RANK[a.stage] - ARC_STAGE_RANK[b.stage] ||
+      a.bucket - b.bucket ||
       a.firstYear - b.firstYear ||
+      ARC_STAGE_RANK[a.stage] - ARC_STAGE_RANK[b.stage] ||
       a.index - b.index
   );
 
