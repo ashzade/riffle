@@ -169,6 +169,7 @@ const CURATION_SYSTEM_INSTRUCTION = [
   '4. Do NOT select episode counts, broadcast schedules, birth/death lists, or generic lead-paragraph definitions.',
   '5. Set skip=true if the article lacks at least 5 genuinely interesting, verifiable facts.',
   '6. Order facts into a smooth narrative arc (Background/Origin -> Key Event/Turning Point -> Discovery/Outcome/Legacy) and keep explicit dates/years moving forward chronologically without jumping back and forth in time.',
+  '7. Keep every card self-contained: when mentioning a secondary person, place, acronym, or specialized term not already named in the article title, include a brief inline referent using ONLY wording supported by that source candidate (avoid ungrounded additions and avoid depending on the previous card to understand it).',
   FEW_SHOT_DYK_EXAMPLES,
 ].join('\n');
 
