@@ -243,17 +243,17 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           'radial-gradient(ellipse 95% 42% at 50% 0%, rgba(207, 232, 213, 0.78) 0%, rgba(207, 232, 213, 0.25) 55%, rgba(247, 245, 238, 0) 100%)',
       }}
     >
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col justify-between px-6 sm:px-8 pt-[max(1.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] max-w-xl mx-auto w-full">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col justify-between px-6 sm:px-8 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] max-w-xl mx-auto w-full">
         {/* Top Hero: Fanned Deck + Wordmark + Definition */}
-        <div className="flex flex-col items-center text-center pt-1 sm:pt-3">
+        <div className="flex flex-col items-center text-center">
           {/* Fanned 4-Card Deck Illustration */}
           <div
-            className="relative w-[240px] sm:w-[264px] h-[176px] sm:h-[192px] mb-4 sm:mb-5 shrink-0"
+            className="relative w-[216px] sm:w-[264px] h-[152px] sm:h-[192px] mb-3 sm:mb-5 shrink-0"
             aria-hidden="true"
           >
             {/* Card 1: Back-most sage green */}
             <div
-              className="absolute left-[18px] top-[18px] w-[112px] sm:w-[122px] h-[142px] sm:h-[154px] rounded-[18px] bg-[#95CDA8] shadow-[0_8px_20px_rgba(16,35,26,0.08)] p-3.5 text-left origin-bottom"
+              className="absolute left-[15px] top-[14px] w-[102px] sm:w-[122px] h-[122px] sm:h-[154px] rounded-[18px] bg-[#95CDA8] shadow-[0_8px_20px_rgba(16,35,26,0.08)] p-3.5 text-left origin-bottom"
               style={{ transform: 'rotate(-16deg)' }}
             >
               <FanRibs tone="dark" />
@@ -261,7 +261,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
 
             {/* Card 2: Mint */}
             <div
-              className="absolute left-[46px] top-[11px] w-[112px] sm:w-[122px] h-[142px] sm:h-[154px] rounded-[18px] bg-[#CFE8D5] shadow-[0_8px_20px_rgba(16,35,26,0.09)] p-3.5 text-left origin-bottom"
+              className="absolute left-[39px] top-[9px] w-[102px] sm:w-[122px] h-[122px] sm:h-[154px] rounded-[18px] bg-[#CFE8D5] shadow-[0_8px_20px_rgba(16,35,26,0.09)] p-3.5 text-left origin-bottom"
               style={{ transform: 'rotate(-6.5deg)' }}
             >
               <FanRibs tone="dark" />
@@ -269,7 +269,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
 
             {/* Card 3: Lime */}
             <div
-              className="absolute left-[74px] top-[8px] w-[112px] sm:w-[122px] h-[142px] sm:h-[154px] rounded-[18px] bg-[#C6F04A] shadow-[0_10px_22px_rgba(16,35,26,0.1)] p-3.5 text-left origin-bottom"
+              className="absolute left-[63px] top-[7px] w-[102px] sm:w-[122px] h-[122px] sm:h-[154px] rounded-[18px] bg-[#C6F04A] shadow-[0_10px_22px_rgba(16,35,26,0.1)] p-3.5 text-left origin-bottom"
               style={{ transform: 'rotate(4deg)' }}
             >
               <FanRibs tone="dark" />
@@ -277,7 +277,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
 
             {/* Card 4: Front-most Paper / White card */}
             <div
-              className="absolute left-[104px] top-[14px] w-[116px] sm:w-[126px] h-[146px] sm:h-[158px] rounded-[18px] bg-[#FDFCF9] border border-[#10231A]/6 shadow-[0_12px_28px_rgba(16,35,26,0.12)] p-3.5 sm:p-4 text-left origin-bottom flex flex-col"
+              className="absolute left-[87px] top-[11px] w-[106px] sm:w-[126px] h-[126px] sm:h-[158px] rounded-[18px] bg-[#FDFCF9] border border-[#10231A]/6 shadow-[0_12px_28px_rgba(16,35,26,0.12)] p-3.5 sm:p-4 text-left origin-bottom flex flex-col"
               style={{ transform: 'rotate(14deg)' }}
             >
               <span className="block font-mono font-medium text-[11px] leading-[1.3] tracking-[0.14em] uppercase text-[#5B6B61] mb-2">
@@ -296,27 +296,27 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           </div>
 
           {/* Wordmark */}
-          <h1 className="text-[44px] sm:text-[50px] font-display font-bold tracking-tight text-[#10231A] leading-none">
+          <h1 className="text-[40px] sm:text-[50px] font-display font-bold tracking-tight text-[#10231A] leading-none">
             Riffle
           </h1>
 
           {/* Pronunciation */}
-          <p className="mt-2 font-mono text-[13px] font-normal tracking-[0.04em] text-[#5B6B61]">
+          <p className="mt-1.5 font-mono text-[13px] font-normal tracking-[0.04em] text-[#5B6B61]">
             verb &middot; /&apos;r&#618;f.&#601;l/
           </p>
 
           {/* Definition / Tagline */}
-          <p className="mt-3.5 text-[17px] sm:text-[18px] font-sans font-normal text-[#10231A] leading-[1.55] w-full min-w-[min(400px,100%)] max-w-[460px]">
+          <p className="mt-2.5 text-[17px] sm:text-[18px] font-sans font-normal text-[#10231A] leading-[1.45] w-full min-w-[min(400px,100%)] max-w-[460px]">
             To turn over pages or cards quickly and casually.
           </p>
-          <p className="mt-2 text-[14px] sm:text-[15px] font-sans font-normal text-[#10231A] leading-[1.55] w-full min-w-[min(400px,100%)] max-w-[460px]">
+          <p className="mt-1.5 text-[14px] sm:text-[15px] font-sans font-normal text-[#10231A] leading-[1.45] w-full min-w-[min(400px,100%)] max-w-[460px]">
             Bite-sized history and science, one flip at a time.
           </p>
         </div>
 
         {/* Middle: Core Mechanics in a Card */}
-        <div className="my-4 sm:my-5 rounded-[20px] sm:rounded-[24px] bg-white/75 border border-[#10231A]/12 shadow-[0_8px_24px_rgba(16,35,26,0.06)] px-5 sm:px-6 py-4 sm:py-5">
-          <ul className="space-y-3.5 sm:space-y-4">
+        <div className="my-3 sm:my-5 rounded-[20px] sm:rounded-[24px] bg-white/75 border border-[#10231A]/12 shadow-[0_8px_24px_rgba(16,35,26,0.06)] px-5 sm:px-6 py-3.5 sm:py-5">
+          <ul className="space-y-3 sm:space-y-4">
             {/* 1 — Swipe up */}
             <li className="flex items-center gap-4">
               <span
@@ -362,21 +362,12 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           </ul>
         </div>
 
-        {/* Bottom: Principle Chips + Full-Width Primary CTA */}
-        <div className="flex flex-col items-center gap-3.5 pt-2">
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
-              Human-written, no AI summaries
-            </span>
-            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
-              Free, open media
-            </span>
-          </div>
-
+        {/* Bottom: Full-Width Primary CTA first, then principle chips below it */}
+        <div className="flex flex-col items-center gap-2.5">
           <button
             type="button"
             onClick={isHelpMode ? (onCloseHelp ?? onStartExploring) : onStartExploring}
-            className="w-full h-14 rounded-full bg-[#18623D] hover:bg-[#134C2F] text-[#F7F5EE] font-mono font-medium text-[15px] tracking-[0.03em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+            className="w-full h-12 rounded-full bg-[#18623D] hover:bg-[#134C2F] text-[#F7F5EE] font-mono font-medium text-[15px] tracking-[0.03em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
             title={isHelpMode ? 'Back to topic' : 'Start scrolling the feed'}
           >
             {isHelpMode ? (
@@ -391,6 +382,14 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               </>
             )}
           </button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="px-3.5 py-1 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+              Human-written, no AI summaries
+            </span>
+            <span className="px-3.5 py-1 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+              Free, open media
+            </span>
+          </div>
         </div>
       </div>
     </section>

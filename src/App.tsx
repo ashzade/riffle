@@ -163,6 +163,9 @@ export default function App() {
   // startup; capture that at mount so the picker opens only if the intro
   // actually showed this session (a deep link never shows it).
   const introShowedThisSessionRef = useRef(cadence.shouldShowIntro);
+  // True only while the intro row is the active snap row (FeedContainer
+  // reports it); hides the Saved chrome on the intro alone.
+  const [isIntroVisible, setIsIntroVisible] = useState(cadence.shouldShowIntro);
   const visitRecordedRef = useRef(false);
   // e07s02: the saved-drawer trigger — the drawer's focus-restore target.
   const savedDrawerTriggerRef = useRef<HTMLButtonElement>(null);
@@ -1432,6 +1435,7 @@ export default function App() {
             initialTopicId={deepLinkTopicId ?? undefined}
             onMediaReplaced={handleMediaReplaced}
             showIntroRow={cadence.shouldShowIntro}
+            onIntroVisibilityChange={setIsIntroVisible}
             isFirstVisit={!cadence.isRepeatVisit}
             retiredLanding={retiredLanding}
             retiredTopicTitle={retiredTopicTitle}
@@ -1453,7 +1457,7 @@ export default function App() {
       )}
 
       {/* Top chrome: the Saved entry point with its count badge. */}
-      {!deepLinkLoading && !isSummaryCardActive && (
+      {!deepLinkLoading && !isSummaryCardActive && !isIntroVisible && (
         <div
           className={
             mode === 'tablet-portrait'

@@ -112,6 +112,9 @@ interface FeedContainerProps {
   onMediaReplaced?: (topicId: string, cardId: string, media: ReplacementMedia) => void;
   /** Section 2: Whether the full-screen IntroCard mounts as Row 0 */
   showIntroRow?: boolean;
+  /** Reports whether the intro row is the currently snapped (active) row —
+   *  true only while Row 0 is visible, not merely mounted. */
+  onIntroVisibilityChange?: (visible: boolean) => void;
   /**
    * V1 retired shared-link landing (docs/v2/phase_4 task 2): the deep-linked
    * topic was retired/unknown — mount the landing card as the first row.
@@ -177,6 +180,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   initialTopicId,
   onMediaReplaced,
   showIntroRow = true,
+  onIntroVisibilityChange,
   retiredLanding = false,
   retiredTopicTitle,
   onOnboardingComplete,
@@ -247,6 +251,17 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const onLoadMoreTopicsRef = useRef(onLoadMoreTopics);
   const onOnboardingCompleteRef = useRef(onOnboardingComplete);
   const onHelpOpenedRef = useRef(onHelpOpened);
+  const onIntroVisibilityChangeRef = useRef(onIntroVisibilityChange);
+  useEffect(() => {
+    onIntroVisibilityChangeRef.current = onIntroVisibilityChange;
+  }, [onIntroVisibilityChange]);
+
+  // Intro visibility follows the snapped row, not mounting: activeTopicIndex
+  // is INTRO_ROW_INDEX only while Row 0 is the active snap row.
+  useEffect(() => {
+    onIntroVisibilityChangeRef.current?.(Boolean(showIntroRow) && activeTopicIndex === INTRO_ROW_INDEX);
+  }, [showIntroRow, activeTopicIndex]);
+
   const onVerticalNavigationRef = useRef(onVerticalNavigation);
   const onActiveSummaryChangeRef = useRef(onActiveSummaryChange);
   const topicsLengthRef = useRef(topics.length);

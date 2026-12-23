@@ -29,12 +29,17 @@ import {
   gateLiveTopics,
 } from '../server/wikiSafety.js';
 import { cardSafetyVerdict, evaluateArchiveServability } from '../server/servingIndex.js';
+import { resetWikiRateLimitForTesting } from '../server/wikimediaShared.js';
 import { fetchBatchTopicMetadata } from '../server/contentPool.js';
 import type { RiffleCard } from '../server/types.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = realFetch;
+  // The 429 probe test trips fetchWikimedia's module-global cooldown; without
+  // a reset, later tests' stubbed fetches short-circuit as synthetic 429s and
+  // the gate under test fails open on missing signals.
+  resetWikiRateLimitForTesting();
 });
 
 type Handler = (url: string) => unknown;
