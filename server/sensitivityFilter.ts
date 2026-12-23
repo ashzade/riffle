@@ -139,11 +139,32 @@ export function loadSensitivityConfig(): SensitivityConfig {
   };
 }
 
+/**
+ * Wikipedia maintenance/housekeeping categories frequently carry recent years
+ * (e.g. "Category:Use dmy dates from March 2014", "Category:Articles with dead
+ * external links from 2014") that say nothing about when an event happened.
+ * Unconditional `excluded_category` rules still inspect all raw categories.
+ */
+const MAINTENANCE_CATEGORY_PATTERN =
+  /\b(?:articles (?:with|needing|lacking|containing|to be|marked)|all articles|use (?:dmy|mdy|british english|american english|canadian english|australian english|oxford spelling) dates|cs1\b|webarchive|wikipedia\b|pages (?:using|with)|short description|commons category|wikidata|engvarb|stubs?\b|redirects\b|harv and sfn|dead external links|citation|unsourced|cleanup|accuracy disputes|good articles|featured articles|infobox)\b/i;
+
+function isMaintenanceCategory(category: string): boolean {
+  return MAINTENANCE_CATEGORY_PATTERN.test(category);
+}
+
+/** All four-digit year tokens (1900–2099) found in `text`. */
+function findYears(text: string): number[] {
+  const years: number[] = [];
+  for (const match of text.matchAll(YEAR_PATTERN)) {
+    years.push(Number.parseInt(match[0], 10));
+  }
+  return years;
+}
+
 /** First recent year (≥ cutoff) across texts in order, or null. */
 function findRecentYear(texts: string[], cutoffYear: number): number | null {
   for (const text of texts) {
-    for (const match of text.matchAll(YEAR_PATTERN)) {
-      const year = Number.parseInt(match[0], 10);
+    for (const year of findYears(text)) {
       if (year >= cutoffYear) return year;
     }
   }
@@ -193,8 +214,18 @@ export function isTitleSensitivityExcluded(
   }
 
   // Rule 1: recency-coupled — a recent year AND a sensitive keyword.
-  const texts = [title, ...categories];
   const cutoffYear = currentYear - config.recencyWindowYears;
+  const titleYears = findYears(title);
+  // If the title itself explicitly dates the event before the cutoff (e.g.
+  // "1953 Skyways Avro York disappearance"), do not let a later year found
+  // only in a category (e.g. a later memorial, link, or cleanup tag) reclassify
+  // the historical event as recent.
+  if (titleYears.length > 0 && titleYears.every((y) => y < cutoffYear)) {
+    return { excluded: false };
+  }
+
+  const eventCategories = categories.filter((c) => !isMaintenanceCategory(c));
+  const texts = [title, ...eventCategories];
   const recentYear = findRecentYear(texts, cutoffYear);
   if (recentYear === null) return { excluded: false };
   const keyword = findKeyword(texts, config.sensitiveKeywords);

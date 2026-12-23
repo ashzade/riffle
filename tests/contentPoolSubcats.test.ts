@@ -35,7 +35,9 @@ const {
   SUBCATS_PER_CATEGORY_PER_REFRESH,
   selectSubcatsForWalk,
   walkSubcategoriesOf,
+  resetSubcatCacheForTesting,
 } = await import('../server/contentPool.js');
+const { resetWikiRateLimitForTesting } = await import('../server/wikimediaShared.js');
 const { defaultSensitivityConfig } = await import('../server/sensitivityFilter.js');
 const { normalizeTopicKey } = await import('../server/textUtils.js');
 import type { HarvestRunState } from '../server/contentPool.js';
@@ -353,4 +355,53 @@ test('walkSubcategoriesOf: members already in the pool never reach the metadata 
   assert.ok(!requested.includes('Bolide of Example'));
   assert.ok(requested.includes('Example Meteorite'));
   assert.ok(urls.some((u) => u.includes('/rest_v1/page/summary/') && u.includes(encodeURIComponent('Example Meteorite'))));
+});
+
+test('walkSubcategoriesOf: caches discovered subcategories and skips re-discovery', async () => {
+  resetSubcatCacheForTesting();
+  resetWikiRateLimitForTesting();
+  const urls = installStubFetch((u) => {
+    if (u.includes('cmtype=subcat')) {
+      return {
+        body: { query: { categorymembers: [{ title: 'Category:Cached Subcat Alpha' }] } },
+      };
+    }
+    if (u.includes('cmtype=page')) {
+      return { body: { query: { categorymembers: [] } } };
+    }
+    throw new Error(`unexpected stub URL: ${u}`);
+  });
+
+  await walkSubcategoriesOf('Category:Prophecy', 'CULTURAL_LORE', makeState());
+  await walkSubcategoriesOf('Category:Prophecy', 'CULTURAL_LORE', makeState());
+
+  const discoveryCalls = urls.filter((u) => u.includes('cmtype=subcat'));
+  assert.equal(discoveryCalls.length, 1);
+});
+
+test('walkSubcategoriesOf: 429 triggers cooldown without caching failure or re-fetching', async () => {
+  resetSubcatCacheForTesting();
+  resetWikiRateLimitForTesting();
+  const warns: string[] = [];
+  const originalWarn = console.warn;
+  console.warn = (...args: unknown[]) => {
+    warns.push(args.map((a) => String(a)).join(' '));
+  };
+  try {
+    const urls = installStubFetch(() => ({
+      status: 429,
+      body: { error: 'rate limited' },
+    }));
+
+    await walkSubcategoriesOf('Category:Curses', 'CULTURAL_LORE', makeState());
+    await walkSubcategoriesOf('Category:Curses', 'CULTURAL_LORE', makeState());
+
+    assert.equal(urls.length, 1);
+    assert.ok(warns.some((w) => w.includes('429')));
+    assert.ok(!warns.some((w) => w.includes('Subcategory discovery failed for Category:Curses')));
+  } finally {
+    console.warn = originalWarn;
+    resetWikiRateLimitForTesting();
+    resetSubcatCacheForTesting();
+  }
 });

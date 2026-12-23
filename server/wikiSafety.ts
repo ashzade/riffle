@@ -32,7 +32,7 @@
  * cannot be verified, `assessTopicSafety` rejects it. Unknown is not allowed to
  * publish.
  */
-import { WIKIMEDIA_USER_AGENT } from './wikimediaShared.js';
+import { WIKIMEDIA_USER_AGENT, fetchWikimedia } from './wikimediaShared.js';
 import { resolveVitalYears } from './wikidataService.js';
 import {
   evaluateTopicEligibility,
@@ -142,7 +142,7 @@ export async function fetchCompleteCategories(
           redirects: '1',
         });
         for (const [k, v] of Object.entries(cont || {})) params.set(k, v);
-        const res = await fetch(`https://en.wikipedia.org/w/api.php?${params.toString()}`, {
+        const res = await fetchWikimedia(`https://en.wikipedia.org/w/api.php?${params.toString()}`, {
           headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
           signal: opts.signal,
         });
@@ -211,7 +211,7 @@ export async function probeCategoryMembership(
         formatversion: '2',
         redirects: '1',
       });
-      const res = await fetch(`https://en.wikipedia.org/w/api.php?${params.toString()}`, {
+      const res = await fetchWikimedia(`https://en.wikipedia.org/w/api.php?${params.toString()}`, {
         headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
         signal: opts.signal,
       });

@@ -23,6 +23,7 @@ import {
   type SafetySignals,
 } from './wikiSafety.js';
 import { SAFETY_SIGNALS_VERSION, type EligibilityResult } from './eligibility.js';
+import { WIKIMEDIA_USER_AGENT, fetchWikimedia, isWikiRateLimited } from './wikimediaShared.js';
 import {
   getMediaUpgradeBudget,
   getMediaUpgradeMaxAttempts,
@@ -90,15 +91,14 @@ export { DATA_DIR };
 
 const CONTENT_POOL_FILE = path.resolve(DATA_DIR, 'contentPool.json');
 
-const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 export { WIKIMEDIA_USER_AGENT, extractParagraphsFromMediaWikiHtml };
 
 // Upstream calls here have no timeout of their own; a stalled socket once froze
 // the whole harvest silently (2026-11-24, Render). Bound every request instead.
 const WIKI_FETCH_TIMEOUT_MS = 30_000;
 export async function fetchWiki(url: string, init: RequestInit = {}): Promise<Response> {
-  // Respect a caller-provided signal; only supply the default bound when absent.
-  return fetch(url, { ...init, signal: init.signal ?? AbortSignal.timeout(WIKI_FETCH_TIMEOUT_MS) });
+  // Respect caller-provided signal, apply pacing/429 cooldown, and bound timeout.
+  return fetchWikimedia(url, init, { timeoutMs: WIKI_FETCH_TIMEOUT_MS });
 }
 /**
  * Resolve the REST summary `title` (the canonical page title after redirects
@@ -1867,6 +1867,20 @@ function sensitivityGate(
  */
 export const SUBCATS_PER_CATEGORY_PER_REFRESH = 2;
 
+/** Cache discovered subcategory lists so refreshes stop re-fetching stable trees. */
+const SUBCAT_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const serverSubcatCache = new Map<string, { titles: string[]; cachedAt: number }>();
+
+/** Minimum interval between completed background refresh runs. */
+const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
+let lastRefreshCompletedAt = 0;
+
+/** Test helper — clear cached subcategory discovery lists between tests. */
+export function resetSubcatCacheForTesting(): void {
+  serverSubcatCache.clear();
+  lastRefreshCompletedAt = 0;
+}
+
 /** Every top-level discovery category across all groups (subcat dedupe set). */
 const ALL_DISCOVERY_CATEGORIES: string[] = Object.values(DISCOVERY_CATEGORIES).flat();
 
@@ -1928,6 +1942,7 @@ async function walkCategoryMemberPages(
 ): Promise<void> {
   let pagesWalked = 0;
   while (pagesWalked < 3 && state.newCards.length < state.targetNewCards && state.groupAdded < state.perGroupCap) {
+    if (isWikiRateLimited()) break;
     const continueToken = serverCategoryContinue.get(cat);
     if (continueToken === null) {
       // Category reached the end; wrap around next refresh
@@ -1938,7 +1953,7 @@ async function walkCategoryMemberPages(
     const membersUrl =
       `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
       `&cmtitle=${encodeURIComponent(cat)}` +
-      `&cmlimit=50&cmtype=page&format=json&origin=*` +
+      `&cmlimit=50&cmtype=page&format=json` +
       (continueToken ? `&cmcontinue=${encodeURIComponent(continueToken)}` : '');
 
     const res = await fetchWiki(membersUrl, {
@@ -1990,6 +2005,7 @@ async function walkCategoryMemberPages(
 
     let addedFromPage = 0;
     for (const { title: mTitle, meta } of rankedTitles) {
+      if (isWikiRateLimited()) break;
       const titleKey = normalizeTopicKey(mTitle);
       if (state.existingTitles.has(titleKey)) continue;
 
@@ -2024,35 +2040,45 @@ export async function walkSubcategoriesOf(
   state: HarvestRunState
 ): Promise<void> {
   if (state.newCards.length >= state.targetNewCards || state.groupAdded >= state.perGroupCap) return;
+  if (isWikiRateLimited()) return;
 
-  const subcatsUrl =
-    `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
-    `&cmtitle=${encodeURIComponent(cat)}` +
-    `&cmlimit=500&cmtype=subcat&format=json&origin=*`;
+  let discoveredTitles: string[];
+  const cached = serverSubcatCache.get(cat);
+  if (cached && Date.now() - cached.cachedAt < SUBCAT_CACHE_TTL_MS) {
+    discoveredTitles = cached.titles;
+  } else {
+    const subcatsUrl =
+      `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
+      `&cmtitle=${encodeURIComponent(cat)}` +
+      `&cmlimit=500&cmtype=subcat&format=json`;
 
-  let members: Array<{ title?: string }> = [];
-  try {
-    const res = await fetchWiki(subcatsUrl, {
-      headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
-    });
-    if (!res.ok) {
-      console.warn(`[ContentPool] Subcategory discovery failed for ${cat}: HTTP ${res.status}`);
+    try {
+      const res = await fetchWiki(subcatsUrl, {
+        headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
+      });
+      if (!res.ok) {
+        if (res.status !== 429) {
+          console.warn(`[ContentPool] Subcategory discovery failed for ${cat}: HTTP ${res.status}`);
+        }
+        return;
+      }
+      const data = await res.json();
+      const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
+      discoveredTitles = members
+        .map((m) => m.title)
+        .filter((t): t is string => typeof t === 'string' && t.length > 0);
+      serverSubcatCache.set(cat, { titles: discoveredTitles, cachedAt: Date.now() });
+    } catch (err) {
+      console.warn(`[ContentPool] Subcategory discovery failed for ${cat}:`, err);
       return;
     }
-    const data = await res.json();
-    members = data?.query?.categorymembers || [];
-  } catch (err) {
-    console.warn(`[ContentPool] Subcategory discovery failed for ${cat}:`, err);
-    return;
   }
 
-  const selected = selectSubcatsForWalk(
-    members.map((m) => m.title).filter((t): t is string => typeof t === 'string' && t.length > 0),
-    serverCategoryContinue
-  );
+  const selected = selectSubcatsForWalk(discoveredTitles, serverCategoryContinue);
 
   for (const subcat of selected) {
     if (state.newCards.length >= state.targetNewCards || state.groupAdded >= state.perGroupCap) break;
+    if (isWikiRateLimited()) break;
     await walkCategoryMemberPages(subcat, group, state, cat);
   }
 }
@@ -2063,6 +2089,10 @@ export async function walkSubcategoriesOf(
  */
 export async function refreshContentPool(): Promise<void> {
   if (isRefreshing) return;
+  if (isWikiRateLimited()) return;
+  if (lastRefreshCompletedAt > 0 && Date.now() - lastRefreshCompletedAt < REFRESH_COOLDOWN_MS) {
+    return;
+  }
   isRefreshing = true;
   console.log('[ContentPool] Starting background Wikipedia category harvest...');
 
@@ -2101,15 +2131,16 @@ export async function refreshContentPool(): Promise<void> {
     };
 
     for (const group of NARRATIVE_GROUPS) {
-      if (newCards.length >= TARGET_NEW_CARDS) break;
+      if (newCards.length >= TARGET_NEW_CARDS || isWikiRateLimited()) break;
       harvest.groupAdded = 0;
       const categories = DISCOVERY_CATEGORIES[group];
       for (const cat of categories) {
-        if (newCards.length >= TARGET_NEW_CARDS || harvest.groupAdded >= PER_GROUP_CAP) break;
+        if (newCards.length >= TARGET_NEW_CARDS || harvest.groupAdded >= PER_GROUP_CAP || isWikiRateLimited()) break;
         try {
           // Direct phase: the top-level category's own member pages — the
           // unchanged harvest path (ADR-0009 gap #1 is additive only).
           await walkCategoryMemberPages(cat, group, harvest);
+          if (isWikiRateLimited()) break;
           // Subcat phase: exactly one level of subcategories, walked through
           // the same gate chain within the same caps and dedupe.
           await walkSubcategoriesOf(cat, group, harvest);
@@ -2117,6 +2148,9 @@ export async function refreshContentPool(): Promise<void> {
           console.warn(`[ContentPool] Category fetch failed for ${cat}:`, catErr);
         }
       }
+    }
+    if (isWikiRateLimited()) {
+      console.warn('[ContentPool] Stopping Wikipedia harvest early due to rate limit (429).');
     }
 
     // Pre-narrated sources (docs/pre-narrated-sources-plan.md §3): top the
@@ -2148,6 +2182,7 @@ export async function refreshContentPool(): Promise<void> {
   } catch (err) {
     console.error('[ContentPool] Error during background refresh:', err);
   } finally {
+    lastRefreshCompletedAt = Date.now();
     isRefreshing = false;
   }
 }

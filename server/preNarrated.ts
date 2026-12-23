@@ -46,8 +46,7 @@ import { classifyUnsafeMedia } from './mediaScoring.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 import { evaluateTopicEligibility, detectDisputeLabel, SAFETY_SIGNALS_VERSION } from './eligibility.js';
 import { assessTopicsSafety } from './wikiSafety.js';
-
-const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
+import { WIKIMEDIA_USER_AGENT, fetchWikimedia } from './wikimediaShared.js';
 
 /** Which upstream produced a card — used by the dead-media re-resolution pass. */
 export type PreNarratedSourceName = 'apod' | 'dpla' | 'wiki-dyk';
@@ -82,10 +81,14 @@ function preNarratedCap(): number {
 }
 
 async function fetchWithTimeout(url: string, timeoutMs = 4000, userAgent?: string): Promise<Response> {
+  const init: RequestInit = { headers: userAgent ? { 'User-Agent': userAgent } : {} };
+  if (/^https?:\/\/([^/]+\.)?(wikipedia|wikimedia|wikidata)\.org\//i.test(url)) {
+    return fetchWikimedia(url, init, { timeoutMs });
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { headers: userAgent ? { 'User-Agent': userAgent } : {} });
+    return await fetch(url, { ...init, signal: controller.signal });
   } finally {
     clearTimeout(timeout);
   }

@@ -101,6 +101,39 @@ test('decade-only year signal does not match (documented limitation)', () => {
   assert.equal(verdict.excluded, false);
 });
 
+test('historical year in title anchors the event even if a category mentions a recent year', () => {
+  const verdict = verdictFor('1953 Skyways Avro York disappearance', [
+    'Category:Aviation accidents and incidents in 1953',
+    'Category:Missing aircraft',
+    'Category:2014 related discoveries',
+    'Category:Use dmy dates from March 2014',
+  ]);
+  assert.equal(verdict.excluded, false);
+});
+
+test('maintenance categories with recent years do not trigger recent_sensitive_event', () => {
+  const verdict = verdictFor('Skyways Avro York disappearance', [
+    'Category:Use dmy dates from March 2014',
+    'Category:Articles with dead external links from June 2022',
+    'Category:Missing aircraft',
+  ]);
+  assert.equal(verdict.excluded, false);
+});
+
+test('title spanning from historical year into recent window is still excluded', () => {
+  const verdict = verdictFor('1953–2020 ongoing disappearance', []);
+  assert.equal(verdict.excluded, true);
+  assert.equal(verdict.reason, 'recent_sensitive_event');
+  assert.equal(verdict.rule, '2020+disappear');
+});
+
+test('excluded_category still excludes even when title carries a historical year', () => {
+  const verdict = verdictFor('1953 disappearance figure', ['Category:Living people']);
+  assert.equal(verdict.excluded, true);
+  assert.equal(verdict.reason, 'excluded_category');
+  assert.equal(verdict.rule, 'living people');
+});
+
 // ---------------------------------------------------------------------------
 // Rule 2 — excluded_category (unconditional; wins over rule 1)
 // ---------------------------------------------------------------------------
