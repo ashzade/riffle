@@ -110,7 +110,7 @@ export const WideTopicButton: React.FC<WideTopicButtonProps> = ({
       } focus-visible:outline-2 focus-visible:outline-[#18623D] focus-visible:outline-offset-2`}
       title="Skip to the next topic (↓)"
     >
-      Skip
+      Next
     </button>
   );
 };
