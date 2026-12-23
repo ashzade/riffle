@@ -83,6 +83,16 @@ test('a 503 is a fallback, not an exception', async () => {
   assert.equal(calls.n, 2, 'it retried once before giving up');
 });
 
+test('a local-LLM timeout is retried once, then falls back gracefully', async () => {
+  const timeoutErr = Object.assign(
+    new Error('The operation was aborted due to timeout'),
+    { name: 'AbortError' }
+  );
+  const { res, calls } = await expectGraceful(timeoutErr);
+  assert.match(res.fallbackReason!, /^llm_error:.*aborted due to timeout/i);
+  assert.equal(calls.n, 2, 'timeout retried once before giving up');
+});
+
 test('a 429 is terminal: one attempt, no retry budget burned, cooldown opens', async () => {
   _setAiCurationCooldownUntilMs(0);
   try {

@@ -50,12 +50,14 @@ export interface AiGenerateAdapter {
 const DEFAULT_MODEL: FlashModel = FLASH;
 const DEFAULT_MAX_RPM = 15;
 const DEFAULT_LOCAL_MAX_RPM = 300;
-const DEFAULT_LOCAL_TIMEOUT_MS = 120_000;
+export const DEFAULT_LOCAL_TIMEOUT_MS = 300_000;
 
 // Sliding-window rate limiter timestamps (epoch ms)
 const requestTimestamps: number[] = [];
 // Cached auto-discovered model id per local OpenAI-compatible base URL
 const discoveredLocalModels = new Map<string, string>();
+// Cached raw /v1/models payload per base URL, reused for the reasoning probe.
+const discoveredLocalModelPayloads = new Map<string, unknown>();
 const warnedInvalidLocalUrls = new Set<string>();
 
 /**
@@ -105,6 +107,7 @@ function getLocalLlmTimeoutMs(): number {
 /** Test seam: reset cached local model auto-discovery entries. */
 export function _clearLocalModelCache(): void {
   discoveredLocalModels.clear();
+  discoveredLocalModelPayloads.clear();
   warnedInvalidLocalUrls.clear();
 }
 
@@ -426,8 +429,56 @@ async function resolveLocalModel(
   }
   const trimmed = firstId.trim();
   discoveredLocalModels.set(baseUrl, trimmed);
+  discoveredLocalModelPayloads.set(baseUrl, payload);
   console.log(`[AiCurator] Auto-discovered local LLM model "${trimmed}" at ${baseUrl}`);
   return trimmed;
+}
+
+/**
+ * Detection rule (documented per brief): prefer an explicit `reasoning_effort`
+ * field, then `think`, then `chat_template_kwargs`. A `reasoning` capability /
+ * efforts mention on a 2xx response is treated as ambiguous-but-supported
+ * (live backend accepts reasoning_effort:"none" though its efforts list omits
+ * `none`), so it falls back to reasoning_effort:"none" with the 400-bare retry
+ * as safety net. No mention at all => no suppression field.
+ */
+export function detectReasoningSuppression(payload: unknown): Record<string, unknown> | null {
+  if (!payload || typeof payload !== 'object') return null;
+  const json = JSON.stringify(payload).toLowerCase();
+  if (json.includes('"reasoning_effort"')) return { reasoning_effort: 'none' };
+  if (/(^|[^a-z])think([^a-z]|$)|"think"/.test(json)) return { think: false };
+  if (json.includes('"chat_template_kwargs"')) return { chat_template_kwargs: { enable_thinking: false } };
+  if (/reasoning|efforts/.test(json)) return { reasoning_effort: 'none' };
+  return null;
+}
+
+export async function probeReasoningSuppression(
+  baseUrl: string,
+  options: { apiKey?: string; fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+): Promise<Record<string, unknown> | null> {
+  const normalizedBase = baseUrl.replace(/\/+$/, '').replace(/\/v1$/i, '');
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const headers: Record<string, string> = {};
+  if (options.apiKey) headers.Authorization = `Bearer ${options.apiKey}`;
+  let payload: unknown;
+  try {
+    const res = await fetchImpl(`${normalizedBase}/v1/models`, {
+      method: 'GET', headers, signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
+    });
+    if (!res.ok) {
+      console.warn(`[AiCurator] Reasoning-suppression probe GET ${normalizedBase}/v1/models returned HTTP ${res.status}; sending no suppression field.`);
+      return null;
+    }
+    payload = await res.json();
+  } catch (err) {
+    console.warn(`[AiCurator] Reasoning-suppression probe GET ${normalizedBase}/v1/models failed (${(err as Error)?.message || err}); sending no suppression field.`);
+    return null;
+  }
+  const suppression = detectReasoningSuppression(payload);
+  if (!suppression) {
+    console.info(`[AiCurator] Reasoning-suppression probe of ${normalizedBase}/v1/models found no reasoning_effort, think, chat_template_kwargs, or reasoning capability; sending no suppression field.`);
+  }
+  return suppression;
 }
 
 export function createLocalOpenAiAdapter(
@@ -442,6 +493,17 @@ export function createLocalOpenAiAdapter(
   const apiKey = (options.apiKey ?? process.env.AI_CURATION_LOCAL_API_KEY ?? '').trim();
   const timeoutMs = options.timeoutMs ?? getLocalLlmTimeoutMs();
   const fetchImpl = options.fetchImpl ?? fetch;
+  let suppressionPromise: Promise<Record<string, unknown> | null> | null = null;
+  const getSuppression = (): Promise<Record<string, unknown> | null> => {
+    const cached = discoveredLocalModelPayloads.get(normalizedBase);
+    if (cached !== undefined) {
+      const detected = detectReasoningSuppression(cached);
+      if (!detected) console.info(`[AiCurator] Reasoning-suppression check of cached ${normalizedBase}/v1/models payload found no reasoning_effort, think, chat_template_kwargs, or reasoning capability; sending no suppression field.`);
+      return Promise.resolve(detected);
+    }
+    suppressionPromise ??= probeReasoningSuppression(normalizedBase, { apiKey, fetchImpl });
+    return suppressionPromise;
+  };
 
   return {
     async generateJson({ model, systemInstruction, prompt, responseSchema }) {
@@ -462,7 +524,8 @@ export function createLocalOpenAiAdapter(
         `Respond with ONLY a valid JSON object matching this schema (no markdown fences, no commentary): ${jsonSchema}`,
       ].join('\n\n');
 
-      const sendRequest = async (includeResponseFormat: boolean) => {
+      const suppression = await getSuppression();
+      const sendRequest = async (includeResponseFormat: boolean, includeSuppression: boolean) => {
         const body: Record<string, unknown> = {
           model: resolvedModel,
           temperature: 0.2,
@@ -474,6 +537,7 @@ export function createLocalOpenAiAdapter(
         if (includeResponseFormat) {
           body.response_format = { type: 'json_object' };
         }
+        if (includeSuppression && suppression) Object.assign(body, suppression);
         return fetchImpl(`${normalizedBase}/v1/chat/completions`, {
           method: 'POST',
           headers,
@@ -482,10 +546,10 @@ export function createLocalOpenAiAdapter(
         });
       };
 
-      let res = await sendRequest(true);
+      let res = await sendRequest(true, true);
       if (res.status === 400) {
-        // Some OpenAI-compatible local backends reject response_format: json_object.
-        res = await sendRequest(false);
+        // Some backends reject response_format: json_object or the reasoning-suppression field.
+        res = await sendRequest(false, false);
       }
       if (!res.ok) {
         const errBody = (await res.text().catch(() => '')).slice(0, 300);
@@ -564,10 +628,14 @@ function resolveDefaultAdapterAndModel(): {
  * hammers a wall for hours. Quota errors instead open a cooldown window (see
  * `quotaCooldownUntilMs`) during which no LLM is attempted at all.
  */
-function isRetryableStatusError(err: unknown): boolean {
+export function isRetryableStatusError(err: unknown): boolean {
   const msg = String((err as { message?: string })?.message || err || '');
+  const code = (err as { code?: string; name?: string })?.code;
+  const name = (err as { name?: string })?.name;
   const status = (err as { status?: number; statusCode?: number })?.status ??
     (err as { statusCode?: number })?.statusCode;
+  if (name === 'AbortError' || name === 'TimeoutError' || code === 'ECONNABORTED' || code === 'ETIMEDOUT') return true;
+  if (/\b(ECONNABORTED|ETIMEDOUT)\b|timed?\s*out|timeout|abort(ed|ion)?/i.test(msg)) return true;
   return (typeof status === 'number' && status >= 500) || /\b(503|502|500)\b/i.test(msg);
 }
 

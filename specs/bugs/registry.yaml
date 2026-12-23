@@ -704,3 +704,12 @@ bugs:
   status: 'resolved — fixed 2026-12-17, scripts/run-tests.sh now defaults DATA_DIR/LOG_DIR to a fresh per-run mktemp dir; explicit overrides respected and never deleted, only script-created dirs removed (Story: t_91ebcf77)'
   story: 't_91ebcf77'
   file: specs/bugs/BUG-2026-12-17T20-25-19Z__test-runs-share-a-state-dir-so-same-day-repeats-fail.md
+- bug_id: '2026-12-22T22-23-11Z'
+  date: '2026-12-22'
+  severity: medium
+  priority: P2
+  scope: '`server/aiCurator.ts` (local adapter + retry classification), `tests/aiCuratorLocal.test.ts`, `tests/aiCuratorFallback.test.ts`'
+  summary: 'local oMLX curation timed out (120s default, AbortError not retryable, xhigh reasoning unsuppressed) and silently degraded to deterministic fallback on slow articles'
+  status: 'fixed — 2026-12-22, 300s default, timeout-retryable, reasoning_effort:"none" live-verified against 127.0.0.1:8000 (Story: t_cd0ddfb1)'
+  story: 't_cd0ddfb1'
+  file: specs/bugs/BUG-2026-12-22T22-23-11Z__aicurator-local-llm-timeouts-degrade-silently.md

@@ -176,6 +176,7 @@ test('local adapter auto-discovers model once, sends optional Bearer key, and re
   assert.equal(requests[1].body?.model, 'mlx-community/Qwen2.5-7B-Instruct');
   assert.deepEqual(requests[1].body?.response_format, { type: 'json_object' });
   assert.equal(requests[2].body?.response_format, undefined);
+  assert.equal(requests[2].body?.reasoning_effort, undefined, '400 retry drops suppression too');
   assert.match(
     String((requests[1].body?.messages as Array<{ content: string }>)[0].content),
     /"type":"object"/
@@ -267,4 +268,66 @@ test('curateArticleWithAi produces grounded facts via local adapter and falls ba
   assert.equal(failRes.usedLlm, false);
   assert.deepEqual(failRes.facts, []);
   assert.match(failRes.fallbackReason || '', /^llm_error:Local LLM HTTP 500/);
+});
+
+import {
+  DEFAULT_LOCAL_TIMEOUT_MS,
+  detectReasoningSuppression,
+  isRetryableStatusError,
+  probeReasoningSuppression,
+} from '../server/aiCurator.js';
+
+test('isRetryableStatusError covers timeout/abort codes, names, and messages', () => {
+  assert.equal(isRetryableStatusError(Object.assign(new Error('x'), { code: 'ECONNABORTED' })), true);
+  assert.equal(isRetryableStatusError(Object.assign(new Error('x'), { code: 'ETIMEDOUT' })), true);
+  assert.equal(isRetryableStatusError(Object.assign(new Error('x'), { name: 'AbortError' })), true);
+  assert.equal(isRetryableStatusError(Object.assign(new Error('x'), { name: 'TimeoutError' })), true);
+  assert.equal(isRetryableStatusError(new Error('Request timed out')), true);
+  assert.equal(isRetryableStatusError(new Error('The operation was aborted')), true);
+  assert.equal(isRetryableStatusError(Object.assign(new Error('boom'), { status: 503 })), true);
+  assert.equal(isRetryableStatusError(Object.assign(new Error('boom'), { status: 400 })), false);
+  assert.equal(isRetryableStatusError(new Error('plain failure')), false);
+});
+
+test('DEFAULT_LOCAL_TIMEOUT_MS is 300_000', () => {
+  assert.equal(DEFAULT_LOCAL_TIMEOUT_MS, 300_000);
+});
+
+test('detectReasoningSuppression picks fields in preference order', () => {
+  assert.deepEqual(detectReasoningSuppression({ data: [{ id: 'm', reasoning_effort: ['low'] }] }), { reasoning_effort: 'none' });
+  assert.deepEqual(detectReasoningSuppression({ data: [{ id: 'm', think: true }] }), { think: false });
+  assert.deepEqual(detectReasoningSuppression({ data: [{ id: 'm', chat_template_kwargs: {} }] }), { chat_template_kwargs: { enable_thinking: false } });
+  assert.deepEqual(detectReasoningSuppression({ data: [{ id: 'm', capabilities: { reasoning: true } }] }), { reasoning_effort: 'none' });
+  assert.equal(detectReasoningSuppression({ data: [{ id: 'm' }] }), null);
+});
+
+test('probeReasoningSuppression never throws and returns null on failure', async () => {
+  const bad: typeof fetch = async () => { throw new Error('down'); };
+  assert.equal(await probeReasoningSuppression('http://127.0.0.1:8000', { fetchImpl: bad }), null);
+  const noSupp: typeof fetch = async () => new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200 });
+  assert.equal(await probeReasoningSuppression('http://127.0.0.1:8000', { fetchImpl: noSupp }), null);
+});
+
+test('adapter sends suppression once-probed, drops it on 400, and probes only once', async () => {
+  _clearLocalModelCache();
+  const chatBodies: Record<string, unknown>[] = [];
+  let modelsCalls = 0;
+  let chatCalls = 0;
+  const mockFetch: typeof fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith('/v1/models')) {
+      modelsCalls += 1;
+      return new Response(JSON.stringify({ data: [{ id: 'm1', reasoning_effort: ['low', 'high'] }] }), { status: 200 });
+    }
+    chatCalls += 1;
+    chatBodies.push(JSON.parse(String(init?.body)));
+    if (chatCalls === 1) return new Response('bad', { status: 400 });
+    return new Response(JSON.stringify({ choices: [{ message: { content: '{"skip":false,"facts":[]}' } }] }), { status: 200 });
+  };
+  const adapter = createLocalOpenAiAdapter('http://127.0.0.1:8000', { fetchImpl: mockFetch });
+  await adapter.generateJson({ model: 'explicit', systemInstruction: 's', prompt: 'p', responseSchema: { type: 'OBJECT' } });
+  assert.equal(chatBodies[0].reasoning_effort, 'none');
+  assert.equal('reasoning_effort' in chatBodies[1], false);
+  await adapter.generateJson({ model: 'explicit', systemInstruction: 's', prompt: 'p', responseSchema: { type: 'OBJECT' } });
+  assert.equal(modelsCalls, 1);
 });
