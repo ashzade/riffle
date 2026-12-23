@@ -83,7 +83,7 @@ import {
   DEFAULT_MIN_FACT_SCORE,
   CandidateExtraction,
 } from '../src/utils/snippetPipeline.js';
-import { curateArticleWithAi, isAiCurationEnabled } from './aiCurator.js';
+import { curateArticleWithAi, isAiCurationEnabled, getLocalLlmBaseUrl } from './aiCurator.js';
 
 import { DATA_DIR } from './paths.js';
 
@@ -1054,6 +1054,8 @@ export async function fetchWikipediaCard(
 
     // 5. Optional primary LLM curation at harvest (Decision 8), with strict grounding & fallback
     let finalFacts: RiffleFact[] = [];
+    let usedLlmForCard = false;
+    let curationProvider: 'local' | 'gemini' | 'deterministic' = 'deterministic';
     if (isAiCurationEnabled() && pipeline.shortlisted.length >= MIN_FACTS) {
       const aiResult = await curateArticleWithAi({
         articleTitle: canonicalTitle,
@@ -1070,7 +1072,9 @@ export async function fetchWikipediaCard(
         );
       }
       if (aiResult.usedLlm && aiResult.facts.length >= MIN_FACTS) {
-        console.log(`[AiCurator] "${canonicalTitle}" curated ${aiResult.facts.length} facts via LLM.`);
+        usedLlmForCard = true;
+        curationProvider = getLocalLlmBaseUrl() ? 'local' : 'gemini';
+        console.log(`[AiCurator] "${canonicalTitle}" curated ${aiResult.facts.length} facts via LLM (${curationProvider}).`);
         finalFacts = aiResult.facts.map((f, idx) => ({
           id: generateCardId(canonicalTitle, 100 + idx),
           title: `${canonicalTitle} — Insight ${idx + 1}`,
@@ -1171,6 +1175,8 @@ export async function fetchWikipediaCard(
         slotIndex: 0,
         narrativeGroup,
         parentCategory,
+        curationProvider,
+        usedLlm: usedLlmForCard,
         disputeLabel: detectDisputeLabel(displayTitle, rawSummaryText, meta?.categories) ?? undefined,
         contentNote: eligibility.contentNote ?? undefined,
         // V1 gap F-03: the archive row keeps the signals the safety gate ran
@@ -1896,6 +1902,8 @@ export interface HarvestRunState {
   perGroupCap: number;
   /** Fresh cards added within the current top-level category; reset per category. */
   groupAdded: number;
+  /** Optional incremental sink so harvested cards persist as soon as they're curated. */
+  onCardAccepted?: (card: RiffleCard) => Promise<void>;
 }
 
 /**
@@ -2016,6 +2024,9 @@ async function walkCategoryMemberPages(
         state.newCards.push(card);
         state.groupAdded += 1;
         addedFromPage += 1;
+        if (state.onCardAccepted) {
+          await state.onCardAccepted(card);
+        }
         if (state.newCards.length >= state.targetNewCards || state.groupAdded >= state.perGroupCap || addedFromPage >= 8) break;
       }
     }
@@ -2126,6 +2137,16 @@ export async function refreshContentPool(): Promise<void> {
     const TARGET_NEW_CARDS = Number.isFinite(rawTarget) && rawTarget > 0 ? Math.min(200, Math.round(rawTarget)) : 60;
     const rawGroupCap = Number(process.env.POOL_PER_GROUP_CAP);
     const PER_GROUP_CAP = Number.isFinite(rawGroupCap) && rawGroupCap > 0 ? Math.min(60, Math.round(rawGroupCap)) : 15;
+    const persistIncremental = async (card: RiffleCard): Promise<void> => {
+      cardPool = [...cardPool, card];
+      await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+      await persistCardsToArchive([card]).catch((err) =>
+        console.warn(`[ContentPool] Archive sync failed for "${card.title}":`, err)
+      );
+      console.log(
+        `[ContentPool] Saved "${card.title}" (${card.metadata?.curationProvider ?? 'unknown'}) to pool & DB (${newCards.length}/${TARGET_NEW_CARDS}).`
+      );
+    };
     const harvest: HarvestRunState = {
       newCards,
       existingIds,
@@ -2136,6 +2157,7 @@ export async function refreshContentPool(): Promise<void> {
       targetNewCards: TARGET_NEW_CARDS,
       perGroupCap: PER_GROUP_CAP,
       groupAdded: 0,
+      onCardAccepted: persistIncremental,
     };
 
     for (const group of NARRATIVE_GROUPS) {
@@ -2172,17 +2194,14 @@ export async function refreshContentPool(): Promise<void> {
           existingIds.add(c.id);
           existingTitles.add(titleKey);
           newCards.push(c);
+          await persistIncremental(c);
         }
       }
     }
 
     if (newCards.length > 0) {
-      cardPool = [...cardPool, ...newCards];
-      await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
       console.log(`[ContentPool] Harvest complete. Ingested ${newCards.length} new cards. Total pool: ${cardPool.length}`);
-      persistCardsToArchive(newCards)
-        .then(() => dedupeArchiveAfterSync('harvest'))
-        .catch((err) => console.warn('[ContentPool] Archive harvest sync notice:', err));
+      dedupeArchiveAfterSync('harvest');
     }
 
     // Replace any pool media that died since the last pass (failure log).
