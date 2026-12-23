@@ -31,6 +31,7 @@ import { lookupIndexedAsset, recordResolution } from './mediaIndex.js';
 import {
   registerAdapter,
   applicableAdapters,
+  isAdapterEnabled,
   runAdapter,
   AdapterBudget,
 } from './mediaSources/index.js';
@@ -365,13 +366,13 @@ function cacheHasDead(value: ResolvedMedia, isDead: (u?: string | null) => boole
  *   2. final-result cache (30 m)
  *   3. manual verified topic videos (override)
  *   4. persistent asset index (Phase 5.3 — verified assets, zero API spend)
- *   5. cheap adapters in parallel (Commons, NASA, Smithsonian, Wikipedia,
- *      Openverse, Internet Archive, LoC, museums, Europeana, ESA, GBIF)
- *   6. hard gates + cross-tier scoring (server/mediaScoring.ts)
+ *   5. ordered video stages (ADR-0019): Wikimedia Commons video → YouTube
+ *      → all other sources (incl. Pixabay, no longer parallel with YouTube)
+ *   6. hard gates + cross-tier scoring (server/mediaScoring.ts), per stage
  *   7. winner selection — video-first (default): a video ≥
- *      MEDIA_VIDEO_PREFER_THRESHOLD beats any image; otherwise the video
- *      hunt runs — YouTube + Pixabay in parallel (Tier 3) — to find one.
- *      Legacy: hunt only when the best cheap candidate is below
+ *      MEDIA_VIDEO_PREFER_THRESHOLD wins its stage; otherwise the next
+ *      stage is consulted, and the best pooled candidate is the fallback.
+ *      Legacy: hunt only when the best candidate is below
  *      MEDIA_GOOD_ENOUGH and the card is worth the search units
  *   8. Wikipedia lead image / Commons image fallback
  *   9. text-dominant (pacingReason 'no_media')
@@ -575,23 +576,114 @@ export async function resolveMediaForCard(
     return finish(resolved);
   }
 
-  // 5. Cheap adapters in parallel (Phase 2.3 / 6.0).
+  // 5. Ordered video stages (ADR-0019): Wikimedia Commons video first,
+  //    then YouTube, then all other sources (incl. Pixabay). A stage wins
+  //    only when it clears the video preference floor (video-first) or the
+  //    legacy good-enough bar; otherwise the next stage is consulted. The
+  //    best pooled candidate is the final fallback in video-first mode.
   const controller = new AbortController();
   const overallDeadline = mode === 'ingest' ? 8000 : 5000;
   const perAdapterTimeout = mode === 'ingest' ? 8000 : 4500;
   const overallTimer = setTimeout(() => controller.abort(), overallDeadline);
-
   const adapters = applicableAdapters(profile);
-  const rungsLeft = mode === 'ingest' ? 3 : 2; // Phase 2.1: cap rungs per source
+  const rungsLeft = mode === 'ingest' ? 3 : 2;
   const ctx: AdapterBudget = { signal: controller.signal, rungsLeft, mode };
 
-  const results = await Promise.all(
-    adapters.map((a) => runAdapter(a, profile, { ...ctx, rungsLeft: ctx.rungsLeft }, perAdapterTimeout))
-  );
-  clearTimeout(overallTimer);
-  for (const r of results) pushStep(trace, r.step);
+  let seedPooled = false;
+  const scoreStage = async (results: { step: MediaTraceStep; candidates: MediaCandidate[] }[], extra: MediaCandidate[] = []): Promise<GatedCandidate[]> => {
+    const rawCandidates: MediaCandidate[] = [...results.flatMap((r) => r.candidates), ...extra];
+    if (opts.seedCandidates?.length && !seedPooled) {
+      seedPooled = true;
+      rawCandidates.unshift(...opts.seedCandidates);
+      pushStep(trace, { tier: 4, source: 'article_gallery', status: 'hit', candidates: opts.seedCandidates.length, rejected: [], ms: 0 });
+    }
+    return filterUnjudgedVideos(
+      dropExcluded(gateAndScore(rawCandidates, profile, { deadUrls, topicTitle: title, sensitiveSubject: opts.sensitiveSubject }), opts),
+      profile
+    );
+  };
+  const runStage = async (stageAdapters: typeof adapters, timeoutMs = perAdapterTimeout) => {
+    const results = await Promise.all(stageAdapters.map((a) => runAdapter(a, profile, { ...ctx, rungsLeft: ctx.rungsLeft }, timeoutMs)));
+    for (const r of results) pushStep(trace, r.step);
+    return results;
+  };
+  const goodEnough = mediaGoodEnough();
+  const videoFirst = isVideoFirstEnabled();
+  const stageWinner = (scored: GatedCandidate[]): GatedCandidate | undefined => {
+    if (videoFirst) {
+      const bv = scored.find((c) => c.kind === 'video');
+      return bv !== undefined && bv.score >= videoPreferThreshold() ? bv : undefined;
+    }
+    const b = scored[0];
+    return b !== undefined && (b.score >= goodEnough || b.kind === 'video') ? b : undefined;
+  };
+  const startFor = (c: GatedCandidate): number | undefined => (c.youtubeVideoId ? (c as unknown as YouTubeCandidate)._ytStart : undefined);
 
-  // Await the side-lookups (bounded: they're already racing the fan-out).
+  let best: GatedCandidate | undefined;
+  let youtubeStart: number | undefined;
+  let pooled: GatedCandidate[] = [];
+  let commonsBest: GatedCandidate | undefined;
+
+  // Stage 1: Wikimedia Commons (video-first; images pool as fallback).
+  const commonsStage = adapters.filter((a) => a.id === 'commons');
+  let stage1Extra: MediaCandidate[] = [];
+  let stage1Results: { step: MediaTraceStep; candidates: MediaCandidate[] }[] = [];
+  if (commonsStage.length > 0 || profile.p18Image || profile.p10Video || profile.depicts?.length || profile.commonsCategory) {
+    if (commonsStage.length > 0) stage1Results = await runStage(commonsStage);
+    // Structured-data lookups (P18/P10 + depicts) join the Commons stage.
+    if (profile.p18Image || profile.p10Video || profile.depicts?.length || profile.commonsCategory) {
+      const entityMedia = await lookupEntityMedia(profile, { signal: new AbortController().signal, rungsLeft: 1 }).catch(() => []);
+      stage1Extra = entityMedia;
+      if (entityMedia.length > 0) pushStep(trace, { tier: 1, source: 'commons_entity', status: 'hit', candidates: entityMedia.length, rejected: [], ms: 0 });
+    }
+    const scored = await scoreStage(stage1Results, stage1Extra);
+    pooled = [...scored];
+    commonsBest = scored[0];
+    best = stageWinner(scored);
+    if (best) youtubeStart = startFor(best);
+  }
+
+  // Stage 2: YouTube (search + curated) — consulted whenever Commons did
+  // not clear the floor, even when a good Commons image exists.
+  if (!best) {
+    const stage2: typeof adapters = [];
+    if (youtubeSpendAllowed(mode, opts.youtubePriority)) {
+      stage2.push(youtubeAdapter);
+    } else {
+      pushStep(trace, { tier: 3, source: 'youtube', status: 'skipped', candidates: 0, rejected: [rej('not_gated', 'selective spend')], ms: 0 });
+    }
+    try { if (isAdapterEnabled(youtubeCuratedAdapter.id) && youtubeCuratedAdapter.applies(profile)) stage2.push(youtubeCuratedAdapter); } catch { /* routing is advisory */ }
+    if (stage2.length > 0) {
+      const results = await Promise.all(stage2.map((a) => runAdapter(a, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000)));
+      for (const r of results) {
+        if (r.step.status === 'error' && r.candidates.length === 0 && r.step.source === 'youtube') r.step.status = 'quota';
+        pushStep(trace, r.step);
+      }
+      const scored = await scoreStage(results);
+      pooled = [...pooled, ...scored];
+      best = stageWinner(scored);
+      if (best) youtubeStart = startFor(best);
+    }
+  }
+
+  // Stage 3: all other sources, Pixabay last in this stage (no longer
+  // parallel with YouTube).
+  if (!best) {
+    const others = adapters.filter((a) => !['commons', 'youtube', 'youtube_curated', 'pixabay'].includes(a.id));
+    const stage3: typeof adapters = [...others];
+    if (pixabaySpendAllowed(mode, opts.youtubePriority)) stage3.push(pixabayAdapter);
+    else pushStep(trace, { tier: 3, source: 'pixabay', status: 'skipped', candidates: 0, rejected: [rej('not_gated', 'selective spend')], ms: 0 });
+    if (stage3.length > 0) {
+      const results = await runStage(stage3, 15000);
+      const scored = await scoreStage(results);
+      pooled = [...pooled, ...scored];
+      best = stageWinner(scored);
+      if (best) youtubeStart = startFor(best);
+    }
+  }
+  clearTimeout(overallTimer);
+
+  // Await the side-lookups (bounded: they're already racing the stages).
   const [aliases, entity] = await Promise.all([
     Promise.race([aliasPromise, new Promise<string[]>((r) => setTimeout(r, 500, () => r([])))]),
     Promise.race([entityPromise, new Promise<null>((r) => setTimeout(r, 1000, () => r(null)))]),
@@ -606,136 +698,13 @@ export async function resolveMediaForCard(
     profile.depicts = entity.depicts;
   }
 
-  // 6. Hard gates + cross-tier scoring (the single choke point).
-  const rawCandidates: MediaCandidate[] = results.flatMap((r) => r.candidates);
-
-  // Article-gallery seeds join the same pool before the single gate+score
-  // choke point (intro/fact media parity).
-  if (opts.seedCandidates?.length) {
-    rawCandidates.unshift(...opts.seedCandidates);
-    pushStep(trace, {
-      tier: 4,
-      source: 'article_gallery',
-      status: 'hit',
-      candidates: opts.seedCandidates.length,
-      rejected: [],
-      ms: 0,
-    });
+  if (!best && videoFirst && pooled.length > 0) {
+    // No stage cleared the floor: the best pooled candidate wins (it beats
+    // the Commons best by construction when it comes from a later stage).
+    best = pooled.reduce((a, b) => (b.score > a.score ? b : a), pooled[0]);
+    youtubeStart = startFor(best);
   }
-
-  // Phase 3.2: structured-data lookups (the entity's own P18/P10 media + a
-  // depicts/category rung) run here, after the entity is known. These are
-  // prepended so the highest-precision media is considered first.
-  if (profile.p18Image || profile.p10Video || profile.depicts?.length || profile.commonsCategory) {
-    const entityMedia = await lookupEntityMedia(profile, { signal: controller.signal, rungsLeft: 1 }).catch(() => []);
-    rawCandidates.push(...entityMedia);
-    if (entityMedia.length > 0) {
-      pushStep(trace, { tier: 1, source: 'commons_entity', status: 'hit', candidates: entityMedia.length, rejected: [], ms: 0 });
-    }
-  }
-  const scored = await filterUnjudgedVideos(
-    dropExcluded(
-      gateAndScore(rawCandidates, profile, {
-        deadUrls,
-        topicTitle: title,
-        sensitiveSubject: opts.sensitiveSubject,
-      }),
-      opts
-    ),
-    profile
-  );
-
-  const goodEnough = mediaGoodEnough();
-  const bestCheap = scored[0];
-  const videoFirst = isVideoFirstEnabled();
-  // `scored` is sorted best-first, so the first video is the best video.
-  const bestVideo = videoFirst ? scored.find((c) => c.kind === 'video') : undefined;
-  const videoCleared = bestVideo !== undefined && bestVideo.score >= videoPreferThreshold();
-
-  // 7. Winner selection.
-  //   - video-first (default): a video that clears the floor wins outright
-  //     (no YouTube spend needed); otherwise consult YouTube to find one,
-  //     falling back to the best cheap candidate if it comes up empty.
-  //   - legacy: the top-scoring candidate wins if it is good enough (or is a
-  //     video of any score); otherwise consult YouTube.
-  let best: GatedCandidate | undefined;
-  if (videoCleared) {
-    best = bestVideo;
-  } else if (!videoFirst) {
-    const cheapIsGood =
-      bestCheap !== undefined &&
-      (bestCheap.score >= goodEnough || bestCheap.kind === 'video');
-    best = cheapIsGood ? bestCheap : undefined;
-  }
-  let youtubeStart: number | undefined;
-
-  // Video hunt (step 7): YouTube and Pixabay run in parallel when allowed —
-  // two independent libraries double the hit rate, and latency is the max of
-  // the two, not the sum. Both are gated + scored together below.
-  const ytAllowed = youtubeSpendAllowed(mode, opts.youtubePriority);
-  const pxAllowed = pixabaySpendAllowed(mode, opts.youtubePriority);
-
-  if (!best && (ytAllowed || pxAllowed)) {
-    const jobs: Promise<{ step: MediaTraceStep; candidates: MediaCandidate[] }>[] = [];
-    if (ytAllowed) jobs.push(runAdapter(youtubeAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000));
-    if (pxAllowed) jobs.push(runAdapter(pixabayAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000));
-    const results = await Promise.all(jobs);
-    for (const r of results) {
-      // Quota/rate-limit is a distinct trace status (Phase 0).
-      if (r.step.status === 'error' && r.candidates.length === 0 && r.step.source === 'youtube') {
-        // fetchYouTubeJson reports quota via its own status; runAdapter can't
-        // distinguish — mark as quota when the adapter produced nothing and the
-        // budget is known to be the cause.
-        r.step.status = 'quota';
-      }
-      pushStep(trace, r.step);
-    }
-    const huntScored = await filterUnjudgedVideos(
-      dropExcluded(
-        gateAndScore(results.flatMap((r) => r.candidates), profile, {
-          deadUrls,
-          topicTitle: title,
-          sensitiveSubject: opts.sensitiveSubject,
-        }),
-        opts
-      ),
-      profile
-    );
-    if (huntScored.length > 0) {
-      const huntBest = huntScored[0];
-      // A floor-clearing video wins outright. A below-floor video only wins
-      // if it still beats the best cheap candidate (or there is none) — a
-      // 0.55 video must not displace a 0.75 image (W5 hazard). Legacy mode
-      // keeps the old rule: any hunt candidate wins.
-      const clearsFloor = videoFirst && huntBest.score >= videoPreferThreshold();
-      if (clearsFloor || !videoFirst || !bestCheap || huntBest.score > bestCheap.score) {
-        // We only reach here when the cheap sources didn't satisfy the goal
-        // (video-first: no video above the floor), so the best hunt
-        // candidate wins. For a YouTube pick, carry the embed start window.
-        best = huntBest;
-        if (huntBest.youtubeVideoId) {
-          const yt = huntBest as unknown as YouTubeCandidate;
-          youtubeStart = yt._ytStart;
-        }
-      }
-    }
-    if (!best && videoFirst && bestCheap) {
-      // The hunt found nothing acceptable — keep the best cheap candidate
-      // (a gated, scored pick) instead of dropping to the unverified lead
-      // image. In legacy mode this falls through to the lead image, as before.
-      best = bestCheap;
-    }
-  } else if (!best) {
-    if (videoFirst && bestCheap) {
-      // Spend not allowed (budget exhausted / interactive priority floor):
-      // keep the best cheap candidate instead of the unverified lead image.
-      best = bestCheap;
-    } else {
-      for (const src of ['youtube', 'pixabay']) {
-        pushStep(trace, { tier: 3, source: src, status: 'skipped', candidates: 0, rejected: [rej('not_gated', 'selective spend')], ms: 0 });
-      }
-    }
-  }
+  void commonsBest; void goodEnough; void videoFirst;
 
   if (best) {
     // Write path for the asset index (Phase 5.3).

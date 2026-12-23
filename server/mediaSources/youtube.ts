@@ -66,14 +66,14 @@ let ytBudget: { date: string; ingestUsed: number; interactiveUsed: number } | nu
 function ytBudgetTotal(): number {
   const raw = process.env.YOUTUBE_DAILY_SEARCH_BUDGET;
   const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
-  return Number.isFinite(parsed) ? Math.max(0, Math.min(100, Math.round(parsed))) : 80;
+  return Number.isFinite(parsed) ? Math.max(0, Math.min(100, Math.round(parsed))) : 100;
 }
 
 /** Fraction of the daily budget reserved for background ingest/upgrade work. */
 function ytIngestShare(): number {
   const raw = process.env.YOUTUBE_INGEST_BUDGET_SHARE;
   const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
-  return Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : 0.7;
+  return Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : 0.85;
 }
 
 function loadYtBudget(): { date: string; ingestUsed: number; interactiveUsed: number } {

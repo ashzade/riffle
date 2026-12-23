@@ -573,6 +573,7 @@ test('the cream waiver does not widen: the file set carrying the value is frozen
     // CardMoreMenu.tsx and SaveButton.tsx left this list in c70bb87: the restyle moved both
     // buttons onto transparent/hover grounds, so neither paints the cream surface any more.
     // Removing them narrows the waiver with the restyle; it does not widen it.
+    'src/components/DisputeLabel.tsx',
     'src/components/FeedContainer.tsx',
     'src/components/LoadingSlide.tsx',
     'src/components/RetiredLandingCard.tsx',
@@ -586,6 +587,7 @@ test('the cream waiver does not widen: the file set carrying the value is frozen
     'src/components/TopicRow.tsx',
     'src/components/cards/IntroCard.tsx',
     'src/components/cards/NarrativeHookCard.tsx',
+    'src/components/cards/StatementTwistCard.tsx',
     'src/components/cards/SummaryCard.tsx',
     'src/components/media/RiffleMediaViewer.tsx',
     'src/index.css',

@@ -2561,7 +2561,13 @@ export function isUpgradeCandidate(card: RiffleCard, now: number): boolean {
   // (every card should end up with at least an image). Legacy cadence cards
   // are included, not excluded.
   const isWeak = card.mediaTier === 4 || card.mediaType === 'text_dominant';
-  if (!isWeak) return false;
+  if (!isWeak) {
+    // ADR-0019: already-served cards are re-evaluated on the cooldown clock
+    // so a better video that appears later can replace the incumbent — but
+    // only via isStrictlyBetter, and never while nextUpgradeAt is in future.
+    // A card never evaluated (no clock) is due once.
+    return !(card.nextUpgradeAt && card.nextUpgradeAt > now);
+  }
   const attempts = card.mediaAttempts ?? 0;
   // V2 (docs/media-fetching.md): an exhausted backoff used to drop a card from
   // the upgrade pool for ever, so 'text_dominant' stuck even though sources
@@ -2644,7 +2650,9 @@ export async function upgradeWeakMedia(): Promise<{ attempted: number; upgraded:
       await Promise.all(
         chunk.map(async (card) => {
           const category = card.metadata?.parentCategory || '';
+          const wasMediaBearing = card.mediaTier !== 4 && card.mediaType !== 'text_dominant';
           const attempts = (card.mediaAttempts ?? 0) + 1;
+          let cardUpgraded = false;
           const r = await resolveMediaForCard(
             card.title,
             category,
@@ -2675,6 +2683,7 @@ export async function upgradeWeakMedia(): Promise<{ attempted: number; upgraded:
             card.imageUrl = r.mediaUrl || r.videoThumbnailUrl;
             card.leadAttribution = r.attribution || card.leadAttribution;
             card.pacingReason = undefined;
+            cardUpgraded = true;
             upgraded++;
           }
 
@@ -2683,9 +2692,12 @@ export async function upgradeWeakMedia(): Promise<{ attempted: number; upgraded:
           // its attempts comes back on the slow terminal clock, not never.
           const fullBackoff = outcome === 'empty';
           const capped = attempts >= getMediaUpgradeMaxAttempts();
+          // ADR-0019: a media-bearing incumbent that was not beaten returns
+          // on the terminal recheck clock, so re-evaluation is periodic.
+          const keptIncumbent = wasMediaBearing && !cardUpgraded;
           card.nextUpgradeAt =
             Date.now() +
-            (capped
+            (capped || keptIncumbent
               ? getMediaTerminalRecheckMs()
               : upgradeBackoffMs(fullBackoff ? attempts : Math.max(0, attempts - 1)));
         })

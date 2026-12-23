@@ -76,9 +76,13 @@ Root causes long videos slip through:
 
 ### 2.4 Fallback behavior (for reference — unchanged by this spec)
 
-Server: no video clears the 0.6 floor → best cheap candidate → optional
-YouTube/Pixabay hunt (budget-gated) → still `bestCheap` → Wikipedia lead
-image → Commons image → `text_dominant`. Client: poster-shielded embed with
+Server (ADR-0019): ordered video stages — Wikimedia Commons → YouTube
+(budget-gated; tried whenever Commons does not clear the video preference
+floor, even with a good image) → all other sources incl. Pixabay (no longer
+parallel with YouTube) → best pooled candidate → Wikipedia lead image →
+Commons image → `text_dominant`. Background passes re-evaluate served cards
+on the `nextUpgradeAt` cooldown and replace only via `isStrictlyBetter`.
+Client: poster-shielded embed with
 8 s ready watchdog → `brokenYouTubeEmbeds` blacklist; "Media Unavailable —
 Reading the text instead" panel with Retry/Report. There is no
 duration-aware fallback state.
@@ -310,8 +314,8 @@ them: `server/mediaSources/youtube.ts` (`getYouTubeConfig`, budget helpers),
 
 | Var | Default | Effect |
 |---|---|---|
-| `YOUTUBE_DAILY_SEARCH_BUDGET` | 80 | Daily search.list budget (each search = 1 search = 2 API units). |
-| `YOUTUBE_INGEST_BUDGET_SHARE` | 0.7 | Fraction of the daily budget for background ingest/backfill work; the rest is interactive. |
+| `YOUTUBE_DAILY_SEARCH_BUDGET` | 100 | Daily search.list budget (each search = 1 search = 2 API units). |
+| `YOUTUBE_INGEST_BUDGET_SHARE` | 0.85 | Fraction of the daily budget for background ingest/backfill work; the rest is interactive. |
 | `YOUTUBE_PRIORITY_FLOOR` | 0.5 | Priority threshold for budget-shaping decisions. |
 
 ### 8.4 Video status gates (t_8005c6a8)
@@ -367,3 +371,5 @@ with a clean stop, and aborts cleanly on quota/fetch failure.
   `getYouTubeLicenseMode()` always return `'embeddable'`.
 
 - 2026-12-20 — t_2f1703be: Start the first media adapter call immediately, retain subsequent-call spacing, and clean up timeouts in `finally` with focused regression coverage.
+
+- 2026-12-22 — ADR-0019: cascade ordered Wikimedia Commons → YouTube → other sources (Pixabay no longer parallel with YouTube); `YOUTUBE_DAILY_SEARCH_BUDGET` default 80 → 100, `YOUTUBE_INGEST_BUDGET_SHARE` 0.7 → 0.85; background upgrade pass re-evaluates served cards on the cooldown clock, replacing only when strictly better.
