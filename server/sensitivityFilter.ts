@@ -141,12 +141,14 @@ export function loadSensitivityConfig(): SensitivityConfig {
 
 /**
  * Wikipedia maintenance/housekeeping categories frequently carry recent years
- * (e.g. "Category:Use dmy dates from March 2014", "Category:Articles with dead
- * external links from 2014") that say nothing about when an event happened.
- * Unconditional `excluded_category` rules still inspect all raw categories.
+ * (e.g. "Category:Use dmy dates from March 2014", "Category:Use Singapore
+ * English from 2022") or housekeeping words like "missing" (e.g. "Category:CS1
+ * errors: missing periodical", "Category:Pages with missing ...") that say
+ * nothing about when or what an event was. Unconditional `excluded_category`
+ * rules still inspect all raw categories.
  */
 const MAINTENANCE_CATEGORY_PATTERN =
-  /\b(?:articles (?:with|needing|lacking|containing|to be|marked)|all articles|use (?:dmy|mdy|british english|american english|canadian english|australian english|oxford spelling) dates|cs1\b|webarchive|wikipedia\b|pages (?:using|with)|short description|commons category|wikidata|engvarb|stubs?\b|redirects\b|harv and sfn|dead external links|citation|unsourced|cleanup|accuracy disputes|good articles|featured articles|infobox)\b/i;
+  /\b(?:articles (?:with|needing|lacking|containing|to be|marked|missing|incorporating|using)|all articles|all pages|use [a-z -]+(?:dates|english|spelling)|cs1\b|webarchive|wikipedia\b|pages (?:using|with|needing|missing|that)|short description|commons category|wikidata|engvarb|stubs?\b|redirects\b|harv and sfn|dead external links|permanent dead links|external links|bare urls?|citation|unsourced|cleanup|accuracy disputes|good articles|featured articles|infobox|templates?\b|coordinates|date format|disambiguation|maintenance|orphan|copy edit|self-contradictory|references\b|archived\b)\b/i;
 
 function isMaintenanceCategory(category: string): boolean {
   return MAINTENANCE_CATEGORY_PATTERN.test(category);
@@ -226,10 +228,38 @@ export function isTitleSensitivityExcluded(
 
   const eventCategories = categories.filter((c) => !isMaintenanceCategory(c));
   const texts = [title, ...eventCategories];
-  const recentYear = findRecentYear(texts, cutoffYear);
-  if (recentYear === null) return { excluded: false };
-  const keyword = findKeyword(texts, config.sensitiveKeywords);
-  if (keyword === null) return { excluded: false };
 
-  return { excluded: true, reason: 'recent_sensitive_event', rule: `${recentYear}+${keyword}` };
+  // Do NOT stitch a recent year from Category A with a keyword from a
+  // completely different Category B (e.g. "Singapore Stone" matching 2022 in
+  // one category + "missing" in another). Require either the title to supply
+  // at least one signal, or a single event category to contain both signals.
+  const titleRecentYear = findRecentYear([title], cutoffYear);
+  const titleKeyword = findKeyword([title], config.sensitiveKeywords);
+
+  if (titleRecentYear !== null) {
+    const keyword = findKeyword(texts, config.sensitiveKeywords);
+    if (keyword !== null) {
+      return { excluded: true, reason: 'recent_sensitive_event', rule: `${titleRecentYear}+${keyword}` };
+    }
+    return { excluded: false };
+  }
+
+  if (titleKeyword !== null) {
+    const recentYear = findRecentYear(eventCategories, cutoffYear);
+    if (recentYear !== null) {
+      return { excluded: true, reason: 'recent_sensitive_event', rule: `${recentYear}+${titleKeyword}` };
+    }
+    return { excluded: false };
+  }
+
+  for (const cat of eventCategories) {
+    const catRecentYear = findRecentYear([cat], cutoffYear);
+    if (catRecentYear === null) continue;
+    const catKeyword = findKeyword([cat], config.sensitiveKeywords);
+    if (catKeyword !== null) {
+      return { excluded: true, reason: 'recent_sensitive_event', rule: `${catRecentYear}+${catKeyword}` };
+    }
+  }
+
+  return { excluded: false };
 }

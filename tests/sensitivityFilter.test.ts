@@ -134,6 +134,24 @@ test('excluded_category still excludes even when title carries a historical year
   assert.equal(verdict.rule, 'living people');
 });
 
+test('Singapore Stone regression: unrelated categories cannot combine year and keyword', () => {
+  const verdict = verdictFor('Singapore Stone', [
+    'Category:Archaeology of Singapore',
+    'Category:Use Singapore English from May 2022',
+    'Category:CS1 errors: missing periodical',
+    'Category:2022 museum exhibitions',
+    'Category:Missing monuments and memorials',
+  ]);
+  assert.equal(verdict.excluded, false);
+});
+
+test('single event category containing both recent year and keyword still excludes', () => {
+  const verdict = verdictFor('Robb Elementary', ['Category:2022 mass shootings in Texas']);
+  assert.equal(verdict.excluded, true);
+  assert.equal(verdict.reason, 'recent_sensitive_event');
+  assert.equal(verdict.rule, '2022+shooting');
+});
+
 // ---------------------------------------------------------------------------
 // Rule 2 — excluded_category (unconditional; wins over rule 1)
 // ---------------------------------------------------------------------------
