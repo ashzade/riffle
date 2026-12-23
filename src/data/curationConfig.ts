@@ -225,8 +225,7 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
  */
 export const GROUP_EXCLUSION_PATTERNS: Partial<Record<NarrativeGroup, RegExp[]>> = {
   INTERNET_FOLKLORE: [
-    /addiction/i,
-    /disorder/i,
+    /internet addiction/i,
     /sex position/i,
     /list of/i,
   ],

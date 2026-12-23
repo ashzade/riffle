@@ -100,7 +100,7 @@ export const DEFAULT_SCORING_WEIGHTS: ScoringWeights = {
 };
 
 export const DEFAULT_MIN_FACT_SCORE = 1.25;
-export const TOPIC_QUALITY_THRESHOLD = 28;
+export const TOPIC_QUALITY_THRESHOLD = 20;
 
 export interface ScoredCandidate {
   text: string;
@@ -1597,7 +1597,20 @@ export function scoreTopicQuality(
  */
 export function isDisallowedContemporaryTopic(text: string): boolean {
   if (!text) return false;
-  return /\b(born\s+(19[5-9]\d|20\d\d)|living\s+people|pop\s+star|reality\s+television|actor|actress|influencer|tiktoker|youtuber)\b/i.test(
-    text
-  );
+  if (/\b(?:living\s+people|tiktoker|youtuber|social\s+media\s+influencer)\b/i.test(text)) {
+    return true;
+  }
+  if (
+    /\b(?:is|are)\s+(?:an?\s+|the\s+)?(?:[a-z-]+\s+){0,3}(?:actor|actress|pop\s+star|reality\s+television\s+(?:star|personality)|influencer)\b/i.test(
+      text
+    )
+  ) {
+    return true;
+  }
+  // Only reject birth-only living-bio phrasing like "(born 1985)", not historical
+  // mentions that also include a death year or appear mid-sentence.
+  if (/\(\s*born\s+(?:19[5-9]\d|20\d\d)\s*\)/i.test(text) && !/\bdied\b|\b\d{4}\s*[–—-]\s*\d{4}\b/i.test(text)) {
+    return true;
+  }
+  return false;
 }

@@ -225,6 +225,8 @@ test('INTERNET_FOLKLORE exclusion gate blocks junk titles and passes clean ones'
     'Ben Drowned',
     'Cicada 3301',
     'Ong\'s Hat',
+    'Mass disorder folklore',
+    'Gambling addiction myth',
   ];
   for (const title of clean) {
     assert.ok(

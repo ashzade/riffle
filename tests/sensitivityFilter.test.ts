@@ -152,6 +152,20 @@ test('single event category containing both recent year and keyword still exclud
   assert.equal(verdict.rule, '2022+shooting');
 });
 
+test('word-boundary keyword matching avoids benign compounds like firewall or cyberattack', () => {
+  assert.equal(verdictFor('2024 firewall benchmark', []).excluded, false);
+  assert.equal(verdictFor('2024 firefly migration study', []).excluded, false);
+  assert.equal(verdictFor('2024 wildfire smoke', []).excluded, false);
+  assert.equal(verdictFor('2024 cyberattack report', []).excluded, false);
+  assert.equal(verdictFor('2024 warehouse fire', []).excluded, true);
+  assert.equal(verdictFor('2024 school attack', []).excluded, true);
+});
+
+test('default 12-year recency window passes 2013 and excludes 2014 (at 2026)', () => {
+  assert.equal(verdictFor('2013 oil spill', []).excluded, false);
+  assert.equal(verdictFor('2014 oil spill', []).excluded, true);
+});
+
 // ---------------------------------------------------------------------------
 // Rule 2 — excluded_category (unconditional; wins over rule 1)
 // ---------------------------------------------------------------------------

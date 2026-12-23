@@ -43,9 +43,9 @@ import path from 'path';
 import { DATA_DIR } from './paths.js';
 
 export interface SensitivityConfig {
-  /** Years within this window of `currentYear` count as recent. Default 15. */
+  /** Years within this window of `currentYear` count as recent. Default 12. */
   recencyWindowYears: number;
-  /** Case-insensitive stems; substring match against title/categories. */
+  /** Case-insensitive words/stems; word-boundary match against title/categories. */
   sensitiveKeywords: string[];
   /** Case-insensitive substrings matched against raw category strings. */
   excludedCategoryRules: string[];
@@ -65,10 +65,25 @@ export interface SensitivityVerdict {
  *  word boundary fails between the last digit and the "s". */
 const YEAR_PATTERN = /\b(?:19|20)\d{2}\b/g;
 
-/** Built-in defaults — transcribed verbatim from ADR-0011's Decision section. */
+/** True stems that intentionally match derived forms (e.g. abduct → abduction). */
+const PREFIX_STEM_KEYWORDS = new Set(['abduct', 'disappear', 'abuse', 'terror', 'violenc']);
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildKeywordRegex(needle: string): RegExp {
+  const escaped = escapeRegExp(needle);
+  if (PREFIX_STEM_KEYWORDS.has(needle)) {
+    return new RegExp(`\\b${escaped}`, 'i');
+  }
+  return new RegExp(`\\b${escaped}(?:s|es|ed|ing)?\\b`, 'i');
+}
+
+/** Built-in defaults — tuned from ADR-0011 to cut false positives while keeping recent harm covered. */
 export function defaultSensitivityConfig(): SensitivityConfig {
   return {
-    recencyWindowYears: 15,
+    recencyWindowYears: 12,
     sensitiveKeywords: [
       // victim-adjacent
       'kidnapping', 'abduct', 'disappear', 'missing', 'victim', 'hostage',
@@ -173,13 +188,14 @@ function findRecentYear(texts: string[], cutoffYear: number): number | null {
   return null;
 }
 
-/** First keyword (config order) found in any text, or null. */
+/** First keyword (config order) found in any text via word-boundary match, or null. */
 function findKeyword(texts: string[], keywords: string[]): string | null {
   for (const keyword of keywords) {
     const needle = keyword.trim().toLowerCase();
     if (!needle) continue;
+    const re = buildKeywordRegex(needle);
     for (const text of texts) {
-      if (text.toLowerCase().includes(needle)) return needle;
+      if (re.test(text)) return needle;
     }
   }
   return null;

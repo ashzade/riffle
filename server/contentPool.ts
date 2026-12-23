@@ -1941,7 +1941,7 @@ async function walkCategoryMemberPages(
   parentCategory: string = cat
 ): Promise<void> {
   let pagesWalked = 0;
-  while (pagesWalked < 3 && state.newCards.length < state.targetNewCards && state.groupAdded < state.perGroupCap) {
+  while (pagesWalked < 5 && state.newCards.length < state.targetNewCards && state.groupAdded < state.perGroupCap) {
     if (isWikiRateLimited()) break;
     const continueToken = serverCategoryContinue.get(cat);
     if (continueToken === null) {
@@ -2016,7 +2016,7 @@ async function walkCategoryMemberPages(
         state.newCards.push(card);
         state.groupAdded += 1;
         addedFromPage += 1;
-        if (state.newCards.length >= state.targetNewCards || state.groupAdded >= state.perGroupCap || addedFromPage >= 4) break;
+        if (state.newCards.length >= state.targetNewCards || state.groupAdded >= state.perGroupCap || addedFromPage >= 8) break;
       }
     }
 
@@ -2122,8 +2122,10 @@ export async function refreshContentPool(): Promise<void> {
     const genericTopicConfig = loadGenericTopicConfig();
     const currentYear = new Date().getUTCFullYear();
     const newCards: RiffleCard[] = [];
-    const TARGET_NEW_CARDS = 36;
-    const PER_GROUP_CAP = 9;
+    const rawTarget = Number(process.env.POOL_TARGET_NEW_CARDS);
+    const TARGET_NEW_CARDS = Number.isFinite(rawTarget) && rawTarget > 0 ? Math.min(200, Math.round(rawTarget)) : 60;
+    const rawGroupCap = Number(process.env.POOL_PER_GROUP_CAP);
+    const PER_GROUP_CAP = Number.isFinite(rawGroupCap) && rawGroupCap > 0 ? Math.min(60, Math.round(rawGroupCap)) : 15;
     const harvest: HarvestRunState = {
       newCards,
       existingIds,

@@ -257,9 +257,9 @@ function looksLikeLivingInfobox(
 export const SAFETY_SIGNALS_VERSION = 2;
 
 /** Minimum depth: enough bytes of article to build a hook + 5 cards. */
-const MIN_DEPTH_BYTES = 6_000;
-/** Minimum depth: enough vetted candidates to fill the 5-fact floor. */
-export const MIN_DECK_CANDIDATES = 8;
+const MIN_DEPTH_BYTES = 4_500;
+/** Minimum depth: enough vetted candidates to fill the 5-fact floor with margin. */
+export const MIN_DECK_CANDIDATES = 6;
 
 /** True when a death year is present and non-empty (the subject is historical). */
 export function hasDeathYear(deathYear: number | string | null | undefined): boolean {
