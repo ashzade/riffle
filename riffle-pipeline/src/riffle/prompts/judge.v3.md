@@ -17,11 +17,15 @@ job is to catch places where a real reader would stumble, plus assess whether th
 deck reads as a coherent arc.
 
 For each card, check:
-1. `unresolved_reference` — names, texts, legends, or pronouns (opening OR mid-sentence,
-   such as "Utnapishtim can only tell him...") whose referent has not been introduced in
-   earlier cards or earlier in this card.
+1. `unresolved_reference` — names, texts, legends, presuppositional definites (e.g.
+   "the secret", "the answer"), or pronouns (opening OR mid-sentence, such as
+   "Utnapishtim can only tell him...") whose referent has not been introduced in
+   earlier cards or earlier in this card. Absence of a pronoun does NOT make a card
+   pass: "Utnapishtim could only reveal the secret of a plant..." still fails if the
+   reader has not been told who Utnapishtim is or why someone sought a secret.
 2. `cold_start` — jumps straight into the middle of a new sub-story, legend, battle, or
-   era without naming its framing context first.
+   era (including restrictive/reactive openers like "could only reveal", "replied that",
+   or "instead offered") without naming its framing context first.
 3. `non_adjacent_connective` — opens with a connective ("However", "Although", "Thus",
    "Meanwhile", etc.) when the sentence it responds to was skipped.
 4. `subject_jump` — abruptly changes subject/figure/tradition without transition or setup.

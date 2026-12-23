@@ -460,6 +460,36 @@ test('AI curator enforces strict grounding (unsourced numbers/entities/overlap) 
   assert.equal(badEnt.grounded, false);
   assert.ok(badEnt.reason?.startsWith('unsourced_entity'));
 
+  // Pronoun-free mid-scene context jump (Fountain of Youth screenshot) -> rejected
+  const utnSource =
+    'In the Epic of Gilgamesh, Gilgamesh seeks immortality after the death of Enkidu. Utnapishtim can only tell him the secret of a plant called The-Old-Man-Will-Be-Made-Young that grows beneath the sea.';
+  const utnRewrite =
+    'Utnapishtim could only reveal the secret of a plant called The-Old-Man-Will-Be-Made-Young, which grows beneath the sea and supposedly restores youth.';
+  const badContext = verifyFactGrounding(utnRewrite, utnSource, 'Fountain of Youth');
+  assert.equal(badContext.grounded, false);
+  assert.ok(
+    badContext.reason?.startsWith('missing_context_jump'),
+    `expected missing_context_jump, got ${badContext.reason}`
+  );
+  // Same rewrite preceded by a name-free clause still fails
+  const badLeadClause = verifyFactGrounding(
+    `According to legend, ${utnRewrite}`,
+    utnSource,
+    'Fountain of Youth'
+  );
+  assert.equal(badLeadClause.grounded, false);
+  assert.ok(badLeadClause.reason?.startsWith('missing_context_jump'));
+  // Standalone structural gate also rejects bare mid-scene jump
+  assert.equal(evaluateStructuralGate(utnRewrite, 'Fountain of Youth').passed, false);
+  // Including the Gilgamesh framing sentence clears the check
+  assert.equal(
+    evaluateStructuralGate(
+      `In the Epic of Gilgamesh, Gilgamesh seeks immortality after the death of Enkidu. ${utnRewrite}`,
+      'Fountain of Youth'
+    ).passed,
+    true
+  );
+
   // Build 6 shortlisted candidates
   const candidates: ScoredCandidate[] = [
     'X-ray tomography in 2005 revealed 30 meshing bronze gears inside the corroded lump discovered off Antikythera.',

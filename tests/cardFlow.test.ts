@@ -115,6 +115,49 @@ test('readerTest: Utnapishtim sentence passes when preceded by Gilgamesh setup s
   assert.ok(!fails.includes('inner_pronoun'), `setup sentence resolves "him": ${fails}`);
 });
 
+test('readerTest: pronoun-free Utnapishtim rewrite fails without setup context', () => {
+  const hook = card([
+    'The Fountain of Youth is a mythical spring that supposedly restores the youth of anyone who drinks or bathes in its waters.',
+  ]);
+  const rewritten =
+    'Utnapishtim could only reveal the secret of a plant called The-Old-Man-Will-Be-Made-Young, which grows beneath the sea and supposedly restores youth.';
+
+  const afterHook = readerTest(
+    { sentences: [rewritten], sourceStart: 5 },
+    [hook],
+    { articleTitle: 'Fountain of Youth' }
+  );
+  assert.ok(
+    afterHook.includes('unintroduced_reference'),
+    `expected unintroduced_reference for bare pronoun-free Utnapishtim card, got ${afterHook}`
+  );
+
+  // Even after a card naming a DIFFERENT person, Utnapishtim is still unintroduced.
+  const unrelatedPrev = card(['Ponce de León searched Florida for the spring in 1513.']);
+  const afterUnrelated = readerTest(
+    { sentences: [rewritten], sourceStart: 5 },
+    [hook, unrelatedPrev],
+    { articleTitle: 'Fountain of Youth' }
+  );
+  assert.ok(
+    afterUnrelated.includes('unintroduced_reference'),
+    `expected unintroduced_reference when prior card names only Ponce de León, got ${afterUnrelated}`
+  );
+
+  // With the Gilgamesh framing sentence in the same card, it passes.
+  const withSetup = readerTest(
+    {
+      sentences: [
+        'In the Epic of Gilgamesh, Gilgamesh seeks immortality after the death of his friend Enkidu.',
+        rewritten,
+      ],
+    },
+    [hook],
+    { articleTitle: 'Fountain of Youth' }
+  );
+  assert.ok(!withSetup.includes('unintroduced_reference'), `setup sentence should clear mid-scene jump: ${withSetup}`);
+});
+
 test('readerTest: a fragment (verb opener, no subject) fails', () => {
   const fails = readerTest({ sentences: ['Was angry that the verdict was delayed.'] }, []);
   assert.ok(fails.includes('no_subject'), `expected no_subject, got ${fails}`);

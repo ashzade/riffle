@@ -433,6 +433,69 @@ def suspect_first_sentence_pronoun(text: str) -> str | None:
     return match.group(0)
 
 
+_MID_SCENE_PREDICATE = re.compile(
+    r"^([A-ZÀ-Þ][\w'’\-]+(?:\s+(?:of|the|de|da|van|von|al|[A-ZÀ-Þ][\w'’\-]+)){0,3})\s+"
+    r"(?:(?:could|can|would|might|was|were)\s+only\s+"
+    r"(?:tell|reveal|give|offer|provide|share|explain|show|point|send|lead|grant|spare|"
+    r"name|promise|warn|hint|describe|mention|remember|recall|say|speak|answer|reply|admit|confess)"
+    r"|only\s+(?:told|revealed|offered|explained|gave|showed|shared|knew|answered|replied|admitted|confessed)"
+    r"|finally\s+(?:agreed|admitted|confessed|revealed|told)"
+    r"|instead\s+(?:told|revealed|offered|gave|sent|chose|agreed)"
+    r"|replied\s+that|answered\s+that|confessed\s+that|admitted\s+that)\b"
+)
+_MID_SCENE_STOP = frozenset((
+    "the", "a", "an", "he", "she", "it", "they", "this", "that", "these", "those",
+    "there", "here", "his", "her", "its", "their", "our", "your", "my",
+    "however", "although", "though", "meanwhile", "instead", "therefore", "thus",
+    "hence", "according", "eventually", "ultimately", "finally", "later", "soon",
+    "still", "yet", "also", "moreover", "furthermore", "additionally", "after",
+    "before", "during", "while", "when", "where", "since", "until", "despite",
+    "because", "legend", "tradition", "myth", "history", "story", "account",
+))
+
+
+def suspect_mid_scene_jump(
+    text: str, *, prior_words: set[str] | None = None
+) -> str | None:
+    """Narrow flag for pronoun-free mid-scene jumps sent to the judge (W-CARD-022).
+
+    Catches cards like "Utnapishtim could only reveal the secret of a plant..."
+    where dropping the object pronoun ("him") left an unintroduced figure and a
+    restrictive/reactive predicate implying an omitted setup sentence.
+    """
+    cleaned = squash(text)
+    first_sentence = re.split(r"(?<=[.!?])\s+", cleaned, maxsplit=1)[0]
+    probe = first_sentence
+    if "," in probe:
+        lead, rest = probe.split(",", 1)
+        rest = rest.strip()
+        if len(lead) < 60 and _MID_SCENE_PREDICATE.match(rest):
+            lead_caps = [
+                c.group(0).lower()
+                for c in _CAP_WORD.finditer(lead)
+                if c.group(0).lower() not in NAME_STOPWORDS and c.group(0).lower() not in _MID_SCENE_STOP
+            ]
+            if lead_caps:
+                return None
+            probe = rest
+
+    match = _MID_SCENE_PREDICATE.match(probe)
+    if not match:
+        return None
+
+    subject = match.group(1).strip()
+    tokens = [
+        tok.lower()
+        for tok in re.findall(r"[A-Za-zÀ-Þ][\w'’\-]*", subject)
+        if tok.lower() not in NAME_STOPWORDS and tok.lower() not in _MID_SCENE_STOP and len(tok) > 1
+    ]
+    if not tokens:
+        return None
+    if prior_words and any(tok in prior_words for tok in tokens):
+        return None
+    return subject
+
+
 def definite_references(text: str) -> list[str]:
     """Definite noun phrases that need an antecedent somewhere in the deck."""
     found: list[str] = []
@@ -644,6 +707,14 @@ def validate_deck(deck: Deck, cfg: Config, *, min_cards: int | None = None) -> P
                     severity="flag",
                     card_index=card.index,
                 )
+        mid_scene = suspect_mid_scene_jump(card.text, prior_words=seen | set().union(*introduced) if introduced else seen)
+        if mid_scene:
+            problems.add(
+                "W-CARD-022",
+                f"{mid_scene!r} opens mid-scene with a restrictive/reactive clause before being introduced (sent to judge)",
+                severity="flag",
+                card_index=card.index,
+            )
         introduced.append(_content_words(card.text))
 
     # --- card 1 (constraint 3) -------------------------------------------------

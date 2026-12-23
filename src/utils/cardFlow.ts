@@ -36,7 +36,7 @@ import {
   validateCard,
   type CardCheckFailure,
 } from './cardChunking.js';
-import { hasFiniteVerb, type CandidateExtraction } from './snippetPipeline.js';
+import { findMidSceneContextJump, hasFiniteVerb, type CandidateExtraction } from './snippetPipeline.js';
 
 // §C's deterministic checks live in the canonical chunker (cardChunking) so
 // every card producer shares one gate; cardFlow re-exports them for its
@@ -472,12 +472,25 @@ export function readerTest(
     fails.push('inner_pronoun');
   }
 
-  // 7b. Definite references:
+  // 7b. Definite references & pronoun-free mid-scene jumps:
   //   - Role nouns ("the claimant") require a proper noun in the card or deck so far.
   //   - Event/situation nouns ("the battle", "the situation") require the event
   //     itself to have been named earlier (or self-qualified like "the battle of Shiloh"),
   //     never excused simply because a person's name ("Grant") appears in the sentence.
+  //   - Restrictive/reactive mid-scene jumps ("Utnapishtim could only reveal the secret...")
+  //     require the subject to have been named earlier (or a framing sentence earlier
+  //     in the same card), even when no pronoun remains.
+  const hasMidSceneJump = card.sentences.some((s, idx) =>
+    Boolean(
+      findMidSceneContextJump(s, {
+        articleTitle: opts?.articleTitle,
+        priorText: scopedAllPrior,
+        earlierInCard: card.sentences.slice(0, idx).join(' '),
+      })
+    )
+  );
   if (
+    hasMidSceneJump ||
     (findDefiniteRefs(cardText).length > 0 && !hasProperNoun(`${cardText} ${allPriorText}`.trim())) ||
     findUnintroducedEventRefs(card.sentences, allPriorText).length > 0
   ) {
@@ -672,6 +685,7 @@ function repairCard(
   const canPrepend =
     reasons.has('dangling_pronoun') ||
     reasons.has('inner_pronoun') ||
+    reasons.has('unintroduced_reference') ||
     reasons.has('dangling_connective') ||
     reasons.has('non_adjacent_connective');
 

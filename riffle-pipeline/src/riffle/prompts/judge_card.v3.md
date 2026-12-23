@@ -17,9 +17,11 @@ Judge card {{ card }} using **only** cards 1 through {{ card }}. Nothing after c
 {{ hard_rules }}
 
 Check whether a real reader stalls because of:
-- `unresolved_reference` (names, texts, or opening/mid-sentence pronouns like "him"/"them"
-  without an antecedent so far)
-- `cold_start` (mid-scene entry into a new legend, battle, or era without framing)
+- `unresolved_reference` (names, texts, presuppositional definites like "the secret",
+  or opening/mid-sentence pronouns like "him"/"them" without an antecedent so far —
+  even with no pronoun, e.g. "Utnapishtim could only reveal the secret...")
+- `cold_start` (mid-scene entry into a new legend, battle, or era, or reactive phrasing
+  like "could only reveal" / "replied that" without framing context first)
 - `non_adjacent_connective` (connective whose previous sentence was skipped)
 - `subject_jump` (abrupt switch in figure or tradition with no setup)
 - `redundant` (repeats an earlier card)

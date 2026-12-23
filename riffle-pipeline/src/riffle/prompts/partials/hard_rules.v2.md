@@ -18,7 +18,11 @@ These rules are absolute. Code enforces them; a card that breaks one is dropped.
      subject inside the same sentence does NOT resolve an object pronoun like
      "him" or "them".
    - No definite references ("the Claimant", "the perpetrator", "the plant",
-     "the elderly Bogle") to things not introduced earlier in the deck.
+     "the secret", "the elderly Bogle") to things not introduced earlier in the deck.
+   - No unintroduced mid-scene reactions or restrictive clauses (e.g.
+     "Utnapishtim could only reveal the secret of a plant...") even when there is
+     no pronoun — the reader must know who that figure is and what prior question
+     or quest is being answered.
    - No opening connective (However, Therefore, As a result, Also, Meanwhile,
      Instead, Then, etc.) unless the sentence it responds to is the last
      sentence of the previous card, i.e. previous `end == this start - 1`.

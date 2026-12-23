@@ -603,7 +603,8 @@ export function resolveOpenerConservatively(
   candidateText: string,
   priorSentence?: string,
   maxCombinedChars = 320,
-  maxCombinedWords = 55
+  maxCombinedWords = 55,
+  articleTitle?: string
 ): { resolved: string | null; rejectReason?: RejectReason } {
   let text = cleanSnippetText(candidateText);
   if (!text) return { resolved: null, rejectReason: 'too_short' };
@@ -626,9 +627,11 @@ export function resolveOpenerConservatively(
   }
 
   const probe = openerProbe(text);
+  const firstCandSentence = splitSentencesSafe(probe, articleTitle)[0] || probe;
   const startsWithUnresolved =
     (UNRESOLVED_OPENER_RE.test(probe) && !/^there\s+(?:is|are|was|were|has|have|had)\b/i.test(probe)) ||
-    DANGLING_CONNECTIVE_RE.test(probe);
+    DANGLING_CONNECTIVE_RE.test(probe) ||
+    Boolean(findMidSceneContextJump(firstCandSentence, { articleTitle }));
 
   if (!startsWithUnresolved) {
     return { resolved: text };
@@ -651,6 +654,111 @@ export function resolveOpenerConservatively(
   }
 
   return { resolved: null, rejectReason: 'dangling_pronoun' };
+}
+
+/**
+ * Restrictive/reactive predicates that presuppose an earlier question, request,
+ * or scene (e.g. "Utnapishtim could only reveal the secret...", "Moses replied
+ * that..."). Dropping an object pronoun like "him" does NOT make these
+ * standalone when the subject and framing story have not been introduced.
+ */
+export const MID_SCENE_PREDICATE_RE =
+  /^([\p{Lu}][\p{L}'’\-]+(?:\s+(?:of|the|de|da|van|von|al|[\p{Lu}][\p{L}'’\-]+)){0,3})\s+(?:(?:could|can|would|might|was|were)\s+only\s+(?:tell|reveal|give|offer|provide|share|explain|show|point|send|lead|grant|spare|name|promise|warn|hint|describe|mention|remember|recall|say|speak|answer|reply|admit|confess)|only\s+(?:told|revealed|offered|explained|gave|showed|shared|knew|answered|replied|admitted|confessed)|finally\s+(?:agreed|admitted|confessed|revealed|told)|instead\s+(?:told|revealed|offered|gave|sent|chose|agreed)|replied\s+that|answered\s+that|confessed\s+that|admitted\s+that)\b/u;
+
+const MID_SCENE_SUBJECT_STOPWORDS = new Set([
+  'the', 'a', 'an', 'he', 'she', 'it', 'they', 'this', 'that', 'these', 'those',
+  'there', 'here', 'his', 'her', 'its', 'their', 'our', 'your', 'my',
+  'however', 'although', 'though', 'meanwhile', 'instead', 'therefore', 'thus',
+  'hence', 'according', 'eventually', 'ultimately', 'finally', 'later', 'soon',
+  'still', 'yet', 'also', 'moreover', 'furthermore', 'additionally', 'after',
+  'before', 'during', 'while', 'when', 'where', 'since', 'until', 'despite',
+  'because', 'legend', 'tradition', 'myth', 'history', 'story', 'account',
+]);
+
+function extractNonTitleCapTokens(text: string, titleTokens: Set<string>): string[] {
+  const out: string[] = [];
+  for (const raw of text.split(/\s+/)) {
+    const bare = raw.replace(/^[^A-Za-zÀ-ÖØ-öø-ÿ]+|[^A-Za-zÀ-ÖØ-öø-ÿ'’\-]+$/g, '');
+    if (bare.length < 2 || !/^\p{Lu}/u.test(bare)) continue;
+    const lower = bare.replace(/['’]s$/i, '').toLowerCase();
+    if (MID_SCENE_SUBJECT_STOPWORDS.has(lower) || titleTokens.has(lower)) continue;
+    out.push(lower);
+  }
+  return out;
+}
+
+/**
+ * Detects a pronoun-free mid-scene jump on a sentence — e.g.
+ * "Utnapishtim could only reveal the secret of a plant called
+ * The-Old-Man-Will-Be-Made-Young, which grows beneath the sea and supposedly
+ * restores youth."
+ *
+ * Returns the unintroduced subject name when a sentence opens (directly or
+ * after a name-free adverbial clause like "According to legend,") with a
+ * restrictive/reactive predicate whose subject is NOT in the article title or
+ * prior context, and no framing sentence earlier in the same card introduces
+ * a non-title referent.
+ */
+export function findMidSceneContextJump(
+  text: string,
+  opts?: { articleTitle?: string; priorText?: string; earlierInCard?: string }
+): string | null {
+  const cleaned = cleanSnippetText(text);
+  if (!cleaned) return null;
+
+  const titleTokens = new Set(
+    stripDisambiguator(opts?.articleTitle || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 2 && !TITLE_STOPWORDS.has(w))
+  );
+
+  // If an earlier sentence in the same card already introduced a non-title
+  // proper noun (e.g. "In the Epic of Gilgamesh, Gilgamesh seeks immortality.
+  // Utnapishtim could only reveal..."), the beat carries its own framing.
+  if (opts?.earlierInCard) {
+    if (extractNonTitleCapTokens(opts.earlierInCard, titleTokens).length > 0) {
+      return null;
+    }
+  }
+
+  // Strip a single leading name-free introductory clause such as
+  // "According to legend, ..." — but if that clause names a proper noun
+  // (e.g. "In the Epic of Gilgamesh, Utnapishtim could only reveal..."),
+  // it supplies the framing context itself.
+  let probe = openerProbe(cleaned);
+  const commaIdx = probe.indexOf(',');
+  if (commaIdx > 0 && commaIdx < 60) {
+    const leadClause = probe.slice(0, commaIdx);
+    const afterClause = probe.slice(commaIdx + 1).trim();
+    if (/^\p{Lu}/u.test(afterClause) && MID_SCENE_PREDICATE_RE.test(afterClause)) {
+      if (extractNonTitleCapTokens(leadClause, titleTokens).length > 0) {
+        return null;
+      }
+      probe = afterClause;
+    }
+  }
+
+  const match = MID_SCENE_PREDICATE_RE.exec(probe);
+  if (!match) return null;
+
+  const subject = match[1].trim();
+  const subjectTokens = extractNonTitleCapTokens(subject, titleTokens);
+  if (subjectTokens.length === 0) {
+    return null;
+  }
+
+  const priorLower = (opts?.priorText || '').toLowerCase();
+  if (priorLower) {
+    const introduced = subjectTokens.some((tok) => {
+      const tokRe = new RegExp(`\\b${escapeRegex(tok)}`, 'i');
+      return tokRe.test(priorLower);
+    });
+    if (introduced) return null;
+  }
+
+  return subject;
 }
 
 // ---------------------------------------------------------------------------
@@ -976,6 +1084,14 @@ export function evaluateStructuralGate(rawText: string, articleTitle?: string): 
     (UNRESOLVED_OPENER_RE.test(probe) && !/^there\s+(?:is|are|was|were|has|have|had)\b/i.test(probe)) ||
     DANGLING_CONNECTIVE_RE.test(probe)
   ) {
+    return { passed: false, rejectReason: 'dangling_pronoun', text };
+  }
+
+  // 3b. Pronoun-free mid-scene jump (e.g. "Utnapishtim could only reveal the
+  // secret..."). Dropping an object pronoun does not supply the missing setup.
+  const gateSentences = splitSentencesSafe(text, articleTitle);
+  const firstGateSentence = gateSentences[0] || text;
+  if (findMidSceneContextJump(firstGateSentence, { articleTitle })) {
     return { passed: false, rejectReason: 'dangling_pronoun', text };
   }
 
@@ -1416,7 +1532,7 @@ export function runDeterministicPipeline(
     // sorted by this, not by score. Hand-built candidates fall back to their
     // position in the input array, which reflects reading order.
     const sourceOrder = cand.sourceOrder ?? rawIdx;
-    const opener = resolveOpenerConservatively(cand.text, cand.priorSentence);
+    const opener = resolveOpenerConservatively(cand.text, cand.priorSentence, 320, 55, options.articleTitle);
     if (!opener.resolved) {
       recordReject(opener.rejectReason || 'dangling_pronoun');
       continue;

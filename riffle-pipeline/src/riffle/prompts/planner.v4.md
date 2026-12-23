@@ -28,9 +28,10 @@ How to plan a coherent arc:
 - **Setup + payoff together**: Prefer 2-3 contiguous sentences so a beat carries its own
   context. Never cherry-pick a mid-paragraph climax sentence while skipping the sentence
   that names the myth, text, person, or event.
-- **No unresolved pronouns**: Check both opening and mid-sentence pronouns (e.g., if
-  `[S40]` says "Utnapishtim can only tell him the secret...", include `[S39]` which names
-  Gilgamesh, or skip that beat).
+- **No unresolved pronouns or mid-scene jumps**: Check opening pronouns, mid-sentence
+  pronouns, AND unintroduced figures or presuppositional phrases (e.g., if `[S40]` says
+  "Utnapishtim can only tell him the secret..." or "Utnapishtim could only reveal the
+  secret...", include `[S39]` which names Gilgamesh and the quest, or skip that beat).
 - **Start chapters at the naming sentence**: When moving to a new sub-story, legend, or
   era, begin on the sentence that introduces it — never drop the reader mid-scene.
 - **Source-grounded chapter titles only**: A chapter `title` must be either the exact

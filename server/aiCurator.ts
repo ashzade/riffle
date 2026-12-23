@@ -13,6 +13,8 @@ import {
   LabelSource,
   evaluateStructuralGate,
   assignContentLabel,
+  findMidSceneContextJump,
+  splitSentencesSafe,
   stripDisambiguator,
 } from '../src/utils/snippetPipeline.js';
 import { MIN_FACTS } from './textUtils.js';
@@ -164,12 +166,12 @@ const CURATION_SYSTEM_INSTRUCTION = [
   'From the provided candidate passages of a Wikipedia article, select and lightly tighten 6 to 8 of the most surprising, vivid, self-contained facts (roughly 110–220 characters each).',
   'Rules:',
   '1. NEVER invent numbers, dates, names, or claims not explicitly present in the referenced source candidate.',
-  '2. Every output fact must stand alone as a complete grammatical sentence without unresolved pronouns ("He", "It", "This", "However,").',
+  '2. Every output fact must stand alone as a complete grammatical sentence with NO unresolved pronouns (opening OR mid-sentence: "He", "It", "This", "him", "them", "However,") and NO unexplained references ("the secret", "could only reveal", "replied that") that imply an omitted question, request, or prior scene. NEVER delete a pronoun like "him" or "them" just to make a mid-story sentence look standalone.',
   '3. Assign each fact a short uppercase label from: DISCOVERY, ANOMALY, MYSTERY, CONTROVERSY, MISCONCEPTION, MECHANISM, ORIGIN, TURNING POINT, LEGACY, or FACT.',
   '4. Do NOT select episode counts, broadcast schedules, birth/death lists, or generic lead-paragraph definitions.',
   '5. Set skip=true if the article lacks at least 5 genuinely interesting, verifiable facts.',
   '6. Order facts into a smooth narrative arc (Background/Origin -> Key Event/Turning Point -> Discovery/Outcome/Legacy) and keep explicit dates/years moving forward chronologically without jumping back and forth in time.',
-  '7. Keep every card self-contained: when mentioning a secondary person, place, acronym, or specialized term not already named in the article title, include a brief inline referent using ONLY wording supported by that source candidate (avoid ungrounded additions and avoid depending on the previous card to understand it).',
+  '7. Every card must introduce any secondary person, myth, text, place, acronym, or specialized term not already named in the article title using ONLY wording supported by that source candidate. If the source candidate mentions a figure or secret mid-story without saying who they are or what story they belong to (e.g. "Utnapishtim can only tell him the secret of a plant..."), SKIP that candidate instead of rewriting it without context.',
   FEW_SHOT_DYK_EXAMPLES,
 ].join('\n');
 
@@ -288,6 +290,14 @@ export function verifyFactGrounding(
   sourceText: string,
   articleTitle?: string
 ): GroundingCheckResult {
+  const genSentences = splitSentencesSafe(generatedText, articleTitle);
+  const midSceneSubject = findMidSceneContextJump(genSentences[0] || generatedText, {
+    articleTitle,
+  });
+  if (midSceneSubject) {
+    return { grounded: false, reason: `missing_context_jump:${midSceneSubject.toLowerCase()}` };
+  }
+
   const gate = evaluateStructuralGate(generatedText, articleTitle);
   if (!gate.passed) {
     return { grounded: false, reason: `gate_failed:${gate.rejectReason}` };

@@ -209,6 +209,28 @@ def test_suspect_first_sentence_pronoun_is_narrow_flag():
     assert suspect_first_sentence_pronoun("They crossed the desert.") == "They"
 
 
+def test_suspect_mid_scene_jump_flags_pronoun_free_jump():
+    from riffle.deck.validate import suspect_mid_scene_jump
+
+    rewritten = (
+        "Utnapishtim could only reveal the secret of a plant called "
+        "The-Old-Man-Will-Be-Made-Young, which grows beneath the sea and supposedly restores youth."
+    )
+    assert suspect_mid_scene_jump(rewritten) == "Utnapishtim"
+    assert suspect_mid_scene_jump(f"According to legend, {rewritten}") == "Utnapishtim"
+    # Prior mention of the figure clears the flag.
+    assert suspect_mid_scene_jump(rewritten, prior_words={"utnapishtim"}) is None
+    # Framing sentence or named epic clause clears the flag.
+    setup = (
+        "In the Epic of Gilgamesh, Gilgamesh seeks immortality after the death of Enkidu. "
+        + rewritten
+    )
+    assert suspect_mid_scene_jump(setup) is None
+    assert suspect_mid_scene_jump(f"In the Epic of Gilgamesh, {rewritten}") is None
+    # Unrelated prior name (e.g. Ponce de León) must NOT clear Utnapishtim.
+    assert suspect_mid_scene_jump(rewritten, prior_words={"ponce", "león"}) == "Utnapishtim"
+
+
 def test_fragment_without_subject_is_an_error():
     article = article_from_wikitext(
         "= Lead =\nApollo 11 was a flight. Was angry about the delay.",
