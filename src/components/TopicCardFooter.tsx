@@ -67,7 +67,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             className={`relative min-h-[44px] px-3 inline-flex items-center justify-center rounded-full bg-transparent hover:bg-[#10231A]/5 text-[15px] font-sans font-medium tracking-[-0.01em] cursor-pointer shrink-0 whitespace-nowrap active:scale-95 riffle-motion ${quietTransition} ${secondaryColor} focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2`}
             title="Skip to the next topic"
           >
-            Next
+            Skip
           </button>
         </div>
 
