@@ -16,7 +16,7 @@ import path from 'path';
 
 import { DATA_DIR } from '../paths.js';
 import { getCardsInPool } from '../contentPool.js';
-import { WIKIMEDIA_USER_AGENT } from '../wikimediaShared.js';
+import { WIKIMEDIA_USER_AGENT, fetchWikimedia } from '../wikimediaShared.js';
 import type { RiffleCard } from '../types.js';
 
 const WIKIPEDIA_HOST = /^([a-z0-9-]+\.)*wikipedia\.org$/i;
@@ -207,7 +207,7 @@ interface MediaWikiQueryResponse {
 export async function fetchLatestWikipediaRevisions(
   origin: string,
   titles: string[],
-  fetcher: typeof fetch = fetch
+  fetcher: typeof fetch = fetchWikimedia as typeof fetch
 ): Promise<Map<string, string>> {
   const validatedOrigin = parseWikipediaSource(`${origin}/wiki/Main_Page`);
   if (!validatedOrigin || validatedOrigin.origin !== origin.toLowerCase()) {

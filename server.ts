@@ -490,9 +490,9 @@ async function startServer() {
   // First pass shortly after boot (the archive index must be hydrated first),
   // and only when there is something to do.
   setTimeout(() => {
-    if (restoredGaps > 0) console.log(`[MediaGaps] restored ${restoredGaps} queued slot(s) from disk.`);
     mediaGapTick();
   }, 30_000).unref();
+  void restoredGaps;
 
   // Live gap state is exposed with the other media routes below (read-only;
   // the 15-minute clock above is the only way a pass runs).

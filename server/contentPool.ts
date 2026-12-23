@@ -2089,8 +2089,14 @@ export async function walkSubcategoriesOf(
  */
 export async function refreshContentPool(): Promise<void> {
   if (isRefreshing) return;
-  if (isWikiRateLimited()) return;
+  if (isWikiRateLimited()) {
+    console.log('[ContentPool] Skipping pool refresh: Wikipedia rate-limit cooldown active.');
+    return;
+  }
   if (lastRefreshCompletedAt > 0 && Date.now() - lastRefreshCompletedAt < REFRESH_COOLDOWN_MS) {
+    const elapsedSec = Math.round((Date.now() - lastRefreshCompletedAt) / 1000);
+    const cooldownSec = Math.round(REFRESH_COOLDOWN_MS / 1000);
+    console.log(`[ContentPool] Skipping pool refresh: last run finished ${elapsedSec}s ago (cooldown ${cooldownSec}s).`);
     return;
   }
   isRefreshing = true;
