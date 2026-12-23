@@ -1,4 +1,4 @@
-// story: intro-cta-fit — mobile intro CTA precedes the badges and fits the
+// story: intro-badges-first — mobile intro badges precede the CTA, which still fits the
 // viewport; the Saved chrome hides only while the intro row is the active
 // snap row. Source-level pins (repo has no DOM harness); runtime fit is
 // verified by Playwright screenshots in the verification step.
@@ -10,13 +10,13 @@ const INTRO_SRC = readFileSync(new URL('../src/components/cards/IntroCard.tsx', 
 const FEED_SRC = readFileSync(new URL('../src/components/FeedContainer.tsx', import.meta.url), 'utf8');
 const APP_SRC = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 
-test('intro-cta-fit: mobile bottom block renders the CTA before the badges', () => {
+test('intro-badges-first: mobile bottom block renders the badges before the CTA', () => {
   const mobileAt = INTRO_SRC.lastIndexOf('snap-start shrink-0 overflow-hidden');
   const section = INTRO_SRC.slice(mobileAt);
   const ctaAt = section.indexOf('Start scrolling');
   const badgeAt = section.indexOf('Human-written, no AI summaries');
   assert.ok(ctaAt > -1 && badgeAt > -1, 'mobile CTA and badges present');
-  assert.ok(ctaAt < badgeAt, 'CTA precedes the badges in the mobile branch');
+  assert.ok(badgeAt < ctaAt, 'badges precede the CTA in the mobile branch');
   // The wide branch (before the mobile section) keeps its CTA-first order.
   const wideAt = INTRO_SRC.indexOf('Start scrolling');
   assert.ok(wideAt < mobileAt, 'wide branch untouched above the mobile section');

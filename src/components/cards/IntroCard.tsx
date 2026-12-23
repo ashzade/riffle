@@ -362,8 +362,16 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           </ul>
         </div>
 
-        {/* Bottom: Full-Width Primary CTA first, then principle chips below it */}
+        {/* Bottom: principle chips first, then full-width primary CTA below them */}
         <div className="flex flex-col items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="px-3.5 py-1 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+              Human-written, no AI summaries
+            </span>
+            <span className="px-3.5 py-1 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+              Free, open media
+            </span>
+          </div>
           <button
             type="button"
             onClick={isHelpMode ? (onCloseHelp ?? onStartExploring) : onStartExploring}
@@ -382,14 +390,6 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               </>
             )}
           </button>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="px-3.5 py-1 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
-              Human-written, no AI summaries
-            </span>
-            <span className="px-3.5 py-1 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
-              Free, open media
-            </span>
-          </div>
         </div>
       </div>
     </section>
