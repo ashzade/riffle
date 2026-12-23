@@ -2,7 +2,8 @@
  * TopicPicker — the first-run topic picker overlay (ADR-0013 §5.5; story
  * e12s04; ADR-0015 refine-surface amendment + phone-parity addendum; story
  * t_2cde5434). Full-screen modal: headline, progress chrome, SKIP, a
- * responsive card grid (3/2/1 columns), and the footer CTA.
+ * single centred column of topic cards aligned with the header and footer,
+ * and the footer CTA.
  *
  * One light theme at EVERY breakpoint (ADR-0015 addendum): paper ground
  * #F7F5EE, forest-ink text, moss secondary copy (DESIGN.md) — the phone's
@@ -391,21 +392,23 @@ export function TopicPicker({
           type="button"
           aria-label={`${label}, ${countText}, opens subtopic refine`}
           onClick={() => setState((s) => openRefine(s, group))}
-          className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-1 rounded-r-[16px] py-3 pr-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D]"
+          className="flex min-w-0 flex-1 cursor-pointer flex-col items-start gap-1 rounded-r-[16px] py-3 pr-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] md:flex-row md:items-center md:justify-between md:gap-3"
         >
-          <span className="font-display text-[15px] font-semibold leading-tight text-[#10231A]">
-            {label}
-          </span>
-          <span
-            className={`font-mono text-[11px] font-medium uppercase tracking-[0.12em] ${
-              isSelected ? 'text-[#18623D]' : 'text-[#5B6B61]'
-            }`}
-          >
-            {countText}
+          <span className="flex min-w-0 flex-col items-start gap-1">
+            <span className="font-display text-[15px] font-semibold leading-tight text-[#10231A]">
+              {label}
+            </span>
+            <span
+              className={`font-mono text-[11px] font-medium uppercase tracking-[0.12em] ${
+                isSelected ? 'text-[#18623D]' : 'text-[#5B6B61]'
+              }`}
+            >
+              {countText}
+            </span>
           </span>
           {isSelected && (
             <span
-              className={`hidden items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.12em] md:inline-flex ${
+              className={`hidden shrink-0 items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.12em] md:inline-flex ${
                 isRefining
                   ? 'bg-[#18623D] text-[#F7F5EE]'
                   : 'border border-[#18623D]/40 text-[#18623D]'
@@ -427,60 +430,62 @@ export function TopicPicker({
       aria-label={mode === 'edit' ? 'Edit your topics' : 'Choose your topics'}
       className="fixed inset-0 z-[85] flex flex-col bg-[#F7F5EE]"
     >
-      <header className="flex shrink-0 items-start justify-between gap-4 px-5 pb-4 pt-5 md:px-8 md:pt-7">
-        <div className="min-w-0">
-          {mode === 'edit' ? (
-            <>
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-                EDIT
-              </p>
-              <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#10231A]">
-                Your topics
-              </h1>
-              <p className="mt-2 font-sans text-[15px] leading-snug text-[#5B6B61]">
-                Your feed only shows these topics.
-              </p>
-              {dirty && (
-                <p
-                  role="status"
-                  className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#10231A]"
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full bg-[#10231A]"
-                    aria-hidden="true"
-                  />
-                  Unsaved changes
+      <header className="shrink-0">
+        <div className="mx-auto flex w-full max-w-3xl items-start justify-between gap-4 px-5 pb-4 pt-5 md:px-8 md:pt-7">
+          <div className="min-w-0">
+            {mode === 'edit' ? (
+              <>
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+                  EDIT
                 </p>
-              )}
-            </>
-          ) : (
-            <>
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-                STEP 2 OF 3
-              </p>
-              <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#10231A]">
-                What pulls you down the rabbit hole?
-              </h1>
-              <p className="mt-2 font-sans text-[15px] leading-snug text-[#5B6B61]">
-                Pick a few topics. Riffle learns the rest as you flip.
-              </p>
-            </>
+                <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#10231A]">
+                  Your topics
+                </h1>
+                <p className="mt-2 font-sans text-[15px] leading-snug text-[#5B6B61]">
+                  Your feed only shows these topics.
+                </p>
+                {dirty && (
+                  <p
+                    role="status"
+                    className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#10231A]"
+                  >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full bg-[#10231A]"
+                      aria-hidden="true"
+                    />
+                    Unsaved changes
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+                  STEP 2 OF 3
+                </p>
+                <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#10231A]">
+                  What pulls you down the rabbit hole?
+                </h1>
+                <p className="mt-2 font-sans text-[15px] leading-snug text-[#5B6B61]">
+                  Pick a few topics. Riffle learns the rest as you flip.
+                </p>
+              </>
+            )}
+          </div>
+          {mode !== 'edit' && (
+            <button
+              type="button"
+              aria-label="Skip topic selection"
+              onClick={() => finishWith({ visibleGroups: state.visibleGroups, selection: EMPTY_SELECTION })}
+              className="h-11 min-h-[44px] shrink-0 cursor-pointer rounded-full px-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61] transition-colors hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D]"
+            >
+              Skip
+            </button>
           )}
         </div>
-        {mode !== 'edit' && (
-          <button
-            type="button"
-            aria-label="Skip topic selection"
-            onClick={() => finishWith({ visibleGroups: state.visibleGroups, selection: EMPTY_SELECTION })}
-            className="h-11 min-h-[44px] shrink-0 cursor-pointer rounded-full px-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61] transition-colors hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D]"
-          >
-            Skip
-          </button>
-        )}
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 md:px-8">
-        <div className="mx-auto grid max-w-6xl grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+      <main className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-3 px-5 pb-6 md:px-8">
           {state.visibleGroups.map(renderCard)}
         </div>
       </main>
@@ -489,33 +494,35 @@ export function TopicPicker({
         // md+ footer (ADR-0015): hairline border, LEFT mono-uppercase scope
         // counter (runtime-derived; ALL groups count whole), RIGHT the CTA
         // group. The CTA drops the embedded count — the counter carries it.
-        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-[#10231A]/12 px-5 py-4 md:px-8">
-          <p className="min-w-0 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-            {scope.groupCount} {scope.groupCount === 1 ? 'TOPIC' : 'TOPICS'}
-            {' · '}
-            {scope.subtopicCount}{' '}
-            {scope.subtopicCount === 1 ? 'SUBTOPIC' : 'SUBTOPICS'}
-          </p>
-          <div className="flex shrink-0 items-center gap-3">
-            {mode === 'edit' && (
+        <footer className="shrink-0 border-t border-[#10231A]/12">
+          <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-5 py-4 md:px-8">
+            <p className="min-w-0 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+              {scope.groupCount} {scope.groupCount === 1 ? 'TOPIC' : 'TOPICS'}
+              {' · '}
+              {scope.subtopicCount}{' '}
+              {scope.subtopicCount === 1 ? 'SUBTOPIC' : 'SUBTOPICS'}
+            </p>
+            <div className="flex shrink-0 items-center gap-3">
+              {mode === 'edit' && (
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="h-12 min-h-[44px] cursor-pointer rounded-full border border-[#10231A]/25 px-6 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#10231A]/70 transition-colors hover:border-[#10231A]/50 hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
+                >
+                  Cancel
+                </button>
+              )}
               <button
                 type="button"
-                onClick={onCancel}
-                className="h-12 min-h-[44px] cursor-pointer rounded-full border border-[#10231A]/25 px-6 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#10231A]/70 transition-colors hover:border-[#10231A]/50 hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
+                onClick={() => finishWith(state)}
+                className="h-12 min-h-[44px] cursor-pointer rounded-full bg-[#18623D] px-8 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#F7F5EE] transition-colors hover:bg-[#134C2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
               >
-                Cancel
+                {mode === 'edit' ? 'APPLY' : 'CONTINUE'}
+                <span className="ml-1" aria-hidden="true">
+                  →
+                </span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => finishWith(state)}
-              className="h-12 min-h-[44px] cursor-pointer rounded-full bg-[#18623D] px-8 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#F7F5EE] transition-colors hover:bg-[#134C2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
-            >
-              {mode === 'edit' ? 'APPLY' : 'CONTINUE'}
-              <span className="ml-1" aria-hidden="true">
-                →
-              </span>
-            </button>
+            </div>
           </div>
         </footer>
       ) : (
@@ -524,33 +531,35 @@ export function TopicPicker({
         // "· N PICKS" suffix is retired; the tally carries the counts).
         // Edit mode puts CANCEL + APPLY on the same pattern; APPLY fills the
         // row beside CANCEL (the mockup covers onboarding only).
-        <footer className="shrink-0 px-5 pb-5 pt-1">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-            {scope.groupCount} {scope.groupCount === 1 ? 'TOPIC' : 'TOPICS'}
-            {' · '}
-            {scope.subtopicCount}{' '}
-            {scope.subtopicCount === 1 ? 'SUBTOPIC' : 'SUBTOPICS'}
-          </p>
-          <div className="mt-3 flex items-center gap-3">
-            {mode === 'edit' && (
+        <footer className="shrink-0">
+          <div className="mx-auto w-full max-w-3xl px-5 pb-5 pt-1">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+              {scope.groupCount} {scope.groupCount === 1 ? 'TOPIC' : 'TOPICS'}
+              {' · '}
+              {scope.subtopicCount}{' '}
+              {scope.subtopicCount === 1 ? 'SUBTOPIC' : 'SUBTOPICS'}
+            </p>
+            <div className="mt-3 flex items-center gap-3">
+              {mode === 'edit' && (
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="h-12 min-h-[44px] shrink-0 cursor-pointer rounded-full border border-[#10231A]/25 px-6 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#10231A]/70 transition-colors hover:border-[#10231A]/50 hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
+                >
+                  Cancel
+                </button>
+              )}
               <button
                 type="button"
-                onClick={onCancel}
-                className="h-12 min-h-[44px] shrink-0 cursor-pointer rounded-full border border-[#10231A]/25 px-6 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#10231A]/70 transition-colors hover:border-[#10231A]/50 hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
+                onClick={() => finishWith(state)}
+                className="h-12 min-h-[44px] flex-1 cursor-pointer rounded-xl bg-[#18623D] px-8 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#F7F5EE] transition-colors hover:bg-[#134C2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
               >
-                Cancel
+                {mode === 'edit' ? 'APPLY' : 'CONTINUE'}
+                <span className="ml-1" aria-hidden="true">
+                  →
+                </span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => finishWith(state)}
-              className="h-12 min-h-[44px] flex-1 cursor-pointer rounded-xl bg-[#18623D] px-8 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#F7F5EE] transition-colors hover:bg-[#134C2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
-            >
-              {mode === 'edit' ? 'APPLY' : 'CONTINUE'}
-              <span className="ml-1" aria-hidden="true">
-                →
-              </span>
-            </button>
+            </div>
           </div>
         </footer>
       )}

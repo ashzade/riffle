@@ -11,7 +11,7 @@
  *     staleness rules (unknown groups/categories dropped, full pick lists
  *     collapse to ALL).
  *  2. RENDERED markup (renderToStaticMarkup, e02s03 pattern): the exact copy
- *     from the story spec, the 3/2/1 grid classes, the four card states, the
+ *     from the story spec, the single centred column layout, the four card states, the
  *     check-circle-as-sole-select-target split, serving-catalog group hiding,
  *     and the fail-open taxonomy. Plus the ADR-0015 addendum phone parity:
  *     the phone footer (tally + full-width CTA), and the inline accordion at
@@ -351,7 +351,7 @@ function render(props: Partial<TopicPickerProps> = {}): string {
   );
 }
 
-test('renders the onboarding overlay: exact copy, dialog semantics, 3/2/1 grid, nine cards', () => {
+test('renders the onboarding overlay: exact copy, dialog semantics, single centred column, nine cards', () => {
   const html = render();
   // Exact copy per the story text spec — never paraphrased.
   assert.ok(html.includes('What pulls you down the rabbit hole?'), 'headline');
@@ -363,10 +363,15 @@ test('renders the onboarding overlay: exact copy, dialog semantics, 3/2/1 grid, 
   assert.ok(html.includes('role="dialog"'));
   assert.ok(html.includes('aria-modal="true"'));
   assert.ok(html.includes('aria-label="Choose your topics"'));
-  // Grid: 3 columns ≥1024 (lg), 2 columns 768–1023 (md), 1 column <768.
+  // Single centred column shared across header, topic list, and footer.
   assert.ok(html.includes('grid-cols-1'));
-  assert.ok(html.includes('md:grid-cols-2'));
-  assert.ok(html.includes('lg:grid-cols-3'));
+  assert.ok(!html.includes('md:grid-cols-2'), 'single column at md');
+  assert.ok(!html.includes('lg:grid-cols-3'), 'single column at lg');
+  assert.equal(
+    (html.match(/max-w-3xl/g) ?? []).length,
+    3,
+    'header, topic list, and footer share the same centred column'
+  );
   // Nine cards — fail-open serves the full taxonomy when the catalog is null.
   assert.equal((html.match(/data-topic-card="/g) ?? []).length, NARRATIVE_GROUPS.length);
   // Settled short labels only — never invented. (Markup escapes `&`.)
