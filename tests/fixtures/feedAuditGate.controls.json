@@ -163,8 +163,8 @@
     "id": 21,
     "desc": "a baseline row moves to a line that no longer holds the string it names",
     "file": "specs/verifications/FEED_AUDIT_BASELINE.md",
-    "old": "`src/components/cards/StatementTwistCard.tsx:75`",
-    "new": "`src/components/cards/StatementTwistCard.tsx:1`",
+    "old": "`src/components/cards/NarrativeHookCard.tsx:406`",
+    "new": "`src/components/cards/NarrativeHookCard.tsx:1`",
     "pattern": "holds the string the row names"
   },
   {

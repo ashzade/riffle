@@ -19,6 +19,7 @@ import { sourceRevisionUrl } from '../../utils/sourceRevision';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
 import { DisputeLabel } from '../DisputeLabel';
+import { ContentNoteTag } from './ContentNoteTag';
 import { formatAssociatedTopicLabel, formatFeedReasonLabel } from '../../utils/categoryCadence';
 
 interface NarrativeHookCardProps {
@@ -216,11 +217,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const kicker = !isTodaysFeature && topic?.isNewSinceLastVisit ? 'New' : null;
   const dispute = topic?.disputeLabel;
   const associatedTopicLabel = formatAssociatedTopicLabel(topic?.category);
-  const contentNoteLine = topic?.contentNote ? (
-    <p className="text-[11px] font-mono font-medium uppercase tracking-[0.12em] text-[#5B6B61] shrink-0">
-      {topic.contentNote}
-    </p>
-  ) : null;
+  const contentNoteTag = topic?.contentNote ? <ContentNoteTag contentNote={topic.contentNote} /> : null;
 
   const dislikeReasonBlock =
     dislikePromptOpen && topic ? (
@@ -304,16 +301,15 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       </a>
     ) : null;
 
-  const metaLine =
-    contentNoteLine || sourceRevisionLink ? (
-      <div className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1">
-        {contentNoteLine}
-        {sourceRevisionLink}
-      </div>
-    ) : null;
+  const metaLine = sourceRevisionLink ? (
+    <div className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1">
+      {sourceRevisionLink}
+    </div>
+  ) : null;
 
   // Inline title + Save + "…" action row.
   const renderTitleActionRow = (titleClassName: string, wide: boolean) => (
+    <>
     <div className={`flex items-start justify-between shrink-0 ${wide ? 'gap-4' : 'gap-2.5 mb-2.5'}`}>
       <div className="min-w-0 flex-1">
         {renderTitle(titleClassName, wide)}
@@ -347,6 +343,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         </div>
       )}
     </div>
+    {contentNoteTag}
+    </>
   );
 
   const renderTitle = (className: string, wide: boolean) => (

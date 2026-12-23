@@ -27,6 +27,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { ContentNoteTag } from '../../src/components/cards/ContentNoteTag';
 import { IntroCard } from '../../src/components/cards/IntroCard';
 import { NarrativeHookCard } from '../../src/components/cards/NarrativeHookCard';
 import { StatementTwistCard } from '../../src/components/cards/StatementTwistCard';
@@ -131,6 +132,11 @@ const CARDS: Record<string, () => React.JSX.Element> = {
   // IntroCard has no media at all. It is mounted so the suite can state, from a
   // sample and not from a grep, that its slide paints a background.
   IntroCard: () => <IntroCard onStartExploring={() => undefined} />,
+  // Non-interactive tag only: no media, no plate of its own — the contract is
+  // that it paints (paper-amber ground) rather than collapsing to a void.
+  ContentNoteTag: () => (
+    <ContentNoteTag contentNote="Content note: Loss of life or disaster" />
+  ),
 };
 
 /**

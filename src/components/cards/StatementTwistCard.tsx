@@ -12,6 +12,7 @@ import { ReplacementMedia } from '../../services/mediaSuppression';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
 import { DisputeLabel } from '../DisputeLabel';
+import { ContentNoteTag } from './ContentNoteTag';
 import { formatAssociatedTopicLabel, formatFeedReasonLabel } from '../../utils/categoryCadence';
 
 interface StatementTwistCardProps {
@@ -71,11 +72,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   const topicTitle = topic?.displayName || card.title;
   // V1 audit (UX §2): surface the sensitivity context on statement slides too,
   // so deep-linked mid-deck visitors still receive the content note.
-  const contentNoteLine = topic?.contentNote ? (
-    <p className="text-[11px] font-mono font-medium uppercase tracking-[0.12em] text-[#5B6B61]">
-      {topic.contentNote}
-    </p>
-  ) : null;
+  const contentNoteTag = topic?.contentNote ? <ContentNoteTag contentNote={topic.contentNote} /> : null;
   const sourceLabel = topic?.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
   // Content-derived label only (fallback FACT) — never slot-forced from positional arcStage.
@@ -132,6 +129,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
   // Inline title + Save + "…" action row.
   const renderTitleActionRow = (titleClassName: string, wide: boolean) => (
+    <>
     <div className={`flex items-start justify-between shrink-0 ${wide ? 'gap-4' : 'gap-2.5 mb-2.5'}`}>
       <div className="min-w-0 flex-1">
         {renderTitle(titleClassName, wide)}
@@ -164,6 +162,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         </div>
       )}
     </div>
+    {contentNoteTag}
+    </>
   );
 
   const renderTitle = (className: string, wide: boolean) => (
@@ -233,7 +233,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 {cleanText}
               </p>
 
-              {contentNoteLine}
               </div>
             </div>
 
@@ -274,7 +273,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 {cleanText}
               </p>
 
-              {contentNoteLine}
             </div>
           </div>
 
@@ -333,7 +331,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                   {cleanText}
                 </p>
 
-                {contentNoteLine}
               </div>
 
               <WideCardFooter
@@ -369,7 +366,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               {cleanText}
             </p>
 
-            {contentNoteLine}
           </div>
 
           <WideCardFooter
@@ -422,7 +418,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               false
             )}
 
-            {contentNoteLine && <div className="mb-1.5 shrink-0">{contentNoteLine}</div>}
 
             {/* Zone 3: Fact / Blurb Body (DM Sans Regular, never light) */}
             <p className="w-full text-[16px] sm:text-[17px] leading-[1.6] text-[#10231A] font-sans font-normal select-text break-words">
@@ -455,7 +450,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             } shrink-0`}
           />
 
-          {contentNoteLine && <div className="mb-2 shrink-0">{contentNoteLine}</div>}
 
           {/* Zone 3: Editorial Statement Body (DM Sans Regular, never light) */}
           <p className={`w-full ${textOnlyBodyClass} font-sans font-normal text-[#10231A] select-text break-words`}>
