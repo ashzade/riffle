@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Bookmark, X, Trash2, ArrowRight } from 'lucide-react';
+import { Bookmark, X } from 'lucide-react';
 import { SavedTopicMeta } from '../services/bookmarkService';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { NARRATIVE_GROUPS, TOPIC_PICKER_SHORT_LABELS } from '../data/curationConfig';
@@ -16,24 +16,23 @@ interface SavedDrawerProps {
   /** e07s02: focus returns here on close — the saved-topics trigger in App. */
   restoreFocusTo?: () => HTMLElement | null;
   /** e12s05: the reader's current topic filter (empty = unfiltered / show all).
-   *  Rendered as chips (or an "All N topics" line) in the gated section. */
+   *  Rendered as a concise summary in the gated footer bar. */
   topicGroups?: readonly NarrativeGroup[];
-  /** e12s05: show the "Your topics" section — the FF_TOPIC_ONBOARDING gate.
+  /** e12s05: show the "Your topics" footer bar — the FF_TOPIC_ONBOARDING gate.
    *  Default false, so callers that don't opt in (and existing tests) are
    *  unaffected. */
   showTopicSection?: boolean;
-  /** e12s05: opens the topic editor from the "Your topics" section. */
+  /** e12s05: opens the topic editor from the "Your topics" footer bar. */
   onEditTopics?: () => void;
 }
 
 /**
  * V1 "Saved on This Device" drawer (docs/v2/phase_5 task 3).
  *
- * A quiet slide-over (desktop) / bottom sheet (mobile) listing this device's
- * saved topics. Deliberately minimal — no folders, tags, search, or export
- * (the V1 scope guardrail). Each row is a card: category eyebrow, title, an
- * "Open deck" jump, and a trash button to remove it. The header keeps the
- * honest device-only disclosure visible at all times.
+ * A quiet full-height drawer (mobile) / right slide-over (desktop) listing
+ * this device's saved topics. Deliberately minimal — no folders, tags, search,
+ * or export (the V1 scope guardrail). Each row is a flat hairline-divided item:
+ * category kicker, title, and a filled bookmark toggle to remove it.
  */
 export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries, onJump, onRemove, restoreFocusTo, topicGroups = [], showTopicSection = false, onEditTopics }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -61,6 +60,13 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries
 
   if (!open) return null;
 
+  const topicsSummary =
+    topicGroups.length === 0
+      ? `All ${NARRATIVE_GROUPS.length}`
+      : topicGroups.length === 1
+        ? TOPIC_PICKER_SHORT_LABELS[topicGroups[0]]
+        : `${topicGroups.length} of ${NARRATIVE_GROUPS.length}`;
+
   return createPortal(
     <div
       ref={containerRef}
@@ -74,133 +80,102 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries
         className="absolute inset-0 w-full h-full bg-[#10231A]/30 backdrop-blur-[2px] cursor-default"
       />
 
-      {/* Panel: bottom sheet on mobile, right slide-over on desktop */}
-      <div className="absolute bottom-0 inset-x-0 md:inset-x-auto md:right-0 md:top-0 h-[72dvh] md:h-full md:w-[420px] bg-[#F7F5EE] border-t md:border-t-0 md:border-l border-[#10231A]/10 rounded-t-[28px] md:rounded-none shadow-[0_-16px_60px_rgba(16,35,26,0.25)] flex flex-col riffle-drawer-enter riffle-motion">
+      {/* Panel: full-height drawer on mobile, right slide-over on desktop */}
+      <div className="absolute inset-0 md:left-auto md:right-0 md:w-[420px] h-full bg-[#F7F5EE] md:border-l md:border-[#10231A]/10 md:shadow-[-16px_0_60px_rgba(16,35,26,0.16)] flex flex-col riffle-drawer-enter riffle-motion">
         {/* Header */}
-        <div className="shrink-0 px-6 pt-5 pb-5 border-b border-[#10231A]/10">
-          {/* Eyebrow + close */}
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2 min-w-0">
-              <Bookmark className="w-4 h-4 fill-current text-[#1F7A4D] shrink-0" />
-              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.2em] text-[#1F7A4D]">
-                Bookmarks
-              </span>
-            </div>
-            <button
-              ref={closeRef}
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="h-11 w-11 rounded-full border border-[#10231A]/15 flex items-center justify-center text-[#10231A] hover:bg-[#10231A]/[0.05] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-          {/* Title + disclosure */}
-          <h2 className="mt-3 font-display font-semibold text-[28px] tracking-[-0.01em] leading-tight text-[#10231A]">
-            Saved on this device
+        <div className="shrink-0 px-6 pt-5 pb-3 flex items-center justify-between gap-4">
+          <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#18623D]">
+            Bookmarks
           </h2>
-          <p className="mt-1 text-[14px] leading-snug text-[#5B6B61]">
-            Saved on this device only — no account required.
-          </p>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="h-11 w-11 rounded-full border border-[#10231A]/15 flex items-center justify-center text-[#10231A] hover:bg-[#10231A]/[0.05] transition-colors cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+          >
+            <X className="w-[18px] h-[18px]" strokeWidth={1.75} />
+          </button>
         </div>
 
-        {/* List */}
-        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 py-4 flex flex-col gap-4">
-          {/* e12s05: gated "Your topics" section — the discoverable entry to the
-              topic editor (top-chrome icon → drawer → Edit topics). Data-driven
-              from the live filter; hidden entirely when the flag is off. */}
-          {showTopicSection && (
-            <section
-              className="rounded-2xl border border-[#10231A]/10 bg-white p-4"
-              aria-label="Your topics"
-            >
-              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#1F7A4D]">
-                Your topics
-              </span>
-              <div className="mt-2.5">
-                {topicGroups.length > 0 ? (
-                  <>
-                    <div className="flex flex-wrap gap-1.5">
-                      {topicGroups.map((group) => (
-                        <span
-                          key={group}
-                          className="rounded-full bg-[#CFE8D5] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-[#10231A]"
-                        >
-                          {TOPIC_PICKER_SHORT_LABELS[group]}
-                        </span>
-                      ))}
-                    </div>
-                    <p className="mt-2.5 text-[12.5px] leading-snug text-[#5B6B61]">
-                      Your feed only shows these topics.
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-[13px] leading-snug text-[#5B6B61]">
-                    All {NARRATIVE_GROUPS.length} topics — your feed shows everything.
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={onEditTopics}
-                className="mt-3.5 w-full h-11 min-h-[44px] cursor-pointer rounded-xl border border-[#10231A]/15 font-mono text-[12px] font-medium uppercase tracking-[0.12em] text-[#10231A] hover:bg-[#10231A]/[0.05] transition-colors focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-              >
-                Edit topics
-              </button>
-            </section>
-          )}
+        {/* Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-6 flex flex-col">
           {entries.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center gap-3 px-8 text-center">
-              <div className="w-12 h-12 rounded-full bg-[#CFE8D5]/60 flex items-center justify-center">
-                <Bookmark className="w-5 h-5 text-[#1F7A4D]" />
+            <div className="flex-1 flex flex-col items-center justify-center text-center pb-10 px-4">
+              <div className="w-14 h-14 rounded-full bg-[#CFE8D5]/55 flex items-center justify-center">
+                <Bookmark className="w-5 h-5 text-[#18623D]" strokeWidth={1.75} />
               </div>
-              <p className="font-display text-[18px] font-medium text-[#10231A] leading-snug">
+              <p className="mt-5 font-display text-[22px] font-semibold tracking-[-0.015em] text-[#10231A] leading-tight">
                 Nothing saved yet
               </p>
-              <p className="text-[13px] leading-relaxed text-[#5B6B61] max-w-[260px]">
-                Tap the <span className="text-[#10231A] font-medium">Save</span> bookmark on any story
-                you want to revisit — it stays right here on this device.
+              <p className="mt-2.5 text-[14px] leading-relaxed text-[#5B6B61] max-w-[290px]">
+                Tap <strong className="font-semibold text-[#10231A]">Save</strong> on any story to keep it here.
+                <br />
+                Stays on this device. No account needed.
               </p>
             </div>
           ) : (
-            <ul className="flex flex-col gap-3">
-              {entries.map((entry) => (
-                <li
-                  key={entry.topicId}
-                  className="rounded-2xl border border-[#10231A]/10 bg-white p-4 flex items-center gap-3"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onJump(entry.topicId, entry.title)}
-                    className="flex-1 min-w-0 h-full text-left cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-1"
-                    aria-label={`Open saved topic: ${entry.title}`}
+            <>
+              <ul className="flex flex-col mt-1">
+                {entries.map((entry) => (
+                  <li
+                    key={entry.topicId}
+                    className="border-b border-[#10231A]/10 flex items-center gap-3"
                   >
-                    <div className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#5B6B61] truncate">
-                      {entry.category || 'Saved'}
-                    </div>
-                    <div className="mt-1 font-display text-[22px] font-semibold leading-tight text-[#10231A] truncate">
-                      {entry.title}
-                    </div>
-                    <div className="mt-1.5 inline-flex items-center gap-1 font-mono text-[13px] text-[#1F7A4D]">
-                      Open deck
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRemove(entry.topicId)}
-                    aria-label={`Remove ${entry.title} from saved topics`}
-                    title="Remove from saved"
-                    className="h-11 w-11 rounded-full border border-[#10231A]/12 flex items-center justify-center shrink-0 text-[#5B6B61] hover:text-[#10231A] hover:border-[#10231A]/25 hover:bg-[#10231A]/[0.03] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-1"
-                  >
-                    <Trash2 className="w-[18px] h-[18px]" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+                    <button
+                      type="button"
+                      onClick={() => onJump(entry.topicId, entry.title)}
+                      className="flex-1 min-w-0 py-4 text-left cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+                      aria-label={`Open saved topic: ${entry.title}`}
+                    >
+                      <div className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61] truncate">
+                        {(entry.category || 'Saved').replace(/_/g, ' ')}
+                      </div>
+                      <div className="mt-1 font-display text-[20px] font-semibold leading-snug tracking-[-0.01em] text-[#10231A] truncate">
+                        {entry.title}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onRemove(entry.topicId)}
+                      aria-label={`Remove ${entry.title} from saved topics`}
+                      title="Remove from saved"
+                      className="h-11 w-11 -mr-2.5 rounded-full flex items-center justify-center shrink-0 text-[#18623D] hover:bg-[#10231A]/[0.05] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-1"
+                    >
+                      <Bookmark className="w-[18px] h-[18px] fill-current" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 pb-6 text-[13px] leading-snug text-[#5B6B61]">
+                Saved on this device only.
+              </p>
+            </>
           )}
         </div>
+
+        {/* e12s05: gated "Your topics" footer bar — the discoverable entry to the
+            topic editor (top-chrome icon → drawer → Edit). Data-driven from the
+            live filter; hidden entirely when the flag is off. */}
+        {showTopicSection && (
+          <footer
+            className="shrink-0 border-t border-[#10231A]/10 px-6 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-4"
+            aria-label="Your topics"
+          >
+            <p className="text-[14px] leading-snug text-[#10231A] truncate min-w-0">
+              <span className="font-medium">Your topics</span>
+              <span className="text-[#5B6B61]" aria-hidden="true"> · </span>
+              <span className="text-[#5B6B61]">{topicsSummary}</span>
+            </p>
+            <button
+              type="button"
+              onClick={onEditTopics}
+              className="h-11 min-h-[44px] px-2 -mr-2 cursor-pointer font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#18623D] hover:text-[#134C2F] transition-colors shrink-0 flex items-center whitespace-nowrap rounded-lg focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+            >
+              Edit
+            </button>
+          </footer>
+        )}
       </div>
     </div>,
     document.body,
