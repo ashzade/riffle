@@ -52,6 +52,10 @@ import {
 import { autoImportDeckDocuments } from './server/deckPipeline/index.js';
 import { startDeckBuildLoop } from './server/deckPipeline/buildLoop.js';
 import {
+  checkDeckRevisions,
+  loadStaleDeckQueue,
+} from './server/deckPipeline/revisionWatcher.js';
+import {
   noteServedCardsForMedia,
   noteServedChapters,
   runMediaGapPass,
@@ -398,6 +402,40 @@ async function startServer() {
     // the pass above reads. A child process, never a boot step: a pass takes minutes and spends
     // the Gemini meter, and the app serves fine whether or not it is running.
     startDeckBuildLoop();
+  }
+
+  // Wikipedia revision watcher: compares stamped pool cards' metadata.sourceRevisionId against
+  // Wikipedia's latest revision ID and queues stale decks in DATA_DIR/staleDecksQueue.json.
+  // Lightweight read-only MediaWiki queries (1 request per 50 titles); never triggers model calls
+  // directly. On by default in dev, opt-in in production (DECK_REVISION_CHECK=1).
+  if (
+    process.env.DECK_REVISION_CHECK === '1' ||
+    (process.env.DECK_REVISION_CHECK !== '0' && process.env.NODE_ENV !== 'production')
+  ) {
+    const revCheckLimit = Math.max(1, Math.min(2000, Number(process.env.DECK_REVISION_CHECK_LIMIT ?? 500) || 500));
+    const revCheckHours = Math.max(1, Number(process.env.DECK_REVISION_CHECK_INTERVAL_HOURS ?? 24) || 24);
+    let revCheckRunning = false;
+    const revCheckTick = () => {
+      if (revCheckRunning) return;
+      revCheckRunning = true;
+      checkDeckRevisions({ limit: revCheckLimit })
+        .then((report) => {
+          if (report.staleFound > 0 || report.resolved > 0 || report.errors.length > 0) {
+            console.log(
+              `[RevisionWatch] checked ${report.checked}: ${report.staleFound} stale ` +
+                `(${report.newlyQueued} newly queued), ${report.resolved} resolved, ${report.errors.length} error(s)`
+            );
+          }
+        })
+        .catch((err) => console.warn('[RevisionWatch] pass failed:', (err as Error)?.message || err))
+        .finally(() => {
+          revCheckRunning = false;
+        });
+    };
+    const revCheckKick = setTimeout(revCheckTick, 30_000);
+    revCheckKick.unref();
+    const revCheckTimer = setInterval(revCheckTick, revCheckHours * 60 * 60 * 1000);
+    revCheckTimer.unref();
   }
 
   // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD /
@@ -1580,6 +1618,55 @@ async function startServer() {
     const category = typeof req.body?.category === 'string' ? req.body.category.trim() : undefined;
     const result = queueLiveTopicUpgrade(title, category);
     res.status(202).json(result);
+  });
+
+  // API Route: Stale-deck rebuild queue populated by Wikipedia revision checks (admin-gated).
+  app.get('/api/decks/revisions/queue', requireAdminAuth, (_req, res) => {
+    const state = loadStaleDeckQueue();
+    const counts = {
+      pending: 0,
+      queued: 0,
+      rebuilt: 0,
+      failed: 0,
+    };
+    for (const item of state.items) {
+      counts[item.status] += 1;
+    }
+    res.json({
+      lastCheckedAt: state.lastCheckedAt,
+      lastSummary: state.lastSummary,
+      counts,
+      items: state.items,
+    });
+  });
+
+  // API Route: On-demand check comparing pool cards' sourceRevisionId against Wikipedia's latest
+  // revision ID. Queues stale decks for rebuild without firing model calls.
+  app.post('/api/decks/revisions/check', requireAdminAuth, adminLimiter, async (req, res) => {
+    const rawLimit = req.body?.limit;
+    let limit: number | undefined;
+    if (rawLimit !== undefined) {
+      if (typeof rawLimit !== 'number' || !Number.isFinite(rawLimit) || rawLimit < 1 || rawLimit > 2000) {
+        res.status(400).json({ error: 'limit must be a number between 1 and 2000' });
+        return;
+      }
+      limit = Math.floor(rawLimit);
+    }
+    const rawDryRun = req.body?.dryRun;
+    if (rawDryRun !== undefined && typeof rawDryRun !== 'boolean') {
+      res.status(400).json({ error: 'dryRun must be a boolean' });
+      return;
+    }
+    try {
+      const report = await checkDeckRevisions({
+        limit,
+        dryRun: rawDryRun === true,
+      });
+      res.json(report);
+    } catch (err) {
+      console.error('[RevisionWatch] manual check failed:', (err as Error)?.message || err);
+      res.status(502).json({ error: 'Revision check failed' });
+    }
   });
 
   // API Route: V1 audit (Decision 4) — batch eligibility / safety & labeling

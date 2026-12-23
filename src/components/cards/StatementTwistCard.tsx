@@ -127,43 +127,44 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           ? 'text-[24px] leading-[1.6]'
           : 'text-[21px] leading-[1.6]';
 
-  // Inline title + Save + "…" action row.
+  // Inline title + Save + "…" action row (content warning hugs the title bottom).
   const renderTitleActionRow = (titleClassName: string, wide: boolean) => (
-    <>
-    <div className={`flex items-start justify-between shrink-0 ${wide ? 'gap-4' : 'gap-2.5 mb-2.5'}`}>
-      <div className="min-w-0 flex-1">
-        {renderTitle(titleClassName, wide)}
-      </div>
-
-      {topic && (
-        // story: e06s02 — the save/more pair's 44px hit boxes cannot coexist at a 6px gap: measured, the walk off
-        //    Save's right edge answered "More options", i.e. the two padded boxes overlapped. 16px is the least
-        //    gap that lets two 28px circles each own 44px.
-        <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2 pt-1' : 'gap-4 -mt-[3px] sm:-mt-[1px]'}`}>
-          <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size={wide ? 'wide' : 'compact'} />
-          <CardMoreMenu
-            card={card}
-            topic={topic}
-            cardId={effectiveCardId}
-            cardIndex={cardIndex}
-            feedPool={topic.feedPool}
-            isResurfaced={topic.isResurfaced}
-            features={{
-              score: card.score,
-              focusTag: categoryLabel,
-              labelSource: card.labelSource,
-              sourceLabel,
-              qualityVersion: topic.qualityVersion,
-              cardType: card.cardType,
-            }}
-            size={wide ? 'wide' : 'compact'}
-            feedReasonLabel={displayChipLabel}
-          />
+    <div className={wide ? 'flex items-start justify-between shrink-0 gap-4' : `flex flex-col shrink-0 ${contentNoteTag ? 'gap-1.5 mb-3' : 'mb-2.5'}`}>
+      <div className={wide ? 'contents' : 'flex items-start justify-between gap-2.5'}>
+        <div className={`min-w-0 flex-1 ${wide && contentNoteTag ? 'flex flex-col gap-1.5' : ''}`}>
+          {renderTitle(titleClassName, wide)}
+          {wide && contentNoteTag}
         </div>
-      )}
+
+        {topic && (
+          // story: e06s02 — the save/more pair's 44px hit boxes cannot coexist at a 6px gap: measured, the walk off
+          //    Save's right edge answered "More options", i.e. the two padded boxes overlapped. 16px is the least
+          //    gap that lets two 28px circles each own 44px.
+          <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2 pt-1' : 'gap-4 -mt-[3px] sm:-mt-[1px]'}`}>
+            <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size={wide ? 'wide' : 'compact'} />
+            <CardMoreMenu
+              card={card}
+              topic={topic}
+              cardId={effectiveCardId}
+              cardIndex={cardIndex}
+              feedPool={topic.feedPool}
+              isResurfaced={topic.isResurfaced}
+              features={{
+                score: card.score,
+                focusTag: categoryLabel,
+                labelSource: card.labelSource,
+                sourceLabel,
+                qualityVersion: topic.qualityVersion,
+                cardType: card.cardType,
+              }}
+              size={wide ? 'wide' : 'compact'}
+              feedReasonLabel={displayChipLabel}
+            />
+          </div>
+        )}
+      </div>
+      {!wide && contentNoteTag}
     </div>
-    {contentNoteTag}
-    </>
   );
 
   const renderTitle = (className: string, wide: boolean) => (

@@ -668,9 +668,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       {/* Persistent TopBar (wide desktop/landscape & compact tablet portrait) */}
       {hasTopBar && (
         <TopBar
-          variant="feed"
-          currentIndex={activeFactIndex}
-          totalSlides={totalSlides}
           compact={isTabletPortrait}
         />
       )}

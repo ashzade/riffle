@@ -15,7 +15,6 @@ import {
 } from '../../services/mediaSuppression';
 import { getFeedConfig } from '../../config/feedConfig';
 import { extractMediaKeys, isVideoFileUrl } from '../../utils/mediaIdentity';
-import { sourceRevisionUrl } from '../../utils/sourceRevision';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
 import { DisputeLabel } from '../DisputeLabel';
@@ -123,9 +122,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const topicTitle = topic?.displayName || displayHeadline;
   const sourceLabel = topic?.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
-  // ADR-0005: the exact source revision this deck was cut from, as an oldid permalink. A reader
-  // affordance only — no click handler, no telemetry (phase-0 guardrail #1, ADR-0003).
-  const sourceRevisionHref = sourceRevisionUrl(sourceUrl, card.sourceRevisionId);
 
   const handleWikiClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -285,66 +281,45 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           ? 'text-[24px] leading-[1.6]'
           : 'text-[21px] leading-[1.6]';
 
-  // ADR-0005: quiet version marker — the article as its author saw it.
-  // Plain anchor by design: it must never feed a ranking signal.
-  const sourceRevisionLink =
-    card.sourceRevisionId && sourceRevisionHref ? (
-      <a
-        href={sourceRevisionHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={`Read the article as of revision ${card.sourceRevisionId}`}
-        aria-label={`Read the source article as of revision ${card.sourceRevisionId}`}
-        className="shrink-0 whitespace-nowrap py-0.5 font-sans text-[11px] leading-[1.35] text-[#8FA598] hover:text-[#18623D] transition-colors"
-      >
-        v{card.sourceRevisionId}
-      </a>
-    ) : null;
-
-  const metaLine = sourceRevisionLink ? (
-    <div className="shrink-0 flex flex-wrap items-center gap-x-3 gap-y-1">
-      {sourceRevisionLink}
-    </div>
-  ) : null;
-
-  // Inline title + Save + "…" action row.
+  // Inline title + Save + "…" action row (content warning hugs the title bottom).
   const renderTitleActionRow = (titleClassName: string, wide: boolean) => (
-    <>
-    <div className={`flex items-start justify-between shrink-0 ${wide ? 'gap-4' : 'gap-2.5 mb-2.5'}`}>
-      <div className="min-w-0 flex-1">
-        {renderTitle(titleClassName, wide)}
-      </div>
-
-      {topic && (
-        // story: e06s02 — the save/more pair's 44px hit boxes cannot coexist at a 6px gap: measured, the walk off
-        //    Save's right edge answered "More options", i.e. the two padded boxes overlapped. 16px is the least
-        //    gap that lets two 28px circles each own 44px.
-        <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2 pt-1' : 'gap-4 -mt-[3px] sm:-mt-[1px]'}`}>
-          <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size={wide ? 'wide' : 'compact'} />
-          <CardMoreMenu
-            card={card}
-            topic={topic}
-            cardId={effectiveCardId}
-            cardIndex={cardIndex}
-            feedPool={topic.feedPool}
-            isResurfaced={topic.isResurfaced}
-            features={{
-              score: card.score,
-              focusTag: card.focusTag || 'OVERVIEW',
-              labelSource: card.labelSource,
-              sourceLabel,
-              qualityVersion: topic.qualityVersion,
-              cardType: card.cardType,
-            }}
-            size={wide ? 'wide' : 'compact'}
-            feedReasonLabel={displayChipLabel ?? undefined}
-            onReasonViewed={handleReasonViewed}
-          />
+    <div className={wide ? 'flex items-start justify-between shrink-0 gap-4' : `flex flex-col shrink-0 ${contentNoteTag ? 'gap-1.5 mb-3' : 'mb-2.5'}`}>
+      <div className={wide ? 'contents' : 'flex items-start justify-between gap-2.5'}>
+        <div className={`min-w-0 flex-1 ${wide && contentNoteTag ? 'flex flex-col gap-1.5' : ''}`}>
+          {renderTitle(titleClassName, wide)}
+          {wide && contentNoteTag}
         </div>
-      )}
+
+        {topic && (
+          // story: e06s02 — the save/more pair's 44px hit boxes cannot coexist at a 6px gap: measured, the walk off
+          //    Save's right edge answered "More options", i.e. the two padded boxes overlapped. 16px is the least
+          //    gap that lets two 28px circles each own 44px.
+          <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2 pt-1' : 'gap-4 -mt-[3px] sm:-mt-[1px]'}`}>
+            <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size={wide ? 'wide' : 'compact'} />
+            <CardMoreMenu
+              card={card}
+              topic={topic}
+              cardId={effectiveCardId}
+              cardIndex={cardIndex}
+              feedPool={topic.feedPool}
+              isResurfaced={topic.isResurfaced}
+              features={{
+                score: card.score,
+                focusTag: card.focusTag || 'OVERVIEW',
+                labelSource: card.labelSource,
+                sourceLabel,
+                qualityVersion: topic.qualityVersion,
+                cardType: card.cardType,
+              }}
+              size={wide ? 'wide' : 'compact'}
+              feedReasonLabel={displayChipLabel ?? undefined}
+              onReasonViewed={handleReasonViewed}
+            />
+          </div>
+        )}
+      </div>
+      {!wide && contentNoteTag}
     </div>
-    {contentNoteTag}
-    </>
   );
 
   const renderTitle = (className: string, wide: boolean) => (
@@ -417,7 +392,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 {displayExtract}
               </p>
 
-              {metaLine}
               {dislikeReasonBlock}
               </div>
             </div>
@@ -466,7 +440,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 {displayExtract}
               </p>
 
-              {metaLine}
               {dislikeReasonBlock}
             </div>
           </div>
@@ -529,7 +502,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                   {displayExtract}
                 </p>
 
-                {metaLine}
                 {dislikeReasonBlock}
               </div>
 
@@ -572,7 +544,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               {displayExtract}
             </p>
 
-            {metaLine}
             {dislikeReasonBlock}
           </div>
 
@@ -634,7 +605,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             <p className="w-full text-[16px] sm:text-[17px] leading-[1.6] text-[#10231A] font-sans font-normal select-text break-words">
               {displayExtract}
             </p>
-            {metaLine && <div className="mt-2 shrink-0">{metaLine}</div>}
           </div>
         </div>
       </article>
@@ -675,7 +645,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           <p className={`w-full ${textOnlyBodyClass} font-sans font-normal text-[#10231A] select-text break-words`}>
             "{displayExtract}"
           </p>
-          {metaLine && <div className="mt-3 shrink-0">{metaLine}</div>}
         </div>
       </div>
 

@@ -1458,30 +1458,38 @@ export default function App() {
           className={
             mode === 'tablet-portrait'
               ? 'fixed top-0 right-6 h-16 z-[70] flex items-center gap-2'
-              : 'fixed top-3 right-3 md:top-4 md:right-4 z-[70] flex items-center gap-2'
+              : isWide
+                ? 'fixed top-0 inset-x-0 z-[70] pointer-events-none'
+                : 'fixed top-3 right-3 z-[70] flex items-center gap-2'
           }
         >
-          <button
-            ref={savedDrawerTriggerRef}
-            type="button"
-            onClick={() => setSavedDrawerOpen(true)}
-            aria-label={`Saved topics${savedCardIds.size > 0 ? ` (${savedCardIds.size})` : ''}`}
-            title="Saved topics"
-            // story: e06s02 — 44px at mobile, 36px from `md:` up: the desktop header measured 36x36 against
-            // the house floor. The utility restores 44 without changing the visible button at any width.
+          <div
             className={
-              mode === 'tablet-portrait'
-                ? 'relative riffle-hit-44 h-11 w-11 rounded-full bg-white/90 border border-[#10231A]/10 shadow-[0_2px_10px_rgba(16,35,26,0.06)] flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] hover:border-[#18623D]/40 transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2'
-                : 'relative riffle-hit-44 h-11 w-11 md:h-9 md:w-9 rounded-full bg-[#F7F5EE]/95 backdrop-blur flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2'
+              isWide
+                ? 'w-full max-w-[1440px] mx-auto h-[72px] px-8 xl:px-12 flex items-center justify-end gap-2'
+                : 'contents'
             }
           >
-            <LibraryBig className={`w-[18px] h-[18px] ${savedCardIds.size > 0 ? 'text-[#18623D]' : 'text-[#5B6B61]'}`} />
-            {savedCardIds.size > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#18623D] text-white text-[11px] font-mono font-medium flex items-center justify-center">
-                {savedCardIds.size}
-              </span>
-            )}
-          </button>
+            <button
+              ref={savedDrawerTriggerRef}
+              type="button"
+              onClick={() => setSavedDrawerOpen(true)}
+              aria-label={`Saved topics${savedCardIds.size > 0 ? ` (${savedCardIds.size})` : ''}`}
+              title="Saved topics"
+              className={
+                mode === 'tablet-portrait' || isWide
+                  ? 'pointer-events-auto relative riffle-hit-44 h-11 w-11 rounded-full bg-white/90 border border-[#10231A]/10 shadow-[0_2px_10px_rgba(16,35,26,0.06)] flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] hover:border-[#18623D]/40 transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2'
+                  : 'relative riffle-hit-44 h-11 w-11 rounded-full bg-[#F7F5EE]/95 backdrop-blur flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2'
+              }
+            >
+              <LibraryBig className={`w-[18px] h-[18px] ${savedCardIds.size > 0 ? 'text-[#18623D]' : 'text-[#5B6B61]'}`} />
+              {savedCardIds.size > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#18623D] text-white text-[11px] font-mono font-medium flex items-center justify-center">
+                  {savedCardIds.size}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
       )}
 

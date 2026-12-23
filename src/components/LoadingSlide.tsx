@@ -158,7 +158,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
         role="status"
         aria-live="polite"
       >
-        <TopBar variant="loading" />
+        <TopBar />
 
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar max-w-[1440px] mx-auto w-full flex flex-row items-center justify-center gap-8 lg:gap-12 xl:gap-20 px-8 lg:px-12 xl:px-24 pb-8 xl:pb-12">
           {/* Left Column: Progress & Copy */}

@@ -3,9 +3,6 @@ import { ExternalLink } from 'lucide-react';
 import { RiffleLogo } from './RiffleLogo';
 
 interface TopBarProps {
-  variant?: 'feed' | 'loading';
-  currentIndex?: number;
-  totalSlides?: number;
   sourceLabel?: string;
   sourceUrl?: string;
   showSourceLink?: boolean;
@@ -15,20 +12,12 @@ interface TopBarProps {
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
-  variant = 'feed',
-  currentIndex = 0,
-  totalSlides = 1,
   sourceLabel = 'Wiki',
   sourceUrl,
   showSourceLink = false,
   onSourceClick,
   compact = false,
 }) => {
-  const progressPct =
-    variant === 'loading'
-      ? 12
-      : Math.min(100, Math.max(6, ((currentIndex + 1) / Math.max(1, totalSlides)) * 100));
-
   return (
     <header
       className={
@@ -48,16 +37,6 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             Riffle
           </span>
-        </div>
-      </div>
-
-      {/* Center: deck progress rail — filled proportionally to the real card position */}
-      <div className={compact ? 'flex-1 max-w-[260px]' : 'flex-1 max-w-[320px]'} aria-hidden="true">
-        <div className="relative w-full h-1 rounded-full bg-[#DDE4D8] overflow-hidden">
-          <div
-            className="absolute inset-y-0 left-0 rounded-full bg-[#18623D] transition-[width] duration-300 ease-out"
-            style={{ width: `${progressPct}%` }}
-          />
         </div>
       </div>
 

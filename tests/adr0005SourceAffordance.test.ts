@@ -87,14 +87,18 @@ function hookCardFixture(overrides: Partial<FeedCard> = {}): { card: FeedCard; t
   return { card, topic };
 }
 
-test('the hook card renders the oldid permalink next to the source line', () => {
+test('the hook card does not render the oldid revision link', () => {
   const { card, topic } = hookCardFixture();
   const html = renderToStaticMarkup(
     createElement(NarrativeHookCard, { card, topic, isActive: true })
   );
   assert.ok(
-    html.includes('https://en.wikipedia.org/w/index.php?oldid=1385265076'),
-    'the card must expose the exact revision it was cut from'
+    !html.includes('oldid='),
+    'the hook card must not expose the revision permalink on the card face'
+  );
+  assert.ok(
+    !html.includes(`v${REVISION_ID}`),
+    'the hook card must not render the raw v<revisionId> label'
   );
 });
 
@@ -106,21 +110,11 @@ test('a card with no revision stamp renders no version link', () => {
   assert.ok(!html.includes('oldid='));
 });
 
-test('the version link is a reader affordance, not a ranking signal', () => {
-  // Source-level pin, same pattern as tests/endOfDeckHonesty.test.ts: the affordance block in
-  // NarrativeHookCard.tsx must wire no click handler and touch no telemetry.
+test('the hook card source omits the oldid revision anchor', () => {
   const componentPath = path.join(import.meta.dirname, '../src/components/cards/NarrativeHookCard.tsx');
   const source = fs.readFileSync(componentPath, 'utf-8');
-  const anchorStart = source.indexOf('href={sourceRevisionHref}');
-  assert.ok(anchorStart > 0, 'the hook card must render the revision link');
-  // The affordance's anchor JSX runs from its href prop to the closing </a>.
-  const anchorEnd = source.indexOf('</a>', anchorStart);
-  assert.ok(anchorEnd > anchorStart);
-  const block = source.slice(anchorStart, anchorEnd);
-  assert.ok(block.includes('oldid') || block.includes('sourceRevision'), 'the block is the revision link');
-  assert.ok(!block.includes('onClick'), 'the version link must not fire any handler');
-  assert.ok(!block.includes('telemetry'), 'the version link must not feed any ranking signal');
-  assert.ok(!block.includes('recordWikiClick'), 'the version link must not count as a source click');
+  assert.ok(!source.includes('sourceRevisionHref'), 'the hook card must not compute a revision link');
+  assert.ok(!source.includes('sourceRevisionLink'), 'the hook card must not render a revision link');
 });
 
 function riffleCardFixture(overrides: { sourceRevisionId?: string } = {}): RiffleCard {
