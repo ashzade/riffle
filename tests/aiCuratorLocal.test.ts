@@ -197,47 +197,17 @@ test('local adapter auto-discovers model once, sends optional Bearer key, and re
   assert.equal(requests[3].headers.Authorization, 'Bearer local-secret');
 });
 
-test('curateArticleWithAi produces grounded facts via local adapter and falls back on server error', async () => {
+test('curateArticleWithAi produces verbatim index-selected facts via local adapter and falls back on server error', async () => {
   const candidates = makeCandidates();
   const payload = {
     skip: false,
     facts: [
-      {
-        sourceCandidateIndex: 0,
-        text: 'Computer tomography of the 2,000-year-old fragments revealed gear trains built to predict lunar eclipses and the four-year Olympic Games cycle.',
-        label: 'DISCOVERY',
-        arcStage: 'background',
-      },
-      {
-        sourceCandidateIndex: 1,
-        text: 'Recovered from a shipwreck near the Greek island of Antikythera in 1901, the bronze mechanism sat unnoticed for several months.',
-        label: 'ORIGIN',
-        arcStage: 'background',
-      },
-      {
-        sourceCandidateIndex: 2,
-        text: 'X-ray studies in the 1970s uncovered at least 30 precision-cut bronze gears inside a wooden housing roughly the size of a shoebox.',
-        label: 'DISCOVERY',
-        arcStage: 'event',
-      },
-      {
-        sourceCandidateIndex: 3,
-        text: 'Inscriptions etched directly onto the bronze plates served as a built-in user manual explaining how to read the planetary dials.',
-        label: 'MECHANISM',
-        arcStage: 'event',
-      },
-      {
-        sourceCandidateIndex: 4,
-        text: 'A tiny marble sphere mounted on the front face rotated halfway dark and halfway bright to display the current phase of the moon.',
-        label: 'MECHANISM',
-        arcStage: 'outcome',
-      },
-      {
-        sourceCandidateIndex: 5,
-        text: 'Researchers found the device tracked the Saros cycle of lunar months to predict whether an eclipse would appear red or dark.',
-        label: 'DISCOVERY',
-        arcStage: 'outcome',
-      },
+      { sourceCandidateIndex: 0, label: 'DISCOVERY', arcStage: 'background' },
+      { sourceCandidateIndex: 1, label: 'ORIGIN', arcStage: 'background' },
+      { sourceCandidateIndex: 2, label: 'DISCOVERY', arcStage: 'event' },
+      { sourceCandidateIndex: 3, label: 'MECHANISM', arcStage: 'event' },
+      { sourceCandidateIndex: 4, label: 'MECHANISM', arcStage: 'outcome' },
+      { sourceCandidateIndex: 5, label: 'DISCOVERY', arcStage: 'outcome' },
     ],
   };
 
@@ -259,6 +229,7 @@ test('curateArticleWithAi produces grounded facts via local adapter and falls ba
   );
   assert.equal(okRes.usedLlm, true);
   assert.ok(okRes.facts.length >= 5);
+  assert.equal(okRes.facts[0].text, candidates[0].text);
 
   const failingAdapter = createLocalOpenAiAdapter('http://127.0.0.1:8000', {
     fetchImpl: async () => new Response('down', { status: 500 }),

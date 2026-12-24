@@ -29,7 +29,7 @@ const CANDIDATES: ScoredCandidate[] = INPUT_ORDER.map((sourceOrder, i) => ({
   text: BY_SOURCE_ORDER[sourceOrder], score: 100 - i, label: 'FACT', labelSource: 'default',
   sectionTitle: 'History', sourceKind: 'wikipedia_html', features: FEATURES, sourceOrder,
 }));
-const INPUT = { articleTitle: 'Greyrock Lighthouse', leadSummary: 'A lighthouse story.', candidates: CANDIDATES };
+const INPUT = { articleTitle: 'Greyrock Lighthouse', leadSummary: 'A maritime beacon documented in coastal archives.', candidates: CANDIDATES };
 
 test('curator sees candidates in sourceOrder and grounds indices against presented order', async () => {
   let capturedPrompt = '';
@@ -40,8 +40,8 @@ test('curator sees candidates in sourceOrder and grounds indices against present
       capturedSystem = args.systemInstruction;
       return JSON.stringify({
         skip: false,
-        facts: BY_SOURCE_ORDER.map((text, i) => ({
-          sourceCandidateIndex: i, text, label: 'FACT', arcStage: STAGES[i],
+        facts: BY_SOURCE_ORDER.map((_text, i) => ({
+          sourceCandidateIndex: i, label: 'FACT', arcStage: STAGES[i],
         })),
       });
     },

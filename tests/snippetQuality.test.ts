@@ -434,49 +434,49 @@ test('AI curator enforces strict grounding (unsourced numbers/entities/overlap) 
   const source =
     'X-ray tomography in 2005 revealed 30 meshing bronze gears inside the corroded lump found off Antikythera.';
   assert.equal(
-    verifyFactGrounding(
-      'CT imaging in 2005 uncovered 30 interlocking bronze gears inside the corroded Antikythera fragment.',
-      source,
-      'Antikythera mechanism'
-    ).grounded,
+    verifyFactGrounding(source, source, 'Antikythera mechanism').grounded,
     true
   );
 
+  // Paraphrased rewrite -> rejected under ADR-0022 verbatim rule
+  const paraphrase = verifyFactGrounding(
+    'CT imaging in 2005 uncovered 30 interlocking bronze gears inside the corroded Antikythera fragment.',
+    source,
+    'Antikythera mechanism'
+  );
+  assert.equal(paraphrase.grounded, false);
+  assert.equal(paraphrase.reason, 'non_verbatim');
+
   // Hallucinated number (35 instead of 30) -> rejected
   const badNum = verifyFactGrounding(
-    'CT imaging in 2005 uncovered 35 interlocking bronze gears inside the corroded fragment.',
+    'X-ray tomography in 2005 revealed 35 meshing bronze gears inside the corroded lump found off Antikythera.',
     source,
     'Antikythera mechanism'
   );
   assert.equal(badNum.grounded, false);
-  assert.ok(badNum.reason?.startsWith('unsourced_number'));
+  assert.equal(badNum.reason, 'non_verbatim');
 
   // Hallucinated entity (Archimedes not in source) -> rejected
   const badEnt = verifyFactGrounding(
-    'CT imaging in 2005 showed Archimedes built 30 interlocking bronze gears inside the fragment.',
+    'X-ray tomography in 2005 showed Archimedes built 30 meshing bronze gears inside the corroded lump found off Antikythera.',
     source,
     'Antikythera mechanism'
   );
   assert.equal(badEnt.grounded, false);
-  assert.ok(badEnt.reason?.startsWith('unsourced_entity'));
+  assert.equal(badEnt.reason, 'non_verbatim');
 
   // Pronoun-free mid-scene context jump (Fountain of Youth screenshot) -> rejected
-  const utnSource =
-    'In the Epic of Gilgamesh, Gilgamesh seeks immortality after the death of Enkidu. Utnapishtim can only tell him the secret of a plant called The-Old-Man-Will-Be-Made-Young that grows beneath the sea.';
   const utnRewrite =
     'Utnapishtim could only reveal the secret of a plant called The-Old-Man-Will-Be-Made-Young, which grows beneath the sea and supposedly restores youth.';
-  const badContext = verifyFactGrounding(utnRewrite, utnSource, 'Fountain of Youth');
+  const badContext = verifyFactGrounding(utnRewrite, utnRewrite, 'Fountain of Youth');
   assert.equal(badContext.grounded, false);
   assert.ok(
     badContext.reason?.startsWith('missing_context_jump'),
     `expected missing_context_jump, got ${badContext.reason}`
   );
-  // Same rewrite preceded by a name-free clause still fails
-  const badLeadClause = verifyFactGrounding(
-    `According to legend, ${utnRewrite}`,
-    utnSource,
-    'Fountain of Youth'
-  );
+  // Same passage preceded by a name-free clause still fails
+  const leadUtn = `According to legend, ${utnRewrite}`;
+  const badLeadClause = verifyFactGrounding(leadUtn, leadUtn, 'Fountain of Youth');
   assert.equal(badLeadClause.grounded, false);
   assert.ok(badLeadClause.reason?.startsWith('missing_context_jump'));
   // Standalone structural gate also rejects bare mid-scene jump

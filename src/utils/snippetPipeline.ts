@@ -104,6 +104,8 @@ export const TOPIC_QUALITY_THRESHOLD = 20;
 
 export interface ScoredCandidate {
   text: string;
+  /** Exact verbatim source wording (no discourse-opener stripping). */
+  verbatimText?: string;
   sectionTitle: string;
   sourceKind: SnippetSourceKind;
   score: number;
@@ -113,6 +115,8 @@ export interface ScoredCandidate {
   /** Source document position — the deck is ordered by this (docs/v2/phase_2). */
   sourceOrder?: number;
 }
+
+export const AI_CURATION_MAX_SHORTLIST = 40;
 
 // ---------------------------------------------------------------------------
 // 1. Disambiguator Stripping & Safe Text Cleanup
@@ -1390,6 +1394,7 @@ export function scoreCandidate(
   const { label, labelSource } = assignContentLabel(candidate.text, candidate.sectionTitle);
   return {
     text: candidate.text,
+    ...(candidate.text ? { verbatimText: candidate.text } : {}),
     sectionTitle: candidate.sectionTitle,
     sourceKind: candidate.sourceKind,
     score,
@@ -1499,9 +1504,63 @@ export function selectFactsWithMMR(
 }
 
 /**
+ * Builds an act-aware shortlist for AI curation (ADR-0022) so Act I setup,
+ * Act II confrontation/turns, Act III resolution/legacy, and high-surprise
+ * hook candidates are all represented. Always returns candidates sorted in
+ * ascending `sourceOrder` (canonical reading order).
+ */
+export function buildActAwareShortlist(
+  scored: ScoredCandidate[],
+  maxTotal = AI_CURATION_MAX_SHORTLIST
+): ScoredCandidate[] {
+  const bySourceOrder = [...scored].sort(
+    (a, b) => (a.sourceOrder ?? Number.MAX_SAFE_INTEGER) - (b.sourceOrder ?? Number.MAX_SAFE_INTEGER)
+  );
+  if (bySourceOrder.length <= maxTotal) {
+    return bySourceOrder;
+  }
+
+  const n = bySourceOrder.length;
+  const earlyEnd = Math.max(1, Math.floor(n * 0.3));
+  const midEnd = Math.max(earlyEnd + 1, Math.floor(n * 0.7));
+  const early = bySourceOrder.slice(0, earlyEnd).sort((a, b) => b.score - a.score);
+  const mid = bySourceOrder.slice(earlyEnd, midEnd).sort((a, b) => b.score - a.score);
+  const late = bySourceOrder.slice(midEnd).sort((a, b) => b.score - a.score);
+
+  const chosen = new Set<ScoredCandidate>();
+  const take = (bucket: ScoredCandidate[], limit: number) => {
+    let added = 0;
+    for (const item of bucket) {
+      if (added >= limit || chosen.size >= maxTotal) break;
+      if (!chosen.has(item)) {
+        chosen.add(item);
+        added += 1;
+      }
+    }
+  };
+
+  // Reserve balanced coverage across all 3 reading-order acts, leaving room
+  // for top-scoring overall hook candidates.
+  const earlyQuota = Math.min(10, Math.floor(maxTotal * 0.25));
+  const midQuota = Math.min(12, Math.floor(maxTotal * 0.3));
+  const lateQuota = Math.min(10, Math.floor(maxTotal * 0.25));
+  take(early, earlyQuota);
+  take(mid, midQuota);
+  take(late, lateQuota);
+
+  // Fill remaining slots with the highest-scoring candidates overall (ideal hooks).
+  const byScore = [...bySourceOrder].sort((a, b) => b.score - a.score);
+  take(byScore, maxTotal - chosen.size);
+
+  return [...chosen].sort(
+    (a, b) => (a.sourceOrder ?? Number.MAX_SAFE_INTEGER) - (b.sourceOrder ?? Number.MAX_SAFE_INTEGER)
+  );
+}
+
+/**
  * Runs the full deterministic extraction pipeline on candidate blocks:
  * conservative opener -> structural gate (with logged reject reasons) ->
- * TF-IDF surprise scoring -> MMR selection.
+ * TF-IDF surprise scoring -> act-aware shortlist + MMR selection.
  */
 export function runDeterministicPipeline(
   rawCandidates: CandidateExtraction[],
@@ -1524,6 +1583,7 @@ export function runDeterministicPipeline(
   };
 
   const gated: CandidateExtraction[] = [];
+  const verbatimByText = new Map<string, string>();
   const seenNorm = new Set<string>();
 
   for (let rawIdx = 0; rawIdx < rawCandidates.length; rawIdx++) {
@@ -1532,6 +1592,7 @@ export function runDeterministicPipeline(
     // sorted by this, not by score. Hand-built candidates fall back to their
     // position in the input array, which reflects reading order.
     const sourceOrder = cand.sourceOrder ?? rawIdx;
+    const cleanOrig = cleanSnippetText(cand.text);
     const opener = resolveOpenerConservatively(cand.text, cand.priorSentence, 320, 55, options.articleTitle);
     if (!opener.resolved) {
       recordReject(opener.rejectReason || 'dangling_pronoun');
@@ -1548,6 +1609,21 @@ export function runDeterministicPipeline(
     if (!fp || seenNorm.has(fp)) continue;
     seenNorm.add(fp);
 
+    // Keep exact verbatim wording whenever the opener resolver preserved it
+    // (or paired it verbatim with priorSentence). If a harmless discourse
+    // opener was stripped and the original wording still passes the gate,
+    // keep the unmodified wording for the verbatim AI-curation shortlist.
+    let verbatimText = opener.resolved;
+    if (
+      cleanOrig &&
+      opener.resolved !== cleanOrig &&
+      !opener.resolved.endsWith(cleanOrig) &&
+      evaluateStructuralGate(cleanOrig, options.articleTitle).passed
+    ) {
+      verbatimText = cleanOrig;
+    }
+    verbatimByText.set(gate.text, verbatimText);
+
     gated.push({ ...cand, text: gate.text, sourceOrder });
   }
 
@@ -1557,10 +1633,13 @@ export function runDeterministicPipeline(
   );
 
   const scored = gated
-    .map((c) => scoreCandidate(c, options.leadSummary, options.articleTitle, options.weights, idfMap))
+    .map((c) => {
+      const s = scoreCandidate(c, options.leadSummary, options.articleTitle, options.weights, idfMap);
+      return { ...s, verbatimText: verbatimByText.get(c.text) ?? c.text };
+    })
     .sort((a, b) => b.score - a.score);
 
-  const shortlisted = scored.slice(0, 20);
+  const shortlisted = buildActAwareShortlist(scored, AI_CURATION_MAX_SHORTLIST);
   const selected = selectFactsWithMMR(scored, {
     maxFacts: options.maxFacts ?? 8,
     minScore: options.minScore ?? DEFAULT_MIN_FACT_SCORE,

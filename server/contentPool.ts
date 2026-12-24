@@ -499,9 +499,13 @@ export function validateLlmFacts(
     arcStage?: unknown;
   }>,
   shortlistedCount: number,
-  title: string
+  title: string,
+  options: { hookCandidateIndex?: number } = {}
 ): { facts: RiffleFact[]; droppedCount: number } {
   const seen = new Set<number>();
+  if (Number.isInteger(options.hookCandidateIndex)) {
+    seen.add(options.hookCandidateIndex as number);
+  }
   const kept = aiFacts.filter((f) => {
     const idx = f.sourceCandidateIndex;
     if (!Number.isInteger(idx) || idx < 0 || idx >= shortlistedCount || seen.has(idx)) {
@@ -1116,6 +1120,7 @@ export async function fetchWikipediaCard(
 
     // 5. Optional primary LLM curation at harvest (Decision 8), with strict grounding & fallback
     let finalFacts: RiffleFact[] = [];
+    let finalHookText = hookSnippet;
     let usedLlmForCard = false;
     let curationProvider: 'local' | 'gemini' | 'deterministic' = 'deterministic';
     if (isAiCurationEnabled() && pipeline.shortlisted.length >= MIN_FACTS) {
@@ -1134,15 +1139,23 @@ export async function fetchWikipediaCard(
         );
       }
       if (aiResult.usedLlm && aiResult.facts.length >= MIN_FACTS) {
-        // ADR-0020: LLM-returned order is final. Validate anchors before
-        // accepting; dropping below MIN_FACTS falls through to the
-        // deterministic fallback below.
-        const validated = validateLlmFacts(aiResult.facts, pipeline.shortlisted.length, canonicalTitle);
+        // ADR-0020 / ADR-0022: LLM-returned order is final. Validate anchors
+        // (including curated hook uniqueness) before accepting; dropping below
+        // MIN_FACTS falls through to the deterministic fallback below.
+        const validated = validateLlmFacts(
+          aiResult.facts,
+          pipeline.shortlisted.length,
+          canonicalTitle,
+          { hookCandidateIndex: aiResult.hookCandidateIndex }
+        );
         if (validated.droppedCount > 0) {
           console.log(`[AiCurator] "${canonicalTitle}" dropped ${validated.droppedCount} fact(s) with invalid sourceCandidateIndex anchor(s).`);
         }
         if (validated.facts.length >= MIN_FACTS) {
           usedLlmForCard = true;
+          if (aiResult.hookText) {
+            finalHookText = aiResult.hookText;
+          }
           curationProvider = getLocalLlmBaseUrl() ? 'local' : 'gemini';
           console.log(`[AiCurator] "${canonicalTitle}" curated ${validated.facts.length} facts via LLM (${curationProvider}).`);
           finalFacts = validated.facts;
@@ -1236,7 +1249,7 @@ export async function fetchWikipediaCard(
           hookSectionTitle !== canonicalTitle
             ? `${canonicalTitle}: ${hookSectionTitle}`
             : canonicalTitle,
-        rawText: hookSnippet,
+        rawText: finalHookText,
       },
       metadata: {
         curationType: 'automatic',
@@ -1259,8 +1272,8 @@ export async function fetchWikipediaCard(
         vitalityVerified: eligibility.signals.vitalityVerified,
       },
       facts: factsWithMedia,
-      takeaways: buildTakeaways(hookSnippet, factsWithMedia),
-      estimatedReadSeconds: estimateReadSeconds(hookSnippet, factsWithMedia),
+      takeaways: buildTakeaways(finalHookText, factsWithMedia),
+      estimatedReadSeconds: estimateReadSeconds(finalHookText, factsWithMedia),
       leadAttribution:
         resolvedMedia.attribution || getAttributionForTopic(canonicalTitle, narrativeGroup),
       focusTag: narrativeGroup.replace('_', ' '),
@@ -1274,7 +1287,10 @@ export async function fetchWikipediaCard(
       topicQualityScore: topicQuality.score,
     };
 
-    const standardized = standardizeFacts(card);
+    // Validated LLM decks (ADR-0022) already passed verbatim, hook-overlap,
+    // 3-act completeness, local context, and MAX_FACTS checks atomically;
+    // keep them intact without splitting or trimming.
+    const standardized = standardizeFacts(card, { keepAuthoredCards: usedLlmForCard });
     if (standardized.facts.length < MIN_FACTS) return null;
 
     const finishedCard: RiffleCard = {
@@ -1282,8 +1298,8 @@ export async function fetchWikipediaCard(
       contentNote: eligibility.contentNote ?? undefined,
       qualityVersion: CURRENT_QUALITY_VERSION,
       topicQualityScore: topicQuality.score,
-      takeaways: buildTakeaways(hookSnippet, standardized.facts),
-      estimatedReadSeconds: estimateReadSeconds(hookSnippet, standardized.facts),
+      takeaways: buildTakeaways(finalHookText, standardized.facts),
+      estimatedReadSeconds: estimateReadSeconds(finalHookText, standardized.facts),
     };
 
     // v2 Single Pipeline: Python `riffle-pipeline` is the only deck builder.

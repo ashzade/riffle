@@ -13,14 +13,15 @@ import { chunkIntoCards } from '../src/utils/cardChunking.js';
 import { cleanSnippetText, splitSentencesSafe } from '../src/utils/snippetPipeline.js';
 
 /**
- * Standardized deck size (docs/riffle-improvements.md §3): 5–10 fact
- * cards per topic. The 10 is a hard cap enforced in `standardizeFacts`;
- * the 5 is a hard floor enforced at every card build site (harvest
- * top-up + rejection, `cleanCard`, pre-narrated builder, feed/share gates)
- * — a topic that cannot reach 5 facts is never published.
+ * Standardized deck size (ADR-0022, superseding ADR-0007's 10-card cap):
+ * 5–15 fact cards per topic. The 15 is a hard cap enforced in
+ * `standardizeFacts` and in `curateArticleWithAi` before returning; the 5 is a
+ * hard floor enforced at every card build site (harvest top-up + rejection,
+ * `cleanCard`, pre-narrated builder, feed/share gates) — a topic that cannot
+ * reach 5 facts is never published.
  */
 export const MIN_FACTS = 5;
-export const MAX_FACTS = 10;
+export const MAX_FACTS = 15;
 
 /**
  * True when a card meets the 5-fact floor (docs/riffle-improvements.md §3).

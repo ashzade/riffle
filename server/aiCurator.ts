@@ -9,21 +9,24 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { FLASH, type FlashModel, resolveFlashModel } from './aiModels.js';
 import {
+  AI_CURATION_MAX_SHORTLIST,
   ScoredCandidate,
   LabelSource,
+  buildActAwareShortlist,
   evaluateStructuralGate,
   assignContentLabel,
-  findMidSceneContextJump,
+  MID_SCENE_PREDICATE_RE,
   splitSentencesSafe,
   stripDisambiguator,
 } from '../src/utils/snippetPipeline.js';
-import { MIN_FACTS } from './textUtils.js';
+import { hasContentOverlap } from '../src/utils/sentenceChunk.js';
+import { MAX_FACTS, MIN_FACTS } from './textUtils.js';
 import { extractTemporalMarkers, type ArcStage } from './chronology.js';
 
 const ARC_STAGE_RANK: Record<ArcStage, number> = { background: 0, event: 1, outcome: 2 };
 const ARC_STAGES: readonly ArcStage[] = ['background', 'event', 'outcome'];
 
-/** Returns the first arc-order violation, or null when the declared arc is valid. */
+/** Returns the first 3-act arc violation, or null when the declared arc is valid. */
 export function validateArcOrder(
   facts: Array<{ text: string; arcStage?: unknown }>,
 ): string | null {
@@ -38,7 +41,9 @@ export function validateArcOrder(
       return `arcStage decreases at fact ${i} (${facts[i - 1].arcStage} -> ${facts[i].arcStage})`;
     }
   }
-  if (!facts.some((f) => f.arcStage === 'event')) return 'no event fact in arc';
+  if (!facts.some((f) => f.arcStage === 'background')) return 'missing Act I (background) fact in 3-act arc';
+  if (!facts.some((f) => f.arcStage === 'event')) return 'missing Act II (event) fact in 3-act arc';
+  if (!facts.some((f) => f.arcStage === 'outcome')) return 'missing Act III (outcome) fact in 3-act arc';
   let prevYear: number | null = null;
   for (let i = 0; i < facts.length; i += 1) {
     const year = extractTemporalMarkers(facts[i].text).years[0];
@@ -65,6 +70,8 @@ export interface AiCurationResult {
   usedLlm: boolean;
   skippedByLlm: boolean;
   skipReason?: string;
+  hookText?: string;
+  hookCandidateIndex?: number;
   facts: CuratedFactOutput[];
   rejectedByGrounding: Array<{ text: string; reason: string }>;
   fallbackReason?: string;
@@ -178,37 +185,47 @@ async function waitForRateLimitSlot(maxRpm: number): Promise<void> {
   requestTimestamps.push(Date.now());
 }
 
-const FEW_SHOT_DYK_EXAMPLES = `
-Few-shot examples of great Riffle facts (modeled on Wikipedia Did You Know & Featured blurbs):
-Example 1 (Antikythera mechanism):
-- Candidate: "Computer tomography of the 2,000-year-old fragments revealed gear trains designed to predict lunar eclipses and the four-year cycle of the ancient Olympic Games."
-- Output: { "label": "DISCOVERY", "text": "CT scans of the 2,000-year-old bronze fragments revealed gears built to track eclipses and the four-year Olympic Games cycle." }
+const FEW_SHOT_VERBATIM_EXAMPLES = `
+Few-shot example of valid index-only Hook + 3-Act selection (fictional Greyrock lighthouse):
+Candidates:
+- [0] (Lead) "The Greyrock lighthouse stood on the harbor cliffs above a fishing town."
+- [1] (History) "The keeper of the fictional Greyrock lighthouse was hired in 1950 to light a new lamp on the harbor cliffs."
+- [2] (Mystery) "In 1969, during a storm, the keeper saw a green signal blink from the water below the lamp."
+- [3] (Aftermath) "By 1975, divers found the signal came from a sunken lantern, and the story became a harbor legend."
+- [4] (Aftermath) "Today the lighthouse guides ships safely into the harbor and hosts guided tours."
+- [5] (Trivia) "The television series aired 295 episodes between 1991 and 1995 and was hosted by Greg Lee."
 
-Example 2 (Tunguska event):
-- Candidate: "Despite flattening an estimated 80 million trees across 2,150 square kilometers of Siberian forest in 1908, expeditions found no impact crater."
-- Output: { "label": "ANOMALY", "text": "Although the 1908 blast flattened 80 million Siberian trees across 2,150 square kilometers, expeditions never found an impact crater." }
-
-Example 4 (Multi-fact story arc, fictional lighthouse keeper):
-- Candidate: "The keeper of the fictional Greyrock lighthouse was hired in 1950 to light a new lamp on the harbor cliffs." -> Output: { "arcStage": "background", "text": "The keeper of the fictional Greyrock lighthouse was hired in 1950 to light a new lamp on the harbor cliffs." }
-- Candidate: "In 1969, during a storm, the keeper saw a green signal blink from the water below the lamp." -> Output: { "arcStage": "event", "text": "In 1969, during a storm, the keeper saw a green signal blink from the water below the lamp." }
-- Candidate: "By 1975, divers found the signal came from a sunken lantern, and the story became a harbor legend." -> Output: { "arcStage": "outcome", "text": "By 1975, divers found the signal came from a sunken lantern, and the story became a harbor legend." }
-
-Example 3 (Bad dry prose to reject / skip):
-- "The television series aired 295 episodes between 1991 and 1995 and was hosted by Greg Lee." -> Boring broadcast metadata; do not pick unless surprising context exists. If the entire article lacks 5+ surprising facts, set skip=true.
+Good output (select indices ONLY — NEVER rewrite or return prose):
+{
+  "skip": false,
+  "hook": { "sourceCandidateIndex": 0 },
+  "facts": [
+    { "sourceCandidateIndex": 1, "label": "ORIGIN", "arcStage": "background" },
+    { "sourceCandidateIndex": 2, "label": "MYSTERY", "arcStage": "event" },
+    { "sourceCandidateIndex": 3, "label": "DISCOVERY", "arcStage": "outcome" },
+    { "sourceCandidateIndex": 4, "label": "LEGACY", "arcStage": "outcome" }
+  ]
+}
+(In real articles, return between ${MIN_FACTS} and ${MAX_FACTS} body facts covering all three acts; skip candidate [5] because it is dry broadcast metadata. If the article lacks ${MIN_FACTS}+ interesting verbatim passages forming a complete 3-act arc, set skip=true.)
 `.trim();
 
 const CURATION_SYSTEM_INSTRUCTION = [
-  'You are the editorial curator for Riffle, a curiosity micro-learning card app.',
-  'From the provided candidate passages of a Wikipedia article, select and lightly tighten 6 to 8 of the most surprising, vivid, self-contained facts (roughly 110–220 characters each).',
+  'You are the editorial curator for Riffle, a verbatim micro-learning card app.',
+  `From the provided Wikipedia candidate passages, select a compelling Hook (Card 0) and ${MIN_FACTS} to ${MAX_FACTS} body cards strictly by sourceCandidateIndex. NEVER write, paraphrase, shorten, or alter any Wikipedia wording — the server copies each selected candidate verbatim.`,
   'Rules:',
-  '1. NEVER invent numbers, dates, names, or claims not explicitly present in the referenced source candidate.',
-  '2. Every output fact must stand alone as a complete grammatical sentence with NO unresolved pronouns (opening OR mid-sentence: "He", "It", "This", "him", "them", "However,") and NO unexplained references ("the secret", "could only reveal", "replied that") that imply an omitted question, request, or prior scene. NEVER delete a pronoun like "him" or "them" just to make a mid-story sentence look standalone.',
-  '3. Assign each fact a short uppercase label from: DISCOVERY, ANOMALY, MYSTERY, CONTROVERSY, MISCONCEPTION, MECHANISM, ORIGIN, TURNING POINT, LEGACY, or FACT.',
-  '4. Do NOT select episode counts, broadcast schedules, birth/death lists, or generic lead-paragraph definitions.',
-  '5. Set skip=true if the article lacks at least 5 genuinely interesting, verifiable facts.',
-  '6. Order facts into a smooth narrative arc (Background/Origin -> Key Event/Turning Point -> Discovery/Outcome/Legacy) and keep explicit dates/years moving forward chronologically without jumping back and forth in time. The order in your response is the final published order. Declare arcStage for every fact ("background", "event", or "outcome"): stages must be non-decreasing, include at least one "event", and the first fact must never be "outcome". Before responding, verify the arcStage sequence never decreases (background -> event -> outcome) and explicit years never move backward; fix ordering before answering.',
-  '7. Every card must introduce any secondary person, myth, text, place, acronym, or specialized term not already named in the article title using ONLY wording supported by that source candidate. If the source candidate mentions a figure or secret mid-story without saying who they are or what story they belong to (e.g. "Utnapishtim can only tell him the secret of a plant..."), SKIP that candidate instead of rewriting it without context.',
-  FEW_SHOT_DYK_EXAMPLES,
+  '1. Return ONLY candidate indices (`sourceCandidateIndex`). Do NOT return a `text` field.',
+  '2. Card 0 (`hook`) must grab the reader\'s curiosity and name or clearly introduce the topic. Never reuse the hook index in `facts`.',
+  `3. Follow the 3-act storytelling rule across \`facts\` using as many cards as necessary per act (${MIN_FACTS}–${MAX_FACTS} total body cards):`,
+  '   - Act I (`"arcStage": "background"`): Setup — origin, stakes, or baseline context. At least 1 card required.',
+  '   - Act II (`"arcStage": "event"`): Confrontation / Turning Point — discovery, anomaly, conflict, or escalation. At least 1 card required.',
+  '   - Act III (`"arcStage": "outcome"`): Resolution / Outcome — answer, consequence, or legacy. At least 1 card required.',
+  '   Stages MUST be non-decreasing (`background` -> `event` -> `outcome`) and explicit dates/years MUST move forward chronologically without jumping backward. The order in your response is the final published order.',
+  '4. Local Context Rule: Every non-hook card MUST be understandable using ONLY its own text, Card 0 (`hook`), or the immediately preceding card (`facts[i-1]`). Do NOT pick a card with pronouns ("he", "she", "it", "they", "him", "this", "that", "the former"), reactive mid-scene predicates ("Utnapishtim could only reveal..."), or definite references ("the signal", "the secret", "the plant") that were not introduced on that card, on the hook, or on the immediately preceding card.',
+  '5. Do NOT select episode counts, broadcast schedules, birth/death lists, or generic boilerplate.',
+  `6. Set skip=true if the article lacks at least ${MIN_FACTS} genuinely interesting, verbatim, context-complete passages that form a full 3-act arc.`,
+  '7. Assign each fact a short uppercase label from: DISCOVERY, ANOMALY, MYSTERY, CONTROVERSY, MISCONCEPTION, MECHANISM, ORIGIN, TURNING POINT, LEGACY, or FACT.',
+  '8. Before responding, verify: (a) all indices are unique integers in range, (b) all three acts (background, event, outcome) are present in non-decreasing order, (c) explicit years never move backward, and (d) every card resolves cleanly against itself, the hook, or the immediately preceding card.',
+  FEW_SHOT_VERBATIM_EXAMPLES,
 ].join('\n');
 
 export const CURATION_RESPONSE_SCHEMA = {
@@ -216,11 +233,22 @@ export const CURATION_RESPONSE_SCHEMA = {
   properties: {
     skip: {
       type: Type.BOOLEAN,
-      description: 'True if the article lacks enough surprising, self-contained material.',
+      description: 'True if the article lacks enough surprising, verbatim material for a complete 3-act arc.',
     },
     skipReason: {
       type: Type.STRING,
       description: 'Brief reason when skip is true.',
+    },
+    hook: {
+      type: Type.OBJECT,
+      description: 'Optional Card 0 hook selected verbatim by candidate index.',
+      properties: {
+        sourceCandidateIndex: {
+          type: Type.INTEGER,
+          description: '0-based index of the source candidate passage to use verbatim as Card 0 hook.',
+        },
+      },
+      required: ['sourceCandidateIndex'],
     },
     facts: {
       type: Type.ARRAY,
@@ -229,11 +257,7 @@ export const CURATION_RESPONSE_SCHEMA = {
         properties: {
           sourceCandidateIndex: {
             type: Type.INTEGER,
-            description: '0-based index of the source candidate passage this fact came from.',
-          },
-          text: {
-            type: Type.STRING,
-            description: 'Tightened, grounded, self-contained fact sentence (110-220 chars).',
+            description: '0-based index of the source candidate passage to include verbatim.',
           },
           label: {
             type: Type.STRING,
@@ -242,10 +266,10 @@ export const CURATION_RESPONSE_SCHEMA = {
           arcStage: {
             type: Type.STRING,
             enum: ['background', 'event', 'outcome'],
-            description: 'Narrative role of this fact: background, event, or outcome.',
+            description: '3-act narrative role: background (Act I), event (Act II), or outcome (Act III).',
           },
         },
-        required: ['sourceCandidateIndex', 'text', 'label', 'arcStage'],
+        required: ['sourceCandidateIndex', 'label', 'arcStage'],
       },
     },
   },
@@ -276,122 +300,262 @@ const CONTENT_STOPWORDS = new Set([
   'some', 'any', 'all', 'each', 'also', 'however', 'although', 'despite', 'because',
 ]);
 
-function extractNumbers(text: string): string[] {
-  const matches = text.match(/\b\d+(?:[.,]\d+)?%?\b/g) || [];
-  return matches.map((m) => m.replace(/,/g, '').replace(/\.0+$/, '').toLowerCase());
-}
-
-function extractNamedEntities(text: string, articleTitle?: string): string[] {
-  const titleTokens = new Set(
-    stripDisambiguator(articleTitle || '')
-      .toLowerCase()
-      .replace(/[^a-z0-9\s]/g, ' ')
-      .split(/\s+/)
-      .filter(Boolean)
-  );
-  const words = text.split(/\s+/).filter(Boolean);
-  const entities: string[] = [];
-  for (let i = 0; i < words.length; i++) {
-    // Skip sentence-initial token (normal capitalization)
-    if (i === 0) continue;
-    const raw = words[i].replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, '');
-    if (raw.length < 2) continue;
-    // Strip possessive 's
-    const base = raw.replace(/['’]s$/i, '');
-    if (!/^[A-Z][a-zA-Z0-9-]{1,}$/.test(base) && !/^[A-Z]{2,}$/.test(base)) continue;
-    const lower = base.toLowerCase();
-    if (ENTITY_STOPWORDS.has(lower) || titleTokens.has(lower)) continue;
-    entities.push(lower);
-  }
-  return Array.from(new Set(entities));
-}
-
-function tokenizeContent(text: string): string[] {
-  return (text || '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length > 2 && !CONTENT_STOPWORDS.has(w));
-}
-
 export interface GroundingCheckResult {
   grounded: boolean;
   reason?: string;
 }
 
+export interface ContextViolation {
+  cardIndex: number;
+  reason: 'dangling_pronoun' | 'unintroduced_context';
+  detail: string;
+}
+
+function normalizeWhitespace(text: string): string {
+  return (text || '').replace(/\s+/g, ' ').trim();
+}
+
 /**
- * Verifies every generated card against its source passage:
- *  1. Every number in generatedText appears in sourceText.
- *  2. Every named entity in generatedText appears in sourceText (or article title).
- *  3. Content-token overlap (containment) >= 0.55 and shared n-gram/token floor.
- *  4. Passes the structural quality gate.
+ * Returns true only when `candidateText` matches `sourceText` verbatim
+ * (whitespace-normalized). No paraphrasing, tightening, or pronoun deletion.
+ */
+export function isVerbatimMatch(candidateText: string, sourceText: string): boolean {
+  const cand = normalizeWhitespace(candidateText);
+  const src = normalizeWhitespace(sourceText);
+  return Boolean(cand) && cand === src;
+}
+
+const PERSON_ROLE_RE =
+  /\b(?:keeper|king|queen|prince|princess|emperor|empress|pharaoh|tsar|czar|sultan|caliph|pope|bishop|priest|monk|nun|saint|prophet|hero|villain|god|goddess|scientist|researcher|scholar|historian|archaeologist|astronomer|physicist|chemist|biologist|mathematician|engineer|inventor|architect|explorer|captain|commander|admiral|general|officer|soldier|sailor|diver|pilot|astronaut|cosmonaut|guard|detective|judge|lawyer|doctor|physician|surgeon|author|writer|poet|novelist|artist|painter|sculptor|composer|musician|singer|actor|actress|director|founder|leader|president|minister|senator|governor|mayor|man|woman|boy|girl|child|person|brother|sister|father|mother|husband|wife|son|daughter|uncle|aunt|nephew|niece|cousin|friend|lover|partner|wife|widow|widower)\b/i;
+
+const ANAPHORIC_STORY_NOUNS = new Set([
+  'secret', 'plant', 'mystery', 'artifact', 'treasure', 'signal', 'codex',
+  'manuscript', 'cipher', 'device', 'machine', 'experiment', 'expedition',
+  'voyage', 'mission', 'rescue', 'blast', 'disaster', 'pact', 'treaty',
+  'betrayal', 'confession', 'accusation', 'verdict', 'legend', 'curse',
+  'prophecy', 'vision', 'dream', 'message', 'letter', 'note', 'diary',
+  'map', 'formula', 'cure', 'vaccine', 'poison', 'weapon', 'lantern',
+  'hoax', 'forgery', 'mechanism', 'fragments',
+]);
+
+const LOCALLY_DEFINED_FOLLOW_RE = /^(?:of|called|named|who|which|that|whose|known|titled|labeled|describing|showing)\b/i;
+
+function stemSimple(word: string): string {
+  const lower = word.toLowerCase();
+  if (lower.length > 4 && lower.endsWith('s') && !lower.endsWith('ss')) {
+    return lower.slice(0, -1);
+  }
+  return lower;
+}
+
+function hasTokenOrStem(haystack: string, token: string): boolean {
+  const stem = stemSimple(token);
+  const escaped = stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\b${escaped}`, 'i').test(haystack);
+}
+
+const DEVICE_SYNONYMS = ['device', 'machine', 'mechanism', 'computer', 'instrument', 'apparatus', 'contraption'];
+
+function hasAnaphoricMatch(haystack: string, noun: string): boolean {
+  if (hasTokenOrStem(haystack, noun)) return true;
+  if (noun === 'device' || noun === 'machine' || noun === 'mechanism') {
+    return DEVICE_SYNONYMS.some((syn) => hasTokenOrStem(haystack, syn));
+  }
+  return false;
+}
+
+function hasPersonReferent(text: string): boolean {
+  if (!text) return false;
+  if (PERSON_ROLE_RE.test(text)) return true;
+  // Look for a mid-sentence or multi-word capitalized proper noun (excluding common stopwords/months/days).
+  const words = text.split(/\s+/).filter(Boolean);
+  for (let i = 0; i < words.length; i += 1) {
+    const raw = words[i].replace(/^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$/g, '');
+    if (raw.length < 2) continue;
+    const base = raw.replace(/['’]s$/i, '');
+    if (!/^[A-Z][a-zA-Z'-]{1,}$/.test(base)) continue;
+    const lower = base.toLowerCase();
+    if (ENTITY_STOPWORDS.has(lower)) continue;
+    if (i > 0) return true;
+  }
+  return false;
+}
+
+/**
+ * Checks a single sentence for a restrictive/reactive mid-scene predicate whose
+ * subject was NOT introduced in `articleTitle` or `localContext` — unlike the
+ * legacy check, an unrelated capitalized word elsewhere does NOT silence it.
+ */
+function findUnintroducedMidSceneSubject(
+  sentence: string,
+  articleTitle: string | undefined,
+  localContext: string
+): string | null {
+  const trimmed = normalizeWhitespace(sentence).replace(/^\(\s*/, '');
+  if (!trimmed) return null;
+
+  let probe = trimmed;
+  const commaIdx = probe.indexOf(',');
+  if (commaIdx > 0 && commaIdx < 60) {
+    const afterClause = probe.slice(commaIdx + 1).trim();
+    if (/^\p{Lu}/u.test(afterClause) && MID_SCENE_PREDICATE_RE.test(afterClause)) {
+      probe = afterClause;
+    }
+  }
+
+  const match = MID_SCENE_PREDICATE_RE.exec(probe);
+  if (!match) return null;
+  const subject = match[1].trim();
+  const titleTokens = new Set(
+    stripDisambiguator(articleTitle || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 2)
+  );
+  const subjectTokens = subject
+    .split(/\s+/)
+    .map((w) => w.replace(/^[^A-Za-zÀ-ÖØ-öø-ÿ]+|[^A-Za-zÀ-ÖØ-öø-ÿ'’-]+$/g, '').replace(/['’]s$/i, '').toLowerCase())
+    .filter((w) => w.length > 1 && !CONTENT_STOPWORDS.has(w) && !titleTokens.has(w));
+
+  if (subjectTokens.length === 0) return null;
+  const ctxLower = localContext.toLowerCase();
+  const introduced = subjectTokens.some((tok) => {
+    const re = new RegExp(`\\b${tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
+    return re.test(ctxLower);
+  });
+  return introduced ? null : subject;
+}
+
+/**
+ * Sequential local context continuity validator (ADR-0022).
+ *
+ * Every non-hook card must be understandable using ONLY:
+ *   1. The card itself (earlier sentences within the same card)
+ *   2. Card 0 (the hook)
+ *   3. The immediately preceding card (`cards[i - 1]`)
+ *   4. The article title
+ *
+ * Cards `i - 2` and earlier are intentionally EXCLUDED from the lookback window.
+ */
+export function validateNarrativeContext(
+  hookText: string,
+  cards: Array<{ text: string }>,
+  articleTitle?: string
+): ContextViolation | null {
+  const cleanTitle = stripDisambiguator(articleTitle || '');
+  const cleanHook = normalizeWhitespace(hookText);
+
+  for (let i = 0; i < cards.length; i += 1) {
+    const cardText = normalizeWhitespace(cards[i].text);
+    const prevCardText = i > 0 ? normalizeWhitespace(cards[i - 1].text) : '';
+    const priorWindow = [cleanHook, prevCardText].filter(Boolean).join(' ');
+    const baseContext = [cleanTitle, priorWindow].filter(Boolean).join(' ');
+    const sentences = splitSentencesSafe(cardText, articleTitle);
+
+    for (let sIdx = 0; sIdx < sentences.length; sIdx += 1) {
+      const sentence = sentences[sIdx];
+      const priorInCard = sentences.slice(0, sIdx).join(' ');
+      const localContext = [baseContext, priorInCard].filter(Boolean).join(' ');
+      const probe = sentence.replace(/^\(\s*/, '');
+
+      // A. Reactive/restrictive mid-scene jump on EVERY sentence (not just sIdx === 0)
+      const midSceneSubject = findUnintroducedMidSceneSubject(sentence, articleTitle, localContext);
+      if (midSceneSubject) {
+        return {
+          cardIndex: i,
+          reason: 'unintroduced_context',
+          detail: midSceneSubject.toLowerCase(),
+        };
+      }
+
+      // B. Sentence-initial pronouns / demonstratives / former-latter
+      if (sIdx === 0) {
+        const formerMatch = /^the\s+(former|latter)\b/i.exec(probe);
+        if (formerMatch) {
+          const hasPair = /\b(?:and|or)\b/i.test(priorWindow);
+          if (!hasPair) {
+            return { cardIndex: i, reason: 'dangling_pronoun', detail: `the ${formerMatch[1].toLowerCase()}` };
+          }
+        }
+
+        const demoNpMatch = /^(?:this|that|these|those)\s+([a-z][a-z-]{2,})\b/i.exec(probe);
+        if (demoNpMatch) {
+          const noun = demoNpMatch[1].toLowerCase();
+          if (!CONTENT_STOPWORDS.has(noun) && !/^(?:is|are|was|were|has|have|had|can|could|will|would|may|might|did|does|made|became|led|caused|means|shows|suggests)$/i.test(noun)) {
+            if (!hasTokenOrStem(localContext, noun)) {
+              return { cardIndex: i, reason: 'dangling_pronoun', detail: `${demoNpMatch[0].toLowerCase()}` };
+            }
+          }
+        }
+
+        const personOpenerMatch = /^(he|she|his|her)\b/i.exec(probe);
+        if (personOpenerMatch) {
+          if (!hasPersonReferent(baseContext)) {
+            return { cardIndex: i, reason: 'dangling_pronoun', detail: personOpenerMatch[1].toLowerCase() };
+          }
+        }
+
+        const bareOtherOpener = /^(it|its|they|their|this|that|these|those)\b/i.exec(probe);
+        if (bareOtherOpener && !demoNpMatch && !priorWindow) {
+          return { cardIndex: i, reason: 'dangling_pronoun', detail: bareOtherOpener[1].toLowerCase() };
+        }
+      }
+
+      // C. Mid-sentence dangling person object/reflexive pronouns without any person referent
+      const midPersonMatch = /\b(him|himself|herself|themselves)\b/i.exec(probe);
+      if (midPersonMatch) {
+        const beforePronoun = probe.slice(0, midPersonMatch.index);
+        if (!hasPersonReferent([localContext, beforePronoun].filter(Boolean).join(' '))) {
+          return { cardIndex: i, reason: 'dangling_pronoun', detail: midPersonMatch[1].toLowerCase() };
+        }
+      }
+
+      // D. Unintroduced definite anaphoric nouns (e.g. "the signal", "the secret", "the plant")
+      const defNounRe = /\bthe\s+([a-z]{4,})\b(?:\s+([a-z]+))?/gi;
+      for (const m of probe.matchAll(defNounRe)) {
+        const noun = m[1].toLowerCase();
+        const follower = (m[2] || '').toLowerCase();
+        if (!ANAPHORIC_STORY_NOUNS.has(noun)) continue;
+        // Skip if defined locally right after ("the secret of...", "the plant called...").
+        if (follower && LOCALLY_DEFINED_FOLLOW_RE.test(follower)) continue;
+        if (!hasAnaphoricMatch(localContext, noun)) {
+          return { cardIndex: i, reason: 'unintroduced_context', detail: `the ${noun}` };
+        }
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Defense-in-depth grounding verifier (ADR-0022):
+ *  1. Strictly enforces verbatim match against the source candidate (no rewriting).
+ *  2. Checks every sentence for unintroduced mid-scene context jumps.
+ *  3. Passes the structural quality gate.
  */
 export function verifyFactGrounding(
   generatedText: string,
   sourceText: string,
   articleTitle?: string
 ): GroundingCheckResult {
+  if (!isVerbatimMatch(generatedText, sourceText)) {
+    return { grounded: false, reason: 'non_verbatim' };
+  }
+
   const genSentences = splitSentencesSafe(generatedText, articleTitle);
-  const midSceneSubject = findMidSceneContextJump(genSentences[0] || generatedText, {
-    articleTitle,
-  });
-  if (midSceneSubject) {
-    return { grounded: false, reason: `missing_context_jump:${midSceneSubject.toLowerCase()}` };
+  for (let i = 0; i < genSentences.length; i += 1) {
+    const priorInCard = genSentences.slice(0, i).join(' ');
+    const midSceneSubject = findUnintroducedMidSceneSubject(genSentences[i], articleTitle, priorInCard);
+    if (midSceneSubject) {
+      return { grounded: false, reason: `missing_context_jump:${midSceneSubject.toLowerCase()}` };
+    }
   }
 
   const gate = evaluateStructuralGate(generatedText, articleTitle);
   if (!gate.passed) {
     return { grounded: false, reason: `gate_failed:${gate.rejectReason}` };
-  }
-
-  const normalizedSource = sourceText.toLowerCase().replace(/,/g, '');
-
-  // 1. Every number must appear in sourceText
-  const genNumbers = extractNumbers(generatedText);
-  const srcNumbers = new Set(extractNumbers(sourceText));
-  for (const num of genNumbers) {
-    const bare = num.replace(/%$/, '');
-    if (!srcNumbers.has(num) && !srcNumbers.has(bare) && !normalizedSource.includes(bare)) {
-      return { grounded: false, reason: `unsourced_number:${num}` };
-    }
-  }
-
-  // 2. Every named entity must appear in sourceText
-  const entities = extractNamedEntities(generatedText, articleTitle);
-  for (const ent of entities) {
-    const entRe = new RegExp(`\\b${ent.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
-    if (!entRe.test(sourceText)) {
-      return { grounded: false, reason: `unsourced_entity:${ent}` };
-    }
-  }
-
-  // 3. Token / bigram containment threshold
-  const genTokens = tokenizeContent(generatedText);
-  const srcTokens = tokenizeContent(sourceText);
-  if (genTokens.length === 0 || srcTokens.length === 0) {
-    return { grounded: false, reason: 'empty_tokens' };
-  }
-
-  const srcSet = new Set(srcTokens);
-  const matched = genTokens.filter((t) => srcSet.has(t)).length;
-  const containment = matched / genTokens.length;
-  if (containment < 0.55) {
-    return { grounded: false, reason: `low_token_overlap:${containment.toFixed(2)}` };
-  }
-
-  if (genTokens.length >= 6) {
-    const srcBigrams = new Set<string>();
-    for (let i = 0; i + 1 < srcTokens.length; i++) {
-      srcBigrams.add(`${srcTokens[i]} ${srcTokens[i + 1]}`);
-    }
-    let bigramHits = 0;
-    for (let i = 0; i + 1 < genTokens.length; i++) {
-      if (srcBigrams.has(`${genTokens[i]} ${genTokens[i + 1]}`)) bigramHits += 1;
-    }
-    const bigramRatio = bigramHits / Math.max(1, genTokens.length - 1);
-    if (bigramRatio < 0.12 && matched < 4) {
-      return { grounded: false, reason: `low_ngram_overlap:${bigramRatio.toFixed(2)}` };
-    }
   }
 
   return { grounded: true };
@@ -726,9 +890,10 @@ export function openAiCurationCooldown(ms: number): void {
 }
 
 /**
- * Curates 6-8 facts from the article's top ~20 shortlisted candidates via Gemini.
- * Handles missing keys, disabled flag, rate limits (exponential backoff), errors,
- * `skip: true`, and strict grounding checks — falling back cleanly on failure.
+ * Curates a verbatim Hook + 3-Act deck (${MIN_FACTS}–${MAX_FACTS} body cards)
+ * strictly by candidate index (ADR-0022). Handles missing keys, disabled flag,
+ * rate limits, shared 429 cooldown, `skip: true`, verbatim checks, 3-act
+ * completeness, local context continuity, and one hardened repair retry.
  */
 export async function curateArticleWithAi(
   input: {
@@ -756,7 +921,7 @@ export async function curateArticleWithAi(
     };
   }
 
-  const shortlisted = [...input.candidates.slice(0, 20)].sort((a, b) => (a.sourceOrder ?? Number.MAX_SAFE_INTEGER) - (b.sourceOrder ?? Number.MAX_SAFE_INTEGER));
+  const shortlisted = buildActAwareShortlist(input.candidates, AI_CURATION_MAX_SHORTLIST);
   if (shortlisted.length < MIN_FACTS) {
     return {
       usedLlm: false,
@@ -797,12 +962,13 @@ export async function curateArticleWithAi(
   const baseBackoffMs = options.baseBackoffMs ?? 1200;
   const maxRpm = options.maxRpm ?? getAiMaxRpm();
 
+  const candidateText = (c: ScoredCandidate): string => c.verbatimText ?? c.text;
   const sectionList = Array.from(new Set(shortlisted.map((c) => c.sectionTitle))).join(', ');
   const formattedCandidates = shortlisted
-    .map((c, idx) => `[${idx}] (${c.sectionTitle} | ${c.sourceKind}) ${c.text}`)
+    .map((c, idx) => `[${idx}] (${c.sectionTitle} | ${c.sourceKind}) ${candidateText(c)}`)
     .join('\n');
 
-  const prompt = [
+  const basePrompt = [
     `Article Title: ${input.articleTitle}`,
     `Lead Summary: ${input.leadSummary.slice(0, 400)}`,
     `Sections Represented: ${sectionList}`,
@@ -810,89 +976,160 @@ export async function curateArticleWithAi(
     formattedCandidates,
   ].join('\n\n');
 
-  let rawJson = '';
-  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-    try {
-      await waitForRateLimitSlot(maxRpm);
-      rawJson = await adapter.generateJson({
-        model,
-        systemInstruction: CURATION_SYSTEM_INSTRUCTION,
-        prompt,
-        responseSchema: CURATION_RESPONSE_SCHEMA,
-      });
-      break;
-    } catch (err) {
-      if (isQuotaError(err)) {
-        const cooldownMs = options.quotaCooldownMs ?? getQuotaCooldownMs();
-        quotaCooldownUntilMs = Date.now() + cooldownMs;
-        console.warn(
-          `[AiCurator] "${input.articleTitle}" ${providerLabel} quota exhausted — pausing LLM curation for ${Math.round(cooldownMs / 1000)}s; deterministic selection serves meanwhile.`
-        );
-        return {
-          usedLlm: false,
-          skippedByLlm: false,
-          facts: [],
-          rejectedByGrounding: [],
-          fallbackReason: `llm_error:${(err as Error)?.message || String(err)}`,
-        };
-      }
-      if (isRetryableStatusError(err) && attempt < maxRetries) {
-        const delay = baseBackoffMs * Math.pow(2, attempt);
-        await new Promise((r) => setTimeout(r, delay));
-        continue;
-      }
-      return {
-        usedLlm: false,
-        skippedByLlm: false,
-        facts: [],
-        rejectedByGrounding: [],
-        fallbackReason: `llm_error:${(err as Error)?.message || String(err)}`,
-      };
+  const invokeAdapterWithGuard = async (
+    prompt: string
+  ): Promise<{ ok: true; rawJson: string } | { ok: false; fallbackReason: string }> => {
+    if (isAiCurationInCooldown()) {
+      return { ok: false, fallbackReason: 'llm_cooldown' };
     }
-  }
+    for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+      try {
+        await waitForRateLimitSlot(maxRpm);
+        const rawJson = await adapter.generateJson({
+          model,
+          systemInstruction: CURATION_SYSTEM_INSTRUCTION,
+          prompt,
+          responseSchema: CURATION_RESPONSE_SCHEMA,
+        });
+        return { ok: true, rawJson };
+      } catch (err) {
+        if (isQuotaError(err)) {
+          const cooldownMs = options.quotaCooldownMs ?? getQuotaCooldownMs();
+          quotaCooldownUntilMs = Date.now() + cooldownMs;
+          console.warn(
+            `[AiCurator] "${input.articleTitle}" ${providerLabel} quota exhausted — pausing LLM curation for ${Math.round(cooldownMs / 1000)}s; deterministic selection serves meanwhile.`
+          );
+          return { ok: false, fallbackReason: `llm_error:${(err as Error)?.message || String(err)}` };
+        }
+        if (isRetryableStatusError(err) && attempt < maxRetries) {
+          const delay = baseBackoffMs * Math.pow(2, attempt);
+          await new Promise((r) => setTimeout(r, delay));
+          continue;
+        }
+        return { ok: false, fallbackReason: `llm_error:${(err as Error)?.message || String(err)}` };
+      }
+    }
+    return { ok: false, fallbackReason: 'llm_error:exhausted_retries' };
+  };
+
+  type ParsedPayload = {
+    skip?: boolean;
+    skipReason?: string;
+    hook?: { sourceCandidateIndex?: unknown } | null;
+    facts?: Array<{ sourceCandidateIndex?: unknown; text?: unknown; label?: string; arcStage?: unknown }>;
+  };
 
   type AttemptResult =
     | { kind: 'skip'; skipReason?: string }
     | { kind: 'invalid_json' }
-    | { kind: 'insufficient'; count: number; rejectedByGrounding: Array<{ text: string; reason: string }> }
-    | { kind: 'ok'; accepted: CuratedFactOutput[]; rejectedByGrounding: Array<{ text: string; reason: string }> };
+    | {
+        kind: 'invalid';
+        violations: string[];
+        fallbackReason: string;
+        rejectedByGrounding: Array<{ text: string; reason: string }>;
+      }
+    | {
+        kind: 'ok';
+        accepted: CuratedFactOutput[];
+        hookText?: string;
+        hookCandidateIndex?: number;
+        rejectedByGrounding: Array<{ text: string; reason: string }>;
+      };
 
-  const parseGroundAndCheck = (json: string): AttemptResult => {
-    let parsed: {
-      skip?: boolean;
-      skipReason?: string;
-      facts?: Array<{ sourceCandidateIndex?: number; text?: string; label?: string; arcStage?: unknown }>;
-    };
+  const parseValidateAtomic = (json: string): AttemptResult => {
+    let parsed: ParsedPayload;
     try {
-      parsed = JSON.parse(json);
+      parsed = JSON.parse(json) as ParsedPayload;
     } catch {
       return { kind: 'invalid_json' };
     }
     if (parsed?.skip === true) return { kind: 'skip', skipReason: parsed.skipReason };
 
-    const accepted: CuratedFactOutput[] = [];
+    const violations: string[] = [];
     const rejectedByGrounding: Array<{ text: string; reason: string }> = [];
+    const seenIndices = new Set<number>();
+
+    let hookCandidateIndex: number | undefined;
+    let hookText: string | undefined;
+    if (parsed?.hook != null) {
+      const hIdx = parsed.hook.sourceCandidateIndex;
+      if (typeof hIdx !== 'number' || !Number.isInteger(hIdx) || hIdx < 0 || hIdx >= shortlisted.length) {
+        violations.push(`invalid_hook_index:${String(hIdx)}`);
+        rejectedByGrounding.push({ text: '', reason: `invalid_hook_index:${String(hIdx)}` });
+      } else {
+        const hookSource = shortlisted[hIdx];
+        const candidateHook = candidateText(hookSource);
+        const gate = evaluateStructuralGate(candidateHook, input.articleTitle);
+        if (!gate.passed) {
+          violations.push(`invalid_hook_gate:${gate.rejectReason}`);
+          rejectedByGrounding.push({ text: candidateHook, reason: `invalid_hook_gate:${gate.rejectReason}` });
+        } else {
+          hookCandidateIndex = hIdx;
+          hookText = candidateHook;
+          seenIndices.add(hIdx);
+        }
+      }
+    }
+
+    const effectiveHookText = hookText ?? input.leadSummary;
+    const accepted: CuratedFactOutput[] = [];
     const seenText = new Set<string>();
+
     for (const item of parsed?.facts || []) {
-      const idx = typeof item.sourceCandidateIndex === 'number' ? item.sourceCandidateIndex : -1;
-      const text = typeof item.text === 'string' ? item.text.trim() : '';
-      if (!text) continue;
-      if (idx < 0 || idx >= shortlisted.length) {
-        rejectedByGrounding.push({ text, reason: `invalid_source_index:${idx}` });
+      const idx = item.sourceCandidateIndex;
+      if (typeof idx !== 'number' || !Number.isInteger(idx) || idx < 0 || idx >= shortlisted.length) {
+        const rawText = typeof item.text === 'string' ? item.text.trim() : '';
+        violations.push(`invalid_source_index:${String(idx)}`);
+        rejectedByGrounding.push({ text: rawText, reason: `invalid_source_index:${String(idx)}` });
         continue;
       }
+      if (seenIndices.has(idx)) {
+        const srcText = candidateText(shortlisted[idx]);
+        violations.push(`duplicate_source_index:${idx}`);
+        rejectedByGrounding.push({ text: srcText, reason: `duplicate_source_index:${idx}` });
+        continue;
+      }
+      seenIndices.add(idx);
+
       const source = shortlisted[idx];
-      const check = verifyFactGrounding(text, source.text, input.articleTitle);
-      if (!check.grounded) {
-        rejectedByGrounding.push({ text, reason: check.reason || 'grounding_failed' });
+      const canonicalText = candidateText(source);
+
+      // Defense in depth: if a caller/model echoes `text`, reject any rewrite
+      // rather than silently substituting or accepting paraphrased prose.
+      if (typeof item.text === 'string' && item.text.trim().length > 0 && !isVerbatimMatch(item.text, canonicalText)) {
+        violations.push(`non_verbatim:${idx}`);
+        rejectedByGrounding.push({ text: item.text.trim(), reason: 'non_verbatim' });
         continue;
       }
-      const fp = text.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 70);
-      if (seenText.has(fp)) continue;
+
+      const gate = verifyFactGrounding(canonicalText, canonicalText, input.articleTitle);
+      if (!gate.grounded) {
+        // Standalone mid-scene jumps may resolve via hook/previous card, so only
+        // fail hard structural issues here; context continuity checks below
+        // evaluate across the actual hook + prior-card window.
+        if (!gate.reason?.startsWith('missing_context_jump') && gate.reason !== 'gate_failed:dangling_pronoun') {
+          violations.push(`${gate.reason}:${idx}`);
+          rejectedByGrounding.push({ text: canonicalText, reason: gate.reason || 'grounding_failed' });
+          continue;
+        }
+      }
+
+      if (effectiveHookText && hasContentOverlap(canonicalText, effectiveHookText, input.articleTitle)) {
+        violations.push(`hook_overlap:${idx}`);
+        rejectedByGrounding.push({ text: canonicalText, reason: 'hook_overlap' });
+        continue;
+      }
+
+      const fp = canonicalText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 70);
+      if (seenText.has(fp)) {
+        violations.push(`duplicate_text:${idx}`);
+        continue;
+      }
       seenText.add(fp);
-      const { label, labelSource } = normalizeLabel(item.label, text, source.sectionTitle);
+
+      const { label, labelSource } = normalizeLabel(item.label, canonicalText, source.sectionTitle);
       accepted.push({
-        text,
+        text: canonicalText,
         label,
         labelSource,
         score: source.score,
@@ -900,12 +1137,82 @@ export async function curateArticleWithAi(
         ...(ARC_STAGES.includes(item.arcStage as ArcStage) ? { arcStage: item.arcStage as ArcStage } : {}),
       });
     }
-    if (accepted.length < MIN_FACTS) return { kind: 'insufficient', count: accepted.length, rejectedByGrounding };
-    return { kind: 'ok', accepted, rejectedByGrounding };
+
+    if (accepted.length < MIN_FACTS) {
+      violations.push(`insufficient_grounded_facts:${accepted.length}`);
+      return {
+        kind: 'invalid',
+        violations,
+        fallbackReason: `insufficient_grounded_facts:${accepted.length}`,
+        rejectedByGrounding,
+      };
+    }
+    if (accepted.length > MAX_FACTS) {
+      violations.push(`deck_cap_exceeded:${accepted.length}>${MAX_FACTS}`);
+      return {
+        kind: 'invalid',
+        violations,
+        fallbackReason: `deck_cap_exceeded:${accepted.length}`,
+        rejectedByGrounding,
+      };
+    }
+
+    const arcViolation = validateArcOrder(accepted);
+    if (arcViolation !== null) {
+      violations.push(arcViolation);
+      return {
+        kind: 'invalid',
+        violations,
+        fallbackReason: 'arc_order_invalid',
+        rejectedByGrounding,
+      };
+    }
+
+    const contextViolation = validateNarrativeContext(effectiveHookText, accepted, input.articleTitle);
+    if (contextViolation !== null) {
+      violations.push(`card ${contextViolation.cardIndex} ${contextViolation.reason}:${contextViolation.detail}`);
+      rejectedByGrounding.push({
+        text: accepted[contextViolation.cardIndex]?.text ?? '',
+        reason: `${contextViolation.reason}:${contextViolation.detail}`,
+      });
+      return {
+        kind: 'invalid',
+        violations,
+        fallbackReason: contextViolation.reason,
+        rejectedByGrounding,
+      };
+    }
+
+    if (violations.length > 0) {
+      return {
+        kind: 'invalid',
+        violations,
+        fallbackReason: 'validation_failed',
+        rejectedByGrounding,
+      };
+    }
+
+    return {
+      kind: 'ok',
+      accepted,
+      ...(hookText !== undefined ? { hookText, hookCandidateIndex } : {}),
+      rejectedByGrounding,
+    };
   };
 
+  let call = await invokeAdapterWithGuard(basePrompt);
+  if (!call.ok) {
+    return {
+      usedLlm: false,
+      skippedByLlm: false,
+      facts: [],
+      rejectedByGrounding: [],
+      fallbackReason: call.fallbackReason,
+    };
+  }
+
   for (let arcAttempt = 0; arcAttempt <= 1; arcAttempt += 1) {
-    const attempt = parseGroundAndCheck(rawJson);
+    const attempt = parseValidateAtomic(call.rawJson);
     if (attempt.kind === 'skip') {
       return {
         usedLlm: false,
@@ -916,50 +1223,52 @@ export async function curateArticleWithAi(
       };
     }
     if (attempt.kind === 'invalid_json') {
-      return { usedLlm: false, skippedByLlm: false, facts: [], rejectedByGrounding: [], fallbackReason: 'invalid_json_response' };
-    }
-    if (attempt.kind === 'insufficient') {
       return {
         usedLlm: false,
         skippedByLlm: false,
         facts: [],
-        rejectedByGrounding: attempt.rejectedByGrounding,
-        fallbackReason: `insufficient_grounded_facts:${attempt.count}`,
+        rejectedByGrounding: [],
+        fallbackReason: 'invalid_json_response',
       };
     }
-    const violation = validateArcOrder(attempt.accepted);
-    if (violation === null) {
+    if (attempt.kind === 'ok') {
       return {
         usedLlm: true,
         skippedByLlm: false,
-        facts: attempt.accepted.slice(0, 8),
+        ...(attempt.hookText !== undefined
+          ? { hookText: attempt.hookText, hookCandidateIndex: attempt.hookCandidateIndex }
+          : {}),
+        facts: attempt.accepted,
         rejectedByGrounding: attempt.rejectedByGrounding,
       };
     }
-    console.log(`[AiCurator] arcViolation: "${input.articleTitle}" attempt ${arcAttempt + 1}: ${violation}`);
+
+    console.log(
+      `[AiCurator] validationViolation: "${input.articleTitle}" attempt ${arcAttempt + 1}: ${attempt.violations.join('; ')}`
+    );
     if (arcAttempt === 1) {
       return {
         usedLlm: false,
         skippedByLlm: false,
         facts: [],
         rejectedByGrounding: attempt.rejectedByGrounding,
-        fallbackReason: 'arc_order_invalid',
+        fallbackReason: attempt.fallbackReason,
       };
     }
-    try {
-      rawJson = await adapter.generateJson({
-        model,
-        systemInstruction: CURATION_SYSTEM_INSTRUCTION,
-        prompt: `${prompt}\n\nPrevious attempt was rejected: ${violation}. Fix the ordering and re-declare arcStage for every fact.`,
-        responseSchema: CURATION_RESPONSE_SCHEMA,
-      });
-    } catch (err) {
+
+    const repairPrompt = [
+      basePrompt,
+      `Previous attempt was rejected for: ${attempt.violations.join('; ')}. Return ONLY valid unique candidate indices with NO \`text\` field, include all 3 acts (background -> event -> outcome) with ${MIN_FACTS}-${MAX_FACTS} body cards, ensure forward chronology, and ensure every card resolves against itself, the hook, or the immediately preceding card.`,
+    ].join('\n\n');
+
+    call = await invokeAdapterWithGuard(repairPrompt);
+    if (!call.ok) {
       return {
         usedLlm: false,
         skippedByLlm: false,
         facts: [],
         rejectedByGrounding: attempt.rejectedByGrounding,
-        fallbackReason: `llm_error:${(err as Error)?.message || String(err)}`,
+        fallbackReason: call.fallbackReason,
       };
     }
   }

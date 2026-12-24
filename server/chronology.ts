@@ -17,7 +17,7 @@ export type ArcStage = 'background' | 'event' | 'outcome';
 
 const ARC_STAGE_RANK: Record<ArcStage, number> = { background: 0, event: 1, outcome: 2 };
 
-const YEAR_RE = /\b(\d{3,4})\s?(BC|BCE|AD|CE)?\b/gi;
+const YEAR_RE = /\b(\d{1,4})\s?(BC|BCE|AD|CE)?\b/gi;
 
 const RELATIVE_KEYWORDS = [
   'before', 'prior to', 'earlier', 'subsequently', 'afterwards', 'later',
@@ -29,17 +29,30 @@ export interface TemporalMarkers {
   relative: string[];
 }
 
+const BARE_THREE_DIGIT_YEAR_PREFIX_RE = /\b(?:in|by|around|circa|ca\.?|c\.?|year|from|until|before|after|between|since|during)\s+$/i;
+const QUANTITY_UNIT_SUFFIX_RE = /^\s+(?:lunar\s+)?(?:months?|years?|days?|hours?|minutes?|seconds?|miles?|kilometers?|km|meters?|metres?|feet|ft|inches?|tons?|tonnes?|kg|kilograms?|pounds?|lbs?|percent|%|people|men|women|soldiers|sailors|passengers|ships?|trees?|coins?|gears?|pages?|episodes?|fragments?|volts?|watts?|degrees?|miles)\b/i;
+
 /** Extracts temporal metadata from a sentence: explicit years + relative keywords. */
 export function extractTemporalMarkers(sentence: string): TemporalMarkers {
   const years: number[] = [];
   const maxYear = new Date().getFullYear() + 1;
   for (const m of sentence.matchAll(YEAR_RE)) {
     const rawYear = Number(m[1]);
-    const isBce = m[2] != null && /^BCE?$/i.test(m[2]);
+    const hasEra = m[2] != null;
+    const isBce = hasEra && /^BCE?$/i.test(m[2]);
     if (isBce && rawYear >= 1 && rawYear <= 9999) {
       years.push(-rawYear);
-    } else if (rawYear >= 100 && rawYear <= maxYear) {
+    } else if (hasEra && rawYear >= 1 && rawYear <= maxYear) {
       years.push(rawYear);
+    } else if (!hasEra && rawYear >= 1000 && rawYear <= maxYear) {
+      years.push(rawYear);
+    } else if (!hasEra && rawYear >= 100 && rawYear < 1000) {
+      const startIdx = m.index ?? 0;
+      const prefix = sentence.slice(Math.max(0, startIdx - 16), startIdx);
+      const suffix = sentence.slice(startIdx + m[0].length, startIdx + m[0].length + 24);
+      if (BARE_THREE_DIGIT_YEAR_PREFIX_RE.test(prefix) && !QUANTITY_UNIT_SUFFIX_RE.test(suffix)) {
+        years.push(rawYear);
+      }
     }
   }
   const lower = sentence.toLowerCase();
