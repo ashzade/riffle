@@ -713,3 +713,12 @@ bugs:
   status: 'fixed — 2026-12-22, 300s default, timeout-retryable, reasoning_effort:"none" live-verified against 127.0.0.1:8000 (Story: t_cd0ddfb1)'
   story: 't_cd0ddfb1'
   file: specs/bugs/BUG-2026-12-22T22-23-11Z__aicurator-local-llm-timeouts-degrade-silently.md
+- bug_id: '2026-12-24T13-28-21Z'
+  date: '2026-12-24'
+  severity: medium
+  priority: P2
+  scope: '`src/components/cards/StatementTwistCard.tsx` (text-only Mode B body), `src/components/cards/NarrativeHookCard.tsx` (text-only Mode B body), `tests/textOnlyBodySize.test.ts`'
+  summary: 'Text-only card body text shrinks with extract length'
+  status: 'fixed — 2026-12-24 (Story: t_7ddfe0a6)'
+  story: 't_7ddfe0a6'
+  file: specs/bugs/BUG-2026-12-24T13-28-21Z__text-only-card-body-shrinks-with-length.md

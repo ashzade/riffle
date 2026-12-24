@@ -106,26 +106,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
   const extractLength = cleanText.length;
   const isLongTextOnly = extractLength > 300;
-  const textOnlyBodyClass =
-    extractLength > 440
-      ? 'text-[13.5px] sm:text-[15px] leading-[1.45]'
-      : extractLength > 300
-        ? 'text-[14.5px] sm:text-[16px] leading-[1.48]'
-        : extractLength > 180
-          ? 'text-[16px] sm:text-[18px] leading-[1.52]'
-          : 'text-[18px] sm:text-[21px] leading-[1.58]';
-  const wideTextOnlyBodyClass =
-    extractLength > 400
-      ? isDesktop
-        ? 'text-[17px] leading-[1.5]'
-        : 'text-[16px] leading-[1.5]'
-      : extractLength > 240
-        ? isDesktop
-          ? 'text-[20px] leading-[1.55]'
-          : 'text-[18px] leading-[1.55]'
-        : isDesktop
-          ? 'text-[24px] leading-[1.6]'
-          : 'text-[21px] leading-[1.6]';
+  // Text-only body size depends only on layout mode, never on extract length.
+  const textOnlyBodyClass = isDesktop
+    ? 'text-[22px] leading-[1.6]'
+    : isWide || isTabletPortrait
+      ? 'text-[20px] leading-[1.6]'
+      : 'text-[18px] leading-[1.6]';
 
   // Inline title + Save + "…" action row (content warning hugs the title bottom).
   const renderTitleActionRow = (titleClassName: string, wide: boolean) => (
@@ -269,7 +255,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               )}
 
               <p
-                className={`font-sans font-normal text-[#10231A] select-text break-words w-full ${wideTextOnlyBodyClass}`}
+                className={`font-sans font-normal text-[#10231A] select-text break-words w-full ${textOnlyBodyClass}`}
               >
                 {cleanText}
               </p>
@@ -363,7 +349,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               true
             )}
 
-            <p className={`font-sans font-normal text-[#10231A] select-text break-words w-full ${wideTextOnlyBodyClass}`}>
+            <p className={`font-sans font-normal text-[#10231A] select-text break-words w-full ${textOnlyBodyClass}`}>
               {cleanText}
             </p>
 
