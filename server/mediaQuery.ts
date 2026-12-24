@@ -145,6 +145,46 @@ export function passesDisambiguatorGate(
   return disambiguatorTokens.length === 0 || matchedDisamb > 0;
 }
 
+/** Normalize text for contiguous phrase checks (strip diacritics, punctuation -> single space). */
+function normalizeForPhrase(text: string): string {
+  return stripDiacritics((text || '').toLowerCase())
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Stricter disambiguator gate for non-trusted videos:
+ *   - Stopword-only / empty disambiguators pass (never mass-reject).
+ *   - 1-token disambiguators require that token (or its singular form).
+ *   - 2-token disambiguators with no dropped glue words (e.g. "Doctor Who")
+ *     require the exact contiguous normalized phrase so partial hits like
+ *     "Doctor's Stabbing" cannot collide with "Doctor Who"; 2-token
+ *     disambiguators with dropped words (e.g. "British TV series") require
+ *     all meaningful tokens.
+ *   - 3-token disambiguators require all tokens; 4+ require >= 75%.
+ */
+export function passesVideoDisambiguatorGate(
+  disambiguator: string | undefined,
+  candidateText: string
+): boolean {
+  if (!disambiguator) return true;
+  const disambTokens = tokenizeTopic(disambiguator);
+  if (disambTokens.length === 0) return true;
+  const { matchedDisamb } = nameCoverage(candidateText, [], disambTokens);
+  if (disambTokens.length === 1) return matchedDisamb >= 1;
+  if (disambTokens.length === 2) {
+    const normDisamb = normalizeForPhrase(disambiguator);
+    if (normDisamb === disambTokens.join(' ')) {
+      const normText = ` ${normalizeForPhrase(candidateText)} `;
+      return normDisamb.length > 0 && normText.includes(` ${normDisamb} `);
+    }
+    return matchedDisamb >= 2;
+  }
+  const required =
+    disambTokens.length <= 3 ? disambTokens.length : Math.ceil(disambTokens.length * 0.75);
+  return matchedDisamb >= required;
+}
+
 export function buildQueryLadder(
   topic: NormalizedTopic,
   opts: { alias?: string; parent?: string; maxRungs?: number } = {}

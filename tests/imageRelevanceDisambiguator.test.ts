@@ -982,5 +982,217 @@ test('youtubeAdapter fails closed on ambiguous topics when video judge falls bac
   assert.ok(detailed.rejections?.some((r) => r.id === 'judge' && r.count === 1));
 });
 
+test('The Chase (Doctor Who): rejects partial disambiguator police chase video in passHardGates and commonsAdapter', async (t) => {
+  const { passesVideoDisambiguatorGate } = await import('../server/mediaQuery.js');
+  assert.equal(
+    passesVideoDisambiguatorGate('Doctor Who', "Helicopter Footage Shows High-Speed Chase of Florida Man Wanted in Doctor's Stabbing (HD)"),
+    false
+  );
+  assert.equal(
+    passesVideoDisambiguatorGate('Doctor Who', 'Chase suspect doctor fleeing who jumped fence'),
+    false
+  );
+  assert.equal(
+    passesVideoDisambiguatorGate('Doctor Who', 'The Chase 1965 Doctor Who Dalek clip'),
+    true
+  );
+  assert.equal(
+    passesVideoDisambiguatorGate('British TV series', 'British television series archival clip'),
+    true
+  );
+
+  const topic = makeTopic('The Chase (Doctor Who)');
+  const policeChase = makeCandidate({
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    durationSec: 125,
+    url: 'https://upload.wikimedia.org/commons/police-chase.webm',
+    thumbnailUrl: 'https://upload.wikimedia.org/commons/police-chase.jpg',
+    keys: ['https://upload.wikimedia.org/commons/police-chase.webm'],
+    title: "Helicopter Footage Shows High-Speed Chase of Florida Man Wanted in Doctor's Stabbing (HD)",
+    description:
+      'On October 4, 2023, Jupiter Police Department pursued the suspect who fled northbound on I-95.',
+    categories: ['Indian River County, Florida', 'PD Florida', 'Manhunts', 'Videos from YouTube'],
+    provenance: { query: 'Chase Doctor Who', rung: 0, rank: 0 },
+  });
+
+  const gate = passHardGates(policeChase, {
+    deadUrls: new Set(),
+    topicTitle: topic.title,
+    topicTokens: topic.tokens,
+    disambiguator: topic.disambiguator,
+    topicSummary: topic.summary,
+  });
+  assert.equal(gate.ok, false);
+  assert.equal(gate.reason, 'relevance_name');
+
+  const onTopic = makeCandidate({
+    ...policeChase,
+    url: 'https://upload.wikimedia.org/commons/dw-chase.webm',
+    keys: ['https://upload.wikimedia.org/commons/dw-chase.webm'],
+    title: 'The Chase 1965 Doctor Who exhibition',
+    categories: ['Doctor Who serials'],
+  });
+  assert.equal(
+    passHardGates(onTopic, {
+      deadUrls: new Set(),
+      topicTitle: topic.title,
+      topicTokens: topic.tokens,
+      disambiguator: topic.disambiguator,
+      topicSummary: topic.summary,
+    }).ok,
+    true
+  );
+
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const q = new URL(String(input)).searchParams.get('gsrsearch') || '';
+    if (!q.includes('filetype:video')) return json({ query: { pages: {} } });
+    return json({
+      query: {
+        pages: {
+          0: {
+            title: "File:Helicopter Footage Shows High-Speed Chase of Florida Man Wanted in Doctor's Stabbing (HD).webm",
+            imageinfo: [
+              {
+                url: 'https://upload.wikimedia.org/commons/police-chase.webm',
+                mime: 'video/webm',
+                width: 1920,
+                height: 1080,
+                duration: 125.8,
+                extmetadata: {
+                  LicenseShortName: { value: 'Public domain' },
+                  Categories: { value: 'Indian River County, Florida|PD Florida|Manhunts|Videos from YouTube' },
+                  ImageDescription: { value: 'Pursuit of suspect who stabbed a doctor in Florida.' },
+                },
+              },
+            ],
+          },
+        },
+      },
+    });
+  }) as unknown as typeof fetch;
+
+  const out = await commonsAdapter.search(topic, { signal: new AbortController().signal, rungsLeft: 2 });
+  assert.deepEqual(
+    out.filter((c) => c.kind === 'video'),
+    [],
+    'commonsAdapter must drop partial-disambiguator police chase video'
+  );
+});
+
+test('Limbo of the Lost: rejects videos whose title/categories miss topic despite description essay match', async (t) => {
+  const topic = makeTopic('Limbo of the Lost', {
+    summary:
+      'Limbo of the Lost is a 2008 point-and-click adventure game developed by Majestic Studios for the PC. The game follows Benjamin Briggs, the real-life captain of the Mary Celeste, as he explores Limbo.',
+  });
+  const unrelatedEssay =
+    'In the slums of Mumbai, demolitions have begun. My family is living in a paranoid limbo. ' +
+    'They dump your community wholesale in a resettlement site. They have lost all hopes of rehabilitation.';
+
+  const mumbaiClip = makeCandidate({
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    durationSec: 88,
+    url: 'https://upload.wikimedia.org/commons/mumbai-class-war.webm',
+    thumbnailUrl: 'https://upload.wikimedia.org/commons/mumbai-class-war.jpg',
+    keys: ['https://upload.wikimedia.org/commons/mumbai-class-war.webm'],
+    title: "Scenes From Mumbai's Class War- Builders Vs. People",
+    description: unrelatedEssay,
+    categories: ['Files from external sources with reviewed licenses', 'Videos from YouTube', 'Videos from Mumbai'],
+    provenance: { query: 'Limbo Lost', rung: 0, rank: 0 },
+  });
+
+  const gate = passHardGates(mumbaiClip, {
+    deadUrls: new Set(),
+    topicTitle: topic.title,
+    topicTokens: topic.tokens,
+    topicSummary: topic.summary,
+  });
+  assert.equal(gate.ok, false);
+  assert.equal(gate.reason, 'relevance_name');
+
+  const onTopic = makeCandidate({
+    ...mumbaiClip,
+    url: 'https://upload.wikimedia.org/commons/limbo-of-the-lost.webm',
+    keys: ['https://upload.wikimedia.org/commons/limbo-of-the-lost.webm'],
+    title: 'Limbo of the Lost gameplay review',
+    categories: ['Point-and-click adventure games'],
+  });
+  assert.equal(
+    passHardGates(onTopic, {
+      deadUrls: new Set(),
+      topicTitle: topic.title,
+      topicTokens: topic.tokens,
+      topicSummary: topic.summary,
+    }).ok,
+    true
+  );
+  assert.ok(
+    scoreCandidate(onTopic, topic) > scoreCandidate(mumbaiClip, topic) + 0.4,
+    'description essay must not inflate relevance score for non-trusted videos'
+  );
+
+  // Also verify 5+ token titles reject description-only matches.
+  const longTopic = makeTopic('Alpha Beta Gamma Delta Epsilon');
+  const longMiss = makeCandidate({
+    ...mumbaiClip,
+    title: 'Completely Unrelated Street Interview',
+    description: 'Mentions alpha beta gamma delta epsilon in passing',
+  });
+  assert.equal(
+    passHardGates(longMiss, {
+      deadUrls: new Set(),
+      topicTitle: longTopic.title,
+      topicTokens: longTopic.tokens,
+    }).ok,
+    false
+  );
+
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const q = new URL(String(input)).searchParams.get('gsrsearch') || '';
+    if (!q.includes('filetype:video')) return json({ query: { pages: {} } });
+    return json({
+      query: {
+        pages: {
+          0: {
+            title: "File:Scenes From Mumbai's Class War- Builders Vs. People.webm",
+            imageinfo: [
+              {
+                url: 'https://upload.wikimedia.org/commons/mumbai-class-war.webm',
+                mime: 'video/webm',
+                width: 640,
+                height: 360,
+                duration: 88.292,
+                extmetadata: {
+                  LicenseShortName: { value: 'CC BY 3.0' },
+                  Categories: { value: 'Videos from YouTube|Videos from Mumbai' },
+                  ImageDescription: { value: unrelatedEssay },
+                },
+              },
+            ],
+          },
+        },
+      },
+    });
+  }) as unknown as typeof fetch;
+
+  const out = await commonsAdapter.search(topic, { signal: new AbortController().signal, rungsLeft: 2 });
+  assert.deepEqual(
+    out.filter((c) => c.kind === 'video'),
+    [],
+    'commonsAdapter must drop description-only essay match for Limbo of the Lost'
+  );
+});
+
 
 

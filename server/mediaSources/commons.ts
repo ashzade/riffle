@@ -7,7 +7,7 @@
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
 import { normalizeLicense, meetsKindFloor } from '../mediaScoring.js';
-import { buildQueryLadder, nameCoverage, passesDisambiguatorGate, tokenizeTopic } from '../mediaQuery.js';
+import { buildQueryLadder, nameCoverage, passesDisambiguatorGate, passesVideoDisambiguatorGate, tokenizeTopic } from '../mediaQuery.js';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
 
@@ -125,8 +125,14 @@ function pageToCandidate(
 
   const artist = stripTags(info.extmetadata?.Artist?.value);
   const description = stripTags(info.extmetadata?.ImageDescription?.value);
+  const categories = (info.extmetadata?.Categories?.value || '')
+    .split(/[|,]/)
+    .map((s) => s.replace(/<[^>]*>/g, '').trim())
+    .filter(Boolean);
 
-  const { coverage, bonus, matchedDisamb } = nameCoverage(`${filename} ${description}`, topic.tokens, disambTokens);
+  const titleAndCats = `${filename} ${categories.join(' ')}`;
+  const coverageText = kind === 'video' && !trusted ? titleAndCats : `${filename} ${description}`;
+  const { coverage, bonus, matchedDisamb } = nameCoverage(coverageText, topic.tokens, disambTokens);
   // Relevance is a hard gate for VIDEO (off-topic footage is the main hazard);
   // for images it feeds the score only, preserving the old fallback behavior
   // where the first license-clean image was accepted. `trusted` (the entity's
@@ -135,17 +141,18 @@ function pageToCandidate(
   // R5b: the disambiguator is a hard requirement for non-trusted Commons
   // media (both videos and images) — an empty-tokenized disambiguator
   // (stopword-only) must not mass-reject.
-  if (!trusted && !passesDisambiguatorGate(disambTokens, matchedDisamb)) return null;
+  if (!trusted) {
+    if (kind === 'video') {
+      if (!passesVideoDisambiguatorGate(topic.disambiguator, titleAndCats)) return null;
+    } else if (!passesDisambiguatorGate(disambTokens, matchedDisamb)) {
+      return null;
+    }
+  }
 
   const isVideoMime = (info.mime || '').startsWith('video/');
   const isVideoExt = /\.(webm|mp4|ogv|ogg|mov)$/i.test(info.url);
   if (kind === 'video' && !isVideoMime && !isVideoExt) return null;
   if (kind === 'image' && info.mime && !info.mime.startsWith('image/')) return null;
-
-  const categories = (info.extmetadata?.Categories?.value || '')
-    .split(',')
-    .map((s) => s.replace(/<[^>]*>/g, '').trim())
-    .filter(Boolean);
 
   return {
     source: 'commons',

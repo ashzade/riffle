@@ -10,7 +10,7 @@
  */
 
 import { MediaCandidate, MediaRejectionReason, TopicProfile } from './types.js';
-import { nameCoverage, passesDisambiguatorGate, singularize, tokenizeTopic } from './mediaQuery.js';
+import { nameCoverage, passesDisambiguatorGate, passesVideoDisambiguatorGate, singularize, tokenizeTopic } from './mediaQuery.js';
 import { isMediaReported } from './reportedMediaStore.js';
 import { getFailedUrls } from './mediaFailureLog.js';
 import { getAssetIndexAdjustment } from './mediaIndex.js';
@@ -347,33 +347,47 @@ export function passHardGates(
     const titleAndCats = `${c.title} ${(c.categories || []).join(' ')}`;
     const text = `${titleAndCats} ${c.description || ''}`;
     if (opts.disambiguator) {
-      const disambTokens = tokenizeTopic(opts.disambiguator);
-      if (disambTokens.length > 0) {
-        // For videos, require the disambiguator in title/categories rather than
-        // free-form descriptions (where phrases like "shot from an aircraft"
-        // let Aurora Borealis clips pass as "Aurora (aircraft)").
-        const disambText = c.kind === 'video' ? titleAndCats : text;
-        const { matchedDisamb } = nameCoverage(disambText, [], disambTokens);
-        if (!passesDisambiguatorGate(disambTokens, matchedDisamb)) {
+      if (c.kind === 'video') {
+        // For videos, require the disambiguator strictly in title/categories
+        // rather than free-form descriptions (where phrases like "shot from an
+        // aircraft" let Aurora Borealis clips pass as "Aurora (aircraft)") or
+        // partial 1-of-2 matches (where "Doctor's Stabbing" matched "Doctor Who").
+        if (!passesVideoDisambiguatorGate(opts.disambiguator, titleAndCats)) {
           return { ok: false, reason: 'relevance_name' };
+        }
+      } else {
+        const disambTokens = tokenizeTopic(opts.disambiguator);
+        if (disambTokens.length > 0) {
+          const { matchedDisamb } = nameCoverage(text, [], disambTokens);
+          if (!passesDisambiguatorGate(disambTokens, matchedDisamb)) {
+            return { ok: false, reason: 'relevance_name' };
+          }
         }
       }
     }
-    // For short, specific titles (2-4 tokens, e.g. "Spontaneous human combustion"),
-    // partial overlap like 2/3 drops a defining word and lets tangential videos
-    // (e.g. white-phosphorus spontaneous combustion demos) win video-first selection.
+    // For non-trusted videos, require topic-name coverage against title and
+    // categories rather than sprawling description essays where unrelated words
+    // scattered paragraphs apart hit 100% coverage (e.g. "Limbo of the Lost"
+    // matching a Mumbai slum demolition essay containing "limbo" and "lost").
     if (c.kind === 'video' && opts.topicTokens && opts.topicTokens.length >= 2 && opts.topicTokens.length <= 4) {
-      const { coverage } = nameCoverage(text, opts.topicTokens);
+      const { coverage } = nameCoverage(titleAndCats, opts.topicTokens);
       if (coverage < 0.75) {
+        return { ok: false, reason: 'relevance_name' };
+      }
+    }
+    if (c.kind === 'video' && opts.topicTokens && opts.topicTokens.length >= 5) {
+      const { coverage } = nameCoverage(titleAndCats, opts.topicTokens);
+      if (coverage < 0.5) {
         return { ok: false, reason: 'relevance_name' };
       }
     }
     // For single-token titles (e.g. "Aurora", "Aurora (aircraft)"), matching the
     // single noun is trivially satisfied by unrelated homographs. Require full
-    // coverage of that token AND at least one context word from the summary
-    // (excluding the clean title token itself) when a summary is available.
+    // coverage of that token in title/categories AND at least one context word
+    // from the summary (excluding the clean title token itself) when a summary
+    // is available.
     if (c.kind === 'video' && opts.topicTokens && opts.topicTokens.length === 1) {
-      const { coverage } = nameCoverage(text, opts.topicTokens);
+      const { coverage } = nameCoverage(titleAndCats, opts.topicTokens);
       if (coverage < 1) {
         return { ok: false, reason: 'relevance_name' };
       }
@@ -428,8 +442,12 @@ export function getScoringWeights(): ScoringWeights {
  */
 export function scoreCandidate(c: MediaCandidate, topic: TopicProfile, weights?: ScoringWeights): number {
   const w = weights ?? getScoringWeights();
+  const relevanceText =
+    c.kind === 'video' && !isTrustedCandidate(c)
+      ? `${c.title} ${(c.categories || []).join(' ')}`
+      : `${c.title} ${c.description || ''} ${(c.categories || []).join(' ')}`;
   const { coverage, bonus } = nameCoverage(
-    `${c.title} ${c.description || ''} ${(c.categories || []).join(' ')}`,
+    relevanceText,
     topic.tokens,
     topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []
   );
