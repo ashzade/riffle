@@ -18,6 +18,36 @@ import {
   stripDisambiguator,
 } from '../src/utils/snippetPipeline.js';
 import { MIN_FACTS } from './textUtils.js';
+import { extractTemporalMarkers, type ArcStage } from './chronology.js';
+
+const ARC_STAGE_RANK: Record<ArcStage, number> = { background: 0, event: 1, outcome: 2 };
+const ARC_STAGES: readonly ArcStage[] = ['background', 'event', 'outcome'];
+
+/** Returns the first arc-order violation, or null when the declared arc is valid. */
+export function validateArcOrder(
+  facts: Array<{ text: string; arcStage?: unknown }>,
+): string | null {
+  for (let i = 0; i < facts.length; i += 1) {
+    if (!ARC_STAGES.includes(facts[i].arcStage as ArcStage)) {
+      return `fact ${i} has missing or invalid arcStage`;
+    }
+  }
+  if (facts.length > 0 && facts[0].arcStage === 'outcome') return 'first fact must not be outcome';
+  for (let i = 1; i < facts.length; i += 1) {
+    if (ARC_STAGE_RANK[facts[i].arcStage as ArcStage] < ARC_STAGE_RANK[facts[i - 1].arcStage as ArcStage]) {
+      return `arcStage decreases at fact ${i} (${facts[i - 1].arcStage} -> ${facts[i].arcStage})`;
+    }
+  }
+  if (!facts.some((f) => f.arcStage === 'event')) return 'no event fact in arc';
+  let prevYear: number | null = null;
+  for (let i = 0; i < facts.length; i += 1) {
+    const year = extractTemporalMarkers(facts[i].text).years[0];
+    if (year === undefined) continue;
+    if (prevYear !== null && year < prevYear) return `explicit year decreases at fact ${i} (${prevYear} -> ${year})`;
+    prevYear = year;
+  }
+  return null;
+}
 
 /** Re-exported so callers (and tests) can build the curator's input without reaching into the pipeline. */
 export type { ScoredCandidate };
@@ -28,6 +58,7 @@ export interface CuratedFactOutput {
   labelSource: LabelSource;
   score: number;
   sourceCandidateIndex: number;
+  arcStage?: ArcStage;
 }
 
 export interface AiCurationResult {
@@ -170,12 +201,12 @@ const CURATION_SYSTEM_INSTRUCTION = [
   '3. Assign each fact a short uppercase label from: DISCOVERY, ANOMALY, MYSTERY, CONTROVERSY, MISCONCEPTION, MECHANISM, ORIGIN, TURNING POINT, LEGACY, or FACT.',
   '4. Do NOT select episode counts, broadcast schedules, birth/death lists, or generic lead-paragraph definitions.',
   '5. Set skip=true if the article lacks at least 5 genuinely interesting, verifiable facts.',
-  '6. Order facts into a smooth narrative arc (Background/Origin -> Key Event/Turning Point -> Discovery/Outcome/Legacy) and keep explicit dates/years moving forward chronologically without jumping back and forth in time. The order in your response is the final published order.',
+  '6. Order facts into a smooth narrative arc (Background/Origin -> Key Event/Turning Point -> Discovery/Outcome/Legacy) and keep explicit dates/years moving forward chronologically without jumping back and forth in time. The order in your response is the final published order. Declare arcStage for every fact ("background", "event", or "outcome"): stages must be non-decreasing, include at least one "event", and the first fact must never be "outcome".',
   '7. Every card must introduce any secondary person, myth, text, place, acronym, or specialized term not already named in the article title using ONLY wording supported by that source candidate. If the source candidate mentions a figure or secret mid-story without saying who they are or what story they belong to (e.g. "Utnapishtim can only tell him the secret of a plant..."), SKIP that candidate instead of rewriting it without context.',
   FEW_SHOT_DYK_EXAMPLES,
 ].join('\n');
 
-const CURATION_RESPONSE_SCHEMA = {
+export const CURATION_RESPONSE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
     skip: {
@@ -203,8 +234,13 @@ const CURATION_RESPONSE_SCHEMA = {
             type: Type.STRING,
             description: 'Content-derived uppercase label (or FACT).',
           },
+          arcStage: {
+            type: Type.STRING,
+            enum: ['background', 'event', 'outcome'],
+            description: 'Narrative role of this fact: background, event, or outcome.',
+          },
         },
-        required: ['sourceCandidateIndex', 'text', 'label'],
+        required: ['sourceCandidateIndex', 'text', 'label', 'arcStage'],
       },
     },
   },
@@ -810,84 +846,120 @@ export async function curateArticleWithAi(
     }
   }
 
-  let parsed: {
-    skip?: boolean;
-    skipReason?: string;
-    facts?: Array<{ sourceCandidateIndex?: number; text?: string; label?: string }>;
-  };
-  try {
-    parsed = JSON.parse(rawJson);
-  } catch {
-    return {
-      usedLlm: false,
-      skippedByLlm: false,
-      facts: [],
-      rejectedByGrounding: [],
-      fallbackReason: 'invalid_json_response',
+  type AttemptResult =
+    | { kind: 'skip'; skipReason?: string }
+    | { kind: 'invalid_json' }
+    | { kind: 'insufficient'; count: number; rejectedByGrounding: Array<{ text: string; reason: string }> }
+    | { kind: 'ok'; accepted: CuratedFactOutput[]; rejectedByGrounding: Array<{ text: string; reason: string }> };
+
+  const parseGroundAndCheck = (json: string): AttemptResult => {
+    let parsed: {
+      skip?: boolean;
+      skipReason?: string;
+      facts?: Array<{ sourceCandidateIndex?: number; text?: string; label?: string; arcStage?: unknown }>;
     };
-  }
-
-  if (parsed?.skip === true) {
-    return {
-      usedLlm: false,
-      skippedByLlm: true,
-      skipReason: parsed.skipReason || 'llm_skipped_low_interest_article',
-      facts: [],
-      rejectedByGrounding: [],
-    };
-  }
-
-  const accepted: CuratedFactOutput[] = [];
-  const rejectedByGrounding: Array<{ text: string; reason: string }> = [];
-  const seenText = new Set<string>();
-
-  for (const item of parsed?.facts || []) {
-    const idx = typeof item.sourceCandidateIndex === 'number' ? item.sourceCandidateIndex : -1;
-    const text = typeof item.text === 'string' ? item.text.trim() : '';
-    if (!text) continue;
-
-    if (idx < 0 || idx >= shortlisted.length) {
-      rejectedByGrounding.push({ text, reason: `invalid_source_index:${idx}` });
-      continue;
+    try {
+      parsed = JSON.parse(json);
+    } catch {
+      return { kind: 'invalid_json' };
     }
+    if (parsed?.skip === true) return { kind: 'skip', skipReason: parsed.skipReason };
 
-    const source = shortlisted[idx];
-    const check = verifyFactGrounding(text, source.text, input.articleTitle);
-    if (!check.grounded) {
-      rejectedByGrounding.push({ text, reason: check.reason || 'grounding_failed' });
-      continue;
+    const accepted: CuratedFactOutput[] = [];
+    const rejectedByGrounding: Array<{ text: string; reason: string }> = [];
+    const seenText = new Set<string>();
+    for (const item of parsed?.facts || []) {
+      const idx = typeof item.sourceCandidateIndex === 'number' ? item.sourceCandidateIndex : -1;
+      const text = typeof item.text === 'string' ? item.text.trim() : '';
+      if (!text) continue;
+      if (idx < 0 || idx >= shortlisted.length) {
+        rejectedByGrounding.push({ text, reason: `invalid_source_index:${idx}` });
+        continue;
+      }
+      const source = shortlisted[idx];
+      const check = verifyFactGrounding(text, source.text, input.articleTitle);
+      if (!check.grounded) {
+        rejectedByGrounding.push({ text, reason: check.reason || 'grounding_failed' });
+        continue;
+      }
+      const fp = text.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 70);
+      if (seenText.has(fp)) continue;
+      seenText.add(fp);
+      const { label, labelSource } = normalizeLabel(item.label, text, source.sectionTitle);
+      accepted.push({
+        text,
+        label,
+        labelSource,
+        score: source.score,
+        sourceCandidateIndex: idx,
+        ...(ARC_STAGES.includes(item.arcStage as ArcStage) ? { arcStage: item.arcStage as ArcStage } : {}),
+      });
     }
-
-    const fp = text.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 70);
-    if (seenText.has(fp)) continue;
-    seenText.add(fp);
-
-    const { label, labelSource } = normalizeLabel(item.label, text, source.sectionTitle);
-    accepted.push({
-      text,
-      label,
-      labelSource,
-      score: source.score,
-      sourceCandidateIndex: idx,
-    });
-  }
-
-  if (accepted.length < MIN_FACTS) {
-    return {
-      usedLlm: false,
-      skippedByLlm: false,
-      facts: [],
-      rejectedByGrounding,
-      fallbackReason: `insufficient_grounded_facts:${accepted.length}`,
-    };
-  }
-
-  return {
-    usedLlm: true,
-    skippedByLlm: false,
-    facts: accepted.slice(0, 8),
-    rejectedByGrounding,
+    if (accepted.length < MIN_FACTS) return { kind: 'insufficient', count: accepted.length, rejectedByGrounding };
+    return { kind: 'ok', accepted, rejectedByGrounding };
   };
+
+  for (let arcAttempt = 0; arcAttempt <= 1; arcAttempt += 1) {
+    const attempt = parseGroundAndCheck(rawJson);
+    if (attempt.kind === 'skip') {
+      return {
+        usedLlm: false,
+        skippedByLlm: true,
+        skipReason: attempt.skipReason || 'llm_skipped_low_interest_article',
+        facts: [],
+        rejectedByGrounding: [],
+      };
+    }
+    if (attempt.kind === 'invalid_json') {
+      return { usedLlm: false, skippedByLlm: false, facts: [], rejectedByGrounding: [], fallbackReason: 'invalid_json_response' };
+    }
+    if (attempt.kind === 'insufficient') {
+      return {
+        usedLlm: false,
+        skippedByLlm: false,
+        facts: [],
+        rejectedByGrounding: attempt.rejectedByGrounding,
+        fallbackReason: `insufficient_grounded_facts:${attempt.count}`,
+      };
+    }
+    const violation = validateArcOrder(attempt.accepted);
+    if (violation === null) {
+      return {
+        usedLlm: true,
+        skippedByLlm: false,
+        facts: attempt.accepted.slice(0, 8),
+        rejectedByGrounding: attempt.rejectedByGrounding,
+      };
+    }
+    console.log(`[AiCurator] arcViolation: "${input.articleTitle}" attempt ${arcAttempt + 1}: ${violation}`);
+    if (arcAttempt === 1) {
+      return {
+        usedLlm: false,
+        skippedByLlm: false,
+        facts: [],
+        rejectedByGrounding: attempt.rejectedByGrounding,
+        fallbackReason: 'arc_order_invalid',
+      };
+    }
+    try {
+      rawJson = await adapter.generateJson({
+        model,
+        systemInstruction: CURATION_SYSTEM_INSTRUCTION,
+        prompt: `${prompt}\n\nPrevious attempt was rejected: ${violation}. Fix the ordering and re-declare arcStage for every fact.`,
+        responseSchema: CURATION_RESPONSE_SCHEMA,
+      });
+    } catch (err) {
+      return {
+        usedLlm: false,
+        skippedByLlm: false,
+        facts: [],
+        rejectedByGrounding: attempt.rejectedByGrounding,
+        fallbackReason: `llm_error:${(err as Error)?.message || String(err)}`,
+      };
+    }
+  }
+  // Unreachable: loop always returns.
+  return { usedLlm: false, skippedByLlm: false, facts: [], rejectedByGrounding: [], fallbackReason: 'arc_order_invalid' };
 }
 
 /**

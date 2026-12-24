@@ -206,31 +206,37 @@ test('curateArticleWithAi produces grounded facts via local adapter and falls ba
         sourceCandidateIndex: 0,
         text: 'Computer tomography of the 2,000-year-old fragments revealed gear trains built to predict lunar eclipses and the four-year Olympic Games cycle.',
         label: 'DISCOVERY',
+        arcStage: 'background',
       },
       {
         sourceCandidateIndex: 1,
         text: 'Recovered from a shipwreck near the Greek island of Antikythera in 1901, the bronze mechanism sat unnoticed for several months.',
         label: 'ORIGIN',
+        arcStage: 'background',
       },
       {
         sourceCandidateIndex: 2,
         text: 'X-ray studies in the 1970s uncovered at least 30 precision-cut bronze gears inside a wooden housing roughly the size of a shoebox.',
         label: 'DISCOVERY',
+        arcStage: 'event',
       },
       {
         sourceCandidateIndex: 3,
         text: 'Inscriptions etched directly onto the bronze plates served as a built-in user manual explaining how to read the planetary dials.',
         label: 'MECHANISM',
+        arcStage: 'event',
       },
       {
         sourceCandidateIndex: 4,
         text: 'A tiny marble sphere mounted on the front face rotated halfway dark and halfway bright to display the current phase of the moon.',
         label: 'MECHANISM',
+        arcStage: 'outcome',
       },
       {
         sourceCandidateIndex: 5,
-        text: 'Researchers found the device tracked the Saros cycle of 223 lunar months to predict whether an eclipse would appear red or dark.',
+        text: 'Researchers found the device tracked the Saros cycle of lunar months to predict whether an eclipse would appear red or dark.',
         label: 'DISCOVERY',
+        arcStage: 'outcome',
       },
     ],
   };

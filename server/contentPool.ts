@@ -496,6 +496,7 @@ export function validateLlmFacts(
     labelSource: RiffleFact['labelSource'];
     score: number;
     sourceCandidateIndex: number;
+    arcStage?: unknown;
   }>,
   shortlistedCount: number,
   title: string
@@ -516,7 +517,10 @@ export function validateLlmFacts(
     focusTag: f.label,
     score: f.score,
     labelSource: f.labelSource,
-    arcStage: classifyArcStage(f.text, positionalStage(idx, kept.length)),
+    arcStage:
+      f.arcStage === 'background' || f.arcStage === 'event' || f.arcStage === 'outcome'
+        ? f.arcStage
+        : classifyArcStage(f.text, positionalStage(idx, kept.length)),
   }));
   return { facts, droppedCount: aiFacts.length - kept.length };
 }
