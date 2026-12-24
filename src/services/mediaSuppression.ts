@@ -366,13 +366,19 @@ export function reportMediaToServer(
 export async function fetchReplacementMedia(
   title: string,
   category: string,
-  context?: string
+  context?: string,
+  excludeKeys?: string[]
 ): Promise<ReplacementMedia | null> {
   try {
     const res = await fetch('/api/media/resolve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, category, context }),
+      body: JSON.stringify({
+        title,
+        category,
+        context,
+        ...(excludeKeys?.length ? { excludeKeys } : {}),
+      }),
     });
     const contentType = res.headers.get('content-type') || '';
     if (!res.ok || !contentType.includes('json')) return null;

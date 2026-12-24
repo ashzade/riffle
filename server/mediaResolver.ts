@@ -544,7 +544,10 @@ export async function resolveMediaForCard(
 
   // 4. Persistent asset index (Phase 5.3): a verified, still-alive asset is
   //    served without spending any source API calls.
-  const indexed = lookupIndexedAsset({ qid: profile.qid, title: profile.title, instanceOf: profile.instanceOf });
+  const indexed = lookupIndexedAsset(
+    { qid: profile.qid, title: profile.title, instanceOf: profile.instanceOf },
+    opts.excludeKeys ?? []
+  );
   if (
     indexed &&
     !classifyUnsafeMedia({
@@ -750,9 +753,12 @@ export async function resolveMediaForCard(
   if (!imageUrl) {
     const commons = await runAdapter(commonsAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1 }, perAdapterTimeout);
     pushStep(trace, commons.step);
+    const excludeSet = opts.excludeKeys?.length ? new Set(opts.excludeKeys) : null;
     const img = commons.candidates.find(
       (c) =>
         c.kind === 'image' &&
+        (!excludeSet || !c.keys.some((k) => excludeSet.has(k))) &&
+        !c.keys.some((k) => isDead(k)) &&
         !classifyUnsafeMedia({
           url: c.url,
           title: c.title,

@@ -16,6 +16,7 @@ import { cleanChapterTitle, type DeckCard } from '../utils/cardFlow';
 import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards, MIN_FACT_CARDS, MAX_FACT_CARDS } from '../utils/topicDeck';
 import { NARRATIVE_GROUPS } from '../data/curationConfig';
 import type { NarrativeGroup } from '../data/curationConfig';
+import { extractMediaKeys } from '../utils/mediaIdentity';
 
 export interface RiffleHookSection {
   title: string;
@@ -265,6 +266,8 @@ export function publishedDeckToStatementCards(
           mediaUrl: factCard.mediaUrl,
           mediaTier: factCard.mediaTier,
           mediaSource: factCard.mediaSource,
+          mediaAttribution: factCard.mediaAttribution,
+          mediaCaption: factCard.mediaCaption,
           videoUrl: factCard.videoUrl,
           videoThumbnailUrl: factCard.videoThumbnailUrl,
           youtubeVideoId: factCard.youtubeVideoId,
@@ -365,6 +368,7 @@ function flowingDeckToStatementCards(
       // Positional media carry-over; beyond the fact list cards are text-only.
       mediaUrl: fact ? fact.mediaUrl : undefined,
       mediaType: fact ? fact.mediaType : 'text_dominant',
+      mediaCaption: fact ? fact.mediaCaption : undefined,
       videoUrl: fact ? fact.videoUrl : undefined,
       videoThumbnailUrl: fact ? fact.videoThumbnailUrl : undefined,
       youtubeVideoId: fact ? fact.youtubeVideoId : undefined,
@@ -569,6 +573,34 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
       publishedDeckCards
       ? [hookCard, ...publishedDeckCards]
       : modularizeTopicCards([hookCard, ...statementCards]);
+
+  // If a caption exists for an image anywhere in the topic (e.g. on a fact or
+  // deck slide sharing the lead image), propagate it to every card showing that
+  // same image so captions never appear on one instance and vanish on another.
+  const captionsByMediaKey = new Map<string, string>();
+  for (const source of [...pacedFactCards, ...statementCards, ...cards]) {
+    const caption = source.mediaCaption?.trim();
+    const url = source.mediaUrl || source.videoThumbnailUrl;
+    if (!caption || !url) continue;
+    for (const key of extractMediaKeys(url)) {
+      if (!captionsByMediaKey.has(key)) captionsByMediaKey.set(key, caption);
+    }
+  }
+  if (captionsByMediaKey.size > 0) {
+    for (const c of cards) {
+      if (c.mediaCaption?.trim()) continue;
+      const url = c.mediaUrl || c.videoThumbnailUrl;
+      if (!url) continue;
+      for (const key of extractMediaKeys(url)) {
+        const found = captionsByMediaKey.get(key);
+        if (found) {
+          c.mediaCaption = found;
+          break;
+        }
+      }
+    }
+  }
+
   const featuredQuote = isVerbatim ? '' : verbatimExcerpt(card.hookSection.rawText, 120);
 
   const topic: TopicDirectoryItem = {

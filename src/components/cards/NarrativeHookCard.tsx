@@ -149,12 +149,16 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     for (const k of failedMediaKeys) dead.add(k);
     const isDead = (url: string) =>
       dead.has(url) || extractMediaKeys(url).some((k) => dead.has(k));
-    const options: { url: string; attribution?: string }[] = [
+    const options: { url: string; attribution?: string; caption?: string }[] = [
       ...(topic?.leadImage
         ? [{ url: topic.leadImage, attribution: topic.leadAttribution || undefined }]
         : []),
       ...(topic?.cards ?? [])
-        .map((c) => ({ url: c.mediaUrl || c.videoThumbnailUrl || '', attribution: c.mediaAttribution }))
+        .map((c) => ({
+          url: c.mediaUrl || c.videoThumbnailUrl || '',
+          attribution: c.mediaAttribution,
+          caption: c.mediaCaption,
+        }))
         .filter((o) => Boolean(o.url)),
     ];
     // A clip URL cannot render as the fallback `<img>` — offering one would just
@@ -165,24 +169,34 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const isMediaMode = ownMediaUsable || Boolean(fallbackImage);
 
   // What the media viewer renders: the hook's own media when usable,
-  // otherwise the topic's fallback image as a plain image card.
-  const mediaCard = useMemo(
-    () =>
-      ownMediaUsable
-        ? card
-        : {
-            ...card,
-            mediaUrl: fallbackImage?.url,
-            mediaType: 'image' as const,
-            mediaTier: undefined,
-            mediaSource: 'Wikimedia Commons',
-            videoUrl: undefined,
-            videoThumbnailUrl: undefined,
-            youtubeVideoId: undefined,
-            mediaAttribution: fallbackImage?.attribution || 'Via Wikipedia',
-          },
-    [ownMediaUsable, card, fallbackImage],
-  );
+  // otherwise the topic's fallback image as a plain image card. If any card in
+  // the topic carries a caption for the same image URL, always show it here too.
+  const mediaCard = useMemo(() => {
+    const base = ownMediaUsable
+      ? card
+      : {
+          ...card,
+          mediaUrl: fallbackImage?.url,
+          mediaType: 'image' as const,
+          mediaTier: undefined,
+          mediaSource: 'Wikimedia Commons',
+          videoUrl: undefined,
+          videoThumbnailUrl: undefined,
+          youtubeVideoId: undefined,
+          mediaAttribution: fallbackImage?.attribution || 'Via Wikipedia',
+          mediaCaption: fallbackImage?.caption,
+        };
+    if (base.mediaCaption?.trim()) return base;
+    const shownUrl = base.mediaUrl || base.videoThumbnailUrl;
+    if (!shownUrl || !topic?.cards?.length) return base;
+    const shownKeys = new Set(extractMediaKeys(shownUrl));
+    const matchingCaption = topic.cards.find((c) => {
+      if (!c.mediaCaption?.trim()) return false;
+      const candidateUrl = c.mediaUrl || c.videoThumbnailUrl;
+      return candidateUrl ? extractMediaKeys(candidateUrl).some((k) => shownKeys.has(k)) : false;
+    })?.mediaCaption;
+    return matchingCaption ? { ...base, mediaCaption: matchingCaption } : base;
+  }, [ownMediaUsable, card, fallbackImage, topic?.cards]);
 
   // A card the viewer cannot show: remember every key of what was on screen and
   // ask for the topic's own image instead (docs/mixed-media.md §3.3).

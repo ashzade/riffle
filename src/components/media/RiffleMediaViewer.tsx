@@ -18,12 +18,13 @@ import {
 } from '../../services/mediaSuppression';
 import {
   extractCardMediaKeys,
+  extractMediaKeys,
   extractYouTubeVideoId,
   isImageUrl,
   isVideoFileUrl,
   unwrapProxyUrl,
 } from '../../utils/mediaIdentity';
-import { resolveMediaFitPolicy } from '../../utils/mediaFit';
+import { isLowResolutionImage, resolveMediaFitPolicy } from '../../utils/mediaFit';
 
 export interface RiffleMediaViewerProps {
   card: FeedCard;
@@ -251,6 +252,15 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     card.mediaWidth && card.mediaHeight ? { w: card.mediaWidth, h: card.mediaHeight } : null,
   );
   const [containerSize, setContainerSize] = useState<{ w: number; h: number } | null>(null);
+  const lowResAttemptedRef = useRef<Set<string>>(new Set());
+  const rawPosterRef = useRef<string | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Image loading / fallback state
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -313,7 +323,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       }),
     [rawPoster, card.mediaCaption, card.mediaWidth, card.mediaHeight, naturalSize, containerSize],
   );
-  const isContained = fitPolicy.fitMode === 'contain';
+  rawPosterRef.current = rawPoster ?? null;
 
   const clampModalPan = useCallback((x: number, y: number, zoom: number) => {
     if (zoom <= 1) return { x: 0, y: 0 };
@@ -390,6 +400,27 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   useEffect(() => {
     videoModeRef.current = hasDirectVideo || hasYouTubeVideo;
   }, [hasDirectVideo, hasYouTubeVideo]);
+
+  const maybeUpgradeLowRes = useCallback(
+    (natW: number, natH: number) => {
+      if (!isActive || hasDirectVideo || hasYouTubeVideo || !onMediaReplaced || !rawPoster) return;
+      if (lowResAttemptedRef.current.has(rawPoster)) return;
+      if (!isLowResolutionImage({ url: rawPoster, naturalWidth: natW, naturalHeight: natH })) return;
+      const attemptUrl = rawPoster;
+      lowResAttemptedRef.current.add(attemptUrl);
+      const excludeKeys = Array.from(new Set([attemptUrl, ...extractMediaKeys(attemptUrl)]));
+      fetchReplacementMedia(card.title, category ?? '', card.extractText, excludeKeys)
+        .then((replacement) => {
+          if (!mountedRef.current || rawPosterRef.current !== attemptUrl) return;
+          if (!replacement || !isReplacementUsable(replacement, excludeKeys)) return;
+          onMediaReplaced(replacement);
+        })
+        .catch(() => {
+          // Keep the loaded image if a higher-resolution replacement cannot be fetched.
+        });
+    },
+    [isActive, hasDirectVideo, hasYouTubeVideo, onMediaReplaced, rawPoster, card.title, category, card.extractText],
+  );
 
   // story: e03s02 — one resolved-attribution ladder. The badge and the sheet both derive
   // from this expression and the usingLeadPoster branch lives in exactly one place, so on
@@ -573,6 +604,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     if (el?.complete && el.naturalWidth > 0) {
       if (el.naturalHeight > 0) {
         setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
+        maybeUpgradeLowRes(el.naturalWidth, el.naturalHeight);
       }
       setImageLoaded(true);
       return;
@@ -1061,10 +1093,10 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           e.stopPropagation();
           setShowAttributionSheet((prev) => !prev);
         }}
-        className={`relative riffle-hit-44 ${wideLayout ? 'w-9 h-9' : 'w-7 h-7'} rounded-full bg-transparent flex items-center justify-center transition-all cursor-pointer active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${
+        className={`relative riffle-hit-44 ${wideLayout ? 'w-9 h-9' : 'w-7 h-7'} rounded-full flex items-center justify-center transition-all cursor-pointer active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 ${
           isLightSurface
-            ? 'text-[#5B6B61] hover:text-[#10231A] hover:bg-[#10231A]/5 focus-visible:outline-[#10231A]'
-            : 'text-white/85 hover:text-white hover:bg-black/25 drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)] focus-visible:outline-white'
+            ? 'bg-white/80 backdrop-blur-sm text-[#4A5950] hover:text-[#10231A] hover:bg-white shadow-sm focus-visible:outline-[#10231A]'
+            : 'bg-transparent text-white/85 hover:text-white hover:bg-black/25 drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)] focus-visible:outline-white'
         }`}
         title="Licensing & attribution details"
         aria-label="Licensing details"
@@ -1144,7 +1176,6 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     </div>
   );
 
-  const useContainedLightPlate = isContained && fitPolicy.showLightPlate;
   const subjectImageEl =
     !imageFailed && effectivePosterSrc ? (
       <img
@@ -1186,17 +1217,14 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           const el = e.currentTarget;
           if (el.naturalWidth > 0 && el.naturalHeight > 0) {
             setNaturalSize({ w: el.naturalWidth, h: el.naturalHeight });
+            maybeUpgradeLowRes(el.naturalWidth, el.naturalHeight);
           }
           setImageLoaded(true);
           markViewed();
         }}
         onError={handlePosterError}
-        className={`block ${
-          useContainedLightPlate
-            ? `${fitPolicy.isSvg ? 'w-full h-full' : 'max-w-[100cqw] max-h-[100cqh] w-auto h-auto'} rounded-xl bg-[#EEF0EC] p-2 sm:p-3 shadow-[0_8px_28px_rgba(16,35,26,0.28)] object-contain object-center`
-            : isContained
-              ? 'w-full h-full object-contain object-center'
-              : 'w-full h-full object-cover object-[center_20%]'
+        className={`block w-full h-full object-cover ${
+          fitPolicy.showLightPlate ? 'object-center' : 'object-[center_20%]'
         } relative z-10 transition-opacity duration-500 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-[-2px] ${
           imageLoaded ? 'opacity-100' : 'opacity-0'
         }`}
@@ -1455,13 +1483,15 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           {attributionSheet}
         </div>
       ) : (
-        /* 3. IMAGE: locked aspect/fit rule (cover for editorial photos; contain + archival plate for dense maps/diagrams/SVGs and extreme ratios) */
+        /* 3. IMAGE: full-bleed edge-to-edge (tap opens the uncropped zoomable lightbox) */
         <div
           ref={containerRef}
-          className="group/media relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex items-center justify-center select-none"
+          className={`group/media relative mx-auto w-full h-full overflow-hidden flex items-center justify-center select-none ${
+            fitPolicy.showLightPlate ? 'bg-white' : 'bg-[#10231A]'
+          }`}
         >
-          {/* Blurred ambient background layer (active slide only — skip on light archival plates
-              so transparent SVGs and dense diagrams stay crisp without edge clutter). */}
+          {/* Blurred ambient background layer (active slide only — skip on light plates
+              so transparent SVGs and diagrams stay crisp without edge clutter). */}
           {isActive && effectivePosterSrc && !fitPolicy.showLightPlate && (
             <div
               className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-35 pointer-events-none"
@@ -1472,13 +1502,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             <div className="absolute inset-0 bg-[#10231A]/25 pointer-events-none" />
           )}
 
-          <div
-            className={`relative w-full h-full flex items-center justify-center overflow-hidden ${
-              isContained
-                ? `${wideLayout ? 'p-4 sm:p-5' : 'px-3 pt-3 pb-10 sm:px-4 sm:pt-4 sm:pb-11'}`
-                : ''
-            }`}
-          >
+          <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
             {!isActive ? null : !imageLoaded && !imageFailed && effectivePosterSrc && (
               <div className="absolute inset-0 bg-[#0C1A14] overflow-hidden z-20 flex flex-col items-center justify-center gap-3">
                 <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/12 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] riffle-motion" />
@@ -1490,29 +1514,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             )}
 
             {subjectImageEl ? (
-              useContainedLightPlate ? (
-                <div className="relative w-full h-full flex items-center justify-center [container-type:size]">
-                  <div
-                    className={`relative inline-flex items-center justify-center max-w-full max-h-full ${
-                      fitPolicy.isSvg ? 'w-full h-full' : ''
-                    }`}
-                  >
-                    {subjectImageEl}
-                    {hasCardCaptionOverlay && (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 rounded-b-xl pt-9 pb-2.5 px-11 bg-gradient-to-t from-[#10231A]/90 via-[#10231A]/65 via-60% to-transparent"
-                      >
-                        <p className="text-[12px] sm:text-[13px] font-sans font-normal text-[#F7F5EE] text-center leading-snug line-clamp-2 max-w-xl mx-auto">
-                          {card.mediaCaption}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                subjectImageEl
-              )
+              subjectImageEl
             ) : (
               /* Media unavailable fallback: explained state + retry */
               <div className={`relative w-full h-full ${wideLayout ? '' : 'pb-7'} flex flex-col items-center justify-center text-[#5B6B61] z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
@@ -1559,7 +1561,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             )}
           </div>
 
-          {hasCardCaptionOverlay && !(isContained && fitPolicy.showLightPlate) && (
+          {hasCardCaptionOverlay && (
             <div
               aria-hidden="true"
               className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 pt-10 ${

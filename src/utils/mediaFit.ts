@@ -13,6 +13,8 @@ import { unwrapProxyUrl } from './mediaIdentity';
 export const MAX_COVER_CROP_FACTOR = 1.85;
 export const EXTREME_WIDE_RATIO = 2.2;
 export const EXTREME_TALL_RATIO = 0.5;
+export const MIN_FULLBLEED_IMAGE_WIDTH = 600;
+export const MIN_FULLBLEED_IMAGE_HEIGHT = 450;
 
 export type MediaFitMode = 'cover' | 'contain';
 
@@ -135,4 +137,21 @@ export function resolveMediaFitPolicy(input: MediaFitInput): MediaFitPolicy {
     objectPosition: fitMode === 'cover' ? 'center_20%' : 'center',
     cropFactor,
   };
+}
+
+/**
+ * Returns true when a loaded raster image is too small for crisp full-bleed
+ * display and should trigger a replacement fetch. SVGs and unknown sizes
+ * return false.
+ */
+export function isLowResolutionImage(input: {
+  url?: string | null;
+  naturalWidth?: number | null;
+  naturalHeight?: number | null;
+}): boolean {
+  if (isSvgMediaUrl(input.url)) return false;
+  const w = positiveFinite(input.naturalWidth);
+  const h = positiveFinite(input.naturalHeight);
+  if (w === null || h === null) return false;
+  return w < MIN_FULLBLEED_IMAGE_WIDTH || h < MIN_FULLBLEED_IMAGE_HEIGHT;
 }

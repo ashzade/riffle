@@ -1315,9 +1315,18 @@ async function startServer() {
     const fallbackImageUrl =
       typeof req.body?.fallbackImageUrl === 'string' ? req.body.fallbackImageUrl : undefined;
     const context = typeof req.body?.context === 'string' ? req.body.context : undefined;
+    const excludeKeys = Array.isArray(req.body?.excludeKeys)
+      ? req.body.excludeKeys
+          .filter((k: unknown): k is string => typeof k === 'string' && k.trim().length > 0)
+          .slice(0, 20)
+      : undefined;
 
     try {
-      const media = await resolveMediaForCard(title, category, false, fallbackImageUrl, context, { mode: 'interactive', youtubePriority: INTERACTIVE_MEDIA_PRIORITY });
+      const media = await resolveMediaForCard(title, category, false, fallbackImageUrl, context, {
+        mode: 'interactive',
+        youtubePriority: INTERACTIVE_MEDIA_PRIORITY,
+        ...(excludeKeys?.length ? { excludeKeys } : {}),
+      });
       res.setHeader('Content-Type', 'application/json');
       res.json(media);
     } catch (err: any) {
