@@ -586,8 +586,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         </div>
 
         {/* Bottom Overlay Content Sheet (z-10) */}
-        <div className="relative z-10 shrink-0 w-full min-h-[34%] max-h-[58%] bg-white rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.12)] flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-5 sm:pt-6 pb-3 flex flex-col">
+        <div className="relative z-10 shrink-0 w-full max-h-[58%] bg-white rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.12)] flex flex-col overflow-hidden">
+          <div className="min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-5 sm:pt-6 pb-5 sm:pb-6 flex flex-col">
             {kicker && !feedReason && (
               <p className="mb-1.5 shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
                 {kicker}

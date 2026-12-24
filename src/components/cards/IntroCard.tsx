@@ -126,22 +126,13 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               verb &middot; /&apos;r&#618;f.&#601;l/
             </p>
 
-            <div className="flex flex-col gap-2">
-              <p
-                className={`font-sans font-normal text-[#10231A] leading-[1.5] ${
-                  isStackedWide ? 'text-[18px]' : 'text-[20px] xl:text-[22px]'
-                }`}
-              >
-                To turn over pages or cards quickly and casually.
-              </p>
-              <p
-                className={`font-sans font-normal text-[#10231A] leading-[1.5] ${
-                  isStackedWide ? 'text-[15px]' : 'text-[16px] xl:text-[17px]'
-                }`}
-              >
-                Bite-sized history and science, one flip at a time.
-              </p>
-            </div>
+            <p
+              className={`font-sans font-normal text-[#10231A] leading-[1.5] ${
+                isStackedWide ? 'text-[18px]' : 'text-[20px] xl:text-[22px]'
+              }`}
+            >
+              To turn over pages or cards quickly and casually.
+            </p>
 
             <div
               className={`rounded-[20px] sm:rounded-[24px] bg-white/75 border border-[#10231A]/12 shadow-[0_8px_24px_rgba(16,35,26,0.06)] px-5 sm:px-6 ${
@@ -308,9 +299,6 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           {/* Definition / Tagline */}
           <p className="mt-2.5 text-[17px] sm:text-[18px] font-sans font-normal text-[#10231A] leading-[1.45] w-full min-w-[min(400px,100%)] max-w-[460px]">
             To turn over pages or cards quickly and casually.
-          </p>
-          <p className="mt-1.5 text-[14px] sm:text-[15px] font-sans font-normal text-[#10231A] leading-[1.45] w-full min-w-[min(400px,100%)] max-w-[460px]">
-            Bite-sized history and science, one flip at a time.
           </p>
         </div>
 
