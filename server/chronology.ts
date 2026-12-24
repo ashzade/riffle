@@ -64,7 +64,7 @@ const OUTCOME_PATTERNS: RegExp[] = [
 ];
 
 /** Positional prior: early facts lean background, late facts lean outcome. */
-function positionalStage(index: number, total: number): ArcStage {
+export function positionalStage(index: number, total: number): ArcStage {
   const frac = total <= 1 ? 0 : index / (total - 1);
   if (frac < 0.4) return 'background';
   if (frac < 0.75) return 'event';

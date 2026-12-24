@@ -14,7 +14,13 @@ import {
   isWikimediaUiArtifactUrl,
 } from '../src/utils/mediaIdentity.js';
 import { normalizeMediaSlots, type MediaSlotFields } from '../src/utils/mediaSlots.js';
-import { buildTakeaways, estimateReadSeconds, orderFactsChronologically } from './chronology.js';
+import {
+  buildTakeaways,
+  classifyArcStage,
+  estimateReadSeconds,
+  orderFactsChronologically,
+  positionalStage,
+} from './chronology.js';
 import { detectDisputeLabel } from './eligibility.js';
 import {
   assessTopicSafety,
@@ -472,6 +478,47 @@ export function reorderFactsToSourceOrder(
   });
   anchored.sort((a, b) => a.order - b.order);
   return [...anchored.map((a) => a.fact), ...unanchored];
+}
+
+/**
+ * ADR-0020: the LLM's returned fact order is the final published order on
+ * the AI-curated path. Validates each fact's `sourceCandidateIndex`
+ * against the shortlist (integer, in range, unique) and drops failures,
+ * preserving returned order. Kept facts get `arcStage` stamped from their
+ * position in the LLM order (no reordering). Callers accept the result
+ * only when at least MIN_FACTS survive, else the deterministic fallback
+ * (orderFactsChronologically) takes over.
+ */
+export function validateLlmFacts(
+  aiFacts: Array<{
+    text: string;
+    label: string;
+    labelSource: RiffleFact['labelSource'];
+    score: number;
+    sourceCandidateIndex: number;
+  }>,
+  shortlistedCount: number,
+  title: string
+): { facts: RiffleFact[]; droppedCount: number } {
+  const seen = new Set<number>();
+  const kept = aiFacts.filter((f) => {
+    const idx = f.sourceCandidateIndex;
+    if (!Number.isInteger(idx) || idx < 0 || idx >= shortlistedCount || seen.has(idx)) {
+      return false;
+    }
+    seen.add(idx);
+    return true;
+  });
+  const facts = kept.map((f, idx) => ({
+    id: generateCardId(title, 100 + idx),
+    title: `${title} — Insight ${idx + 1}`,
+    text: f.text,
+    focusTag: f.label,
+    score: f.score,
+    labelSource: f.labelSource,
+    arcStage: classifyArcStage(f.text, positionalStage(idx, kept.length)),
+  }));
+  return { facts, droppedCount: aiFacts.length - kept.length };
 }
 
 // Narrative groups + discovery categories come from the shared module
@@ -1065,7 +1112,6 @@ export async function fetchWikipediaCard(
 
     // 5. Optional primary LLM curation at harvest (Decision 8), with strict grounding & fallback
     let finalFacts: RiffleFact[] = [];
-    let llmCandidateIndices: Array<number | undefined> | undefined;
     let usedLlmForCard = false;
     let curationProvider: 'local' | 'gemini' | 'deterministic' = 'deterministic';
     if (isAiCurationEnabled() && pipeline.shortlisted.length >= MIN_FACTS) {
@@ -1084,18 +1130,23 @@ export async function fetchWikipediaCard(
         );
       }
       if (aiResult.usedLlm && aiResult.facts.length >= MIN_FACTS) {
-        usedLlmForCard = true;
-        curationProvider = getLocalLlmBaseUrl() ? 'local' : 'gemini';
-        llmCandidateIndices = aiResult.facts.map((f) => f.sourceCandidateIndex);
-        console.log(`[AiCurator] "${canonicalTitle}" curated ${aiResult.facts.length} facts via LLM (${curationProvider}).`);
-        finalFacts = aiResult.facts.map((f, idx) => ({
-          id: generateCardId(canonicalTitle, 100 + idx),
-          title: `${canonicalTitle} — Insight ${idx + 1}`,
-          text: f.text,
-          focusTag: f.label,
-          score: f.score,
-          labelSource: f.labelSource,
-        }));
+        // ADR-0020: LLM-returned order is final. Validate anchors before
+        // accepting; dropping below MIN_FACTS falls through to the
+        // deterministic fallback below.
+        const validated = validateLlmFacts(aiResult.facts, pipeline.shortlisted.length, canonicalTitle);
+        if (validated.droppedCount > 0) {
+          console.log(`[AiCurator] "${canonicalTitle}" dropped ${validated.droppedCount} fact(s) with invalid sourceCandidateIndex anchor(s).`);
+        }
+        if (validated.facts.length >= MIN_FACTS) {
+          usedLlmForCard = true;
+          curationProvider = getLocalLlmBaseUrl() ? 'local' : 'gemini';
+          console.log(`[AiCurator] "${canonicalTitle}" curated ${validated.facts.length} facts via LLM (${curationProvider}).`);
+          finalFacts = validated.facts;
+        } else {
+          console.log(
+            `[AiCurator] "${canonicalTitle}" deterministic fallback: ${validated.facts.length} fact(s) survived anchor validation (< MIN_FACTS=${MIN_FACTS})`
+          );
+        }
       } else {
         // Every non-skip failure path in curateArticleWithAi returns
         // usedLlm=false with a fallbackReason; without this line the deck
@@ -1116,27 +1167,24 @@ export async function fetchWikipediaCard(
     }
 
     if (finalFacts.length < MIN_FACTS) {
-      // pipeline.selected is already in strict source order (Setup -> Turn ->
-      // Consequence) — docs/v2/phase_2.
-      finalFacts = pipeline.selected.map((item, idx) => ({
-        id: generateCardId(canonicalTitle, 200 + idx),
-        title: `${canonicalTitle} — Insight ${idx + 1}`,
-        text: item.text,
-        focusTag: item.label,
-        score: item.score,
-        labelSource: item.labelSource,
-      }));
-    } else {
-      // LLM-curation path: re-anchor via explicit sourceCandidateIndex first
-      // (token-overlap fallback), restoring article section order.
-      finalFacts = reorderFactsToSourceOrder(finalFacts, pipeline.shortlisted, llmCandidateIndices);
+      // Deterministic fallback only: pipeline.selected is already in strict
+      // source order (Setup -> Turn -> Consequence) — docs/v2/phase_2 —
+      // then orderFactsChronologically enforces arc + forward chronological
+      // flow. The LLM path (ADR-0020) is never re-sorted here.
+      finalFacts = orderFactsChronologically(
+        pipeline.selected.map((item, idx) => ({
+          id: generateCardId(canonicalTitle, 200 + idx),
+          title: `${canonicalTitle} — Insight ${idx + 1}`,
+          text: item.text,
+          focusTag: item.label,
+          score: item.score,
+          labelSource: item.labelSource,
+        }))
+      );
     }
 
     // Hard 5-fact floor: never pad with weak sentences
     if (finalFacts.length < MIN_FACTS) return null;
-
-    // Enforce smooth narrative arc + forward chronological flow (background -> event -> outcome).
-    finalFacts = orderFactsChronologically(finalFacts);
 
     // Pair per-fact archival media (section-aware, keyword-verified —
     // Phase 2: no round-robin fallback; unverified facts stay text-only).
