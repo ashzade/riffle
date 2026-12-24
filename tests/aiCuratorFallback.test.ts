@@ -123,7 +123,48 @@ test('a 429 is terminal: one attempt, no retry budget burned, cooldown opens', a
   }
 });
 
+test('a 403 PERMISSION_DENIED is terminal: one attempt, concise reason, cooldown opens', async () => {
+  _setAiCurationCooldownUntilMs(0);
+  try {
+    const calls = { n: 0 };
+    const err = Object.assign(
+      new Error(
+        JSON.stringify({
+          error: {
+            code: 403,
+            message: 'The Gemini API free tier is not available for this project.',
+            status: 'PERMISSION_DENIED',
+          },
+        })
+      ),
+      { status: 403 }
+    );
+    const res = await curateArticleWithAi(INPUT, {
+      forceEnable: true,
+      maxRetries: 3,
+      baseBackoffMs: 1,
+      quotaCooldownMs: 60_000,
+      adapter: throwingAdapter(err, calls),
+    });
+    assert.equal(res.usedLlm, false);
+    assert.equal(res.fallbackReason, 'llm_error:permission_denied');
+    assert.equal(calls.n, 1, 'a 403 billing/permission denial must not retry');
+    assert.ok(isAiCurationInCooldown(), 'the 403 error closed the shared LLM cooldown');
+
+    const second = { n: 0 };
+    const res2 = await curateArticleWithAi(INPUT, {
+      forceEnable: true,
+      adapter: throwingAdapter(new Error('must never run'), second),
+    });
+    assert.equal(res2.fallbackReason, 'llm_cooldown');
+    assert.equal(second.n, 0, 'cooldown short-circuits before any subsequent request');
+  } finally {
+    _setAiCurationCooldownUntilMs(0);
+  }
+});
+
 test('a non-retryable failure does not burn the retry budget', async () => {
+  _setAiCurationCooldownUntilMs(0);
   const calls = { n: 0 };
   const res = await curateArticleWithAi(INPUT, {
     forceEnable: true,
@@ -133,6 +174,7 @@ test('a non-retryable failure does not burn the retry budget', async () => {
   });
   assert.equal(res.usedLlm, false);
   assert.equal(calls.n, 1, 'one attempt is enough for a model that does not exist');
+  assert.equal(isAiCurationInCooldown(), false, '404 must not open the shared cooldown');
 });
 
 test('a truncated answer falls back instead of half-publishing', async () => {

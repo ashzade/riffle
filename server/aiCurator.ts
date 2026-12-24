@@ -863,6 +863,16 @@ function isQuotaError(err: unknown): boolean {
   return status === 429 || /\b429\b|rate limit|exhausted/i.test(msg);
 }
 
+function isPermissionOrBillingError(err: unknown): boolean {
+  const msg = String((err as { message?: string })?.message || err || '');
+  const status = (err as { status?: number; statusCode?: number })?.status ??
+    (err as { statusCode?: number })?.statusCode;
+  return (
+    status === 403 ||
+    /\b403\b|PERMISSION_DENIED|free tier is not available|API_KEY_INVALID/i.test(msg)
+  );
+}
+
 ///: After a 429 the LLM path is closed for this window so every subsequent
 ///: curation falls back immediately instead of burning a retry chain per topic.
 let quotaCooldownUntilMs = 0;
@@ -993,6 +1003,14 @@ export async function curateArticleWithAi(
         });
         return { ok: true, rawJson };
       } catch (err) {
+        if (isPermissionOrBillingError(err)) {
+          const cooldownMs = options.quotaCooldownMs ?? getQuotaCooldownMs();
+          quotaCooldownUntilMs = Date.now() + cooldownMs;
+          console.warn(
+            `[AiCurator] "${input.articleTitle}" ${providerLabel} access denied (403/billing) — pausing LLM curation for ${Math.round(cooldownMs / 1000)}s; check your API key/billing in Settings > Secrets. Deterministic selection serves meanwhile.`
+          );
+          return { ok: false, fallbackReason: 'llm_error:permission_denied' };
+        }
         if (isQuotaError(err)) {
           const cooldownMs = options.quotaCooldownMs ?? getQuotaCooldownMs();
           quotaCooldownUntilMs = Date.now() + cooldownMs;
