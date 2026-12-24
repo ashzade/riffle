@@ -188,6 +188,11 @@ Example 2 (Tunguska event):
 - Candidate: "Despite flattening an estimated 80 million trees across 2,150 square kilometers of Siberian forest in 1908, expeditions found no impact crater."
 - Output: { "label": "ANOMALY", "text": "Although the 1908 blast flattened 80 million Siberian trees across 2,150 square kilometers, expeditions never found an impact crater." }
 
+Example 4 (Multi-fact story arc, fictional lighthouse keeper):
+- Candidate: "The keeper of the fictional Greyrock lighthouse was hired in 1950 to light a new lamp on the harbor cliffs." -> Output: { "arcStage": "background", "text": "The keeper of the fictional Greyrock lighthouse was hired in 1950 to light a new lamp on the harbor cliffs." }
+- Candidate: "In 1969, during a storm, the keeper saw a green signal blink from the water below the lamp." -> Output: { "arcStage": "event", "text": "In 1969, during a storm, the keeper saw a green signal blink from the water below the lamp." }
+- Candidate: "By 1975, divers found the signal came from a sunken lantern, and the story became a harbor legend." -> Output: { "arcStage": "outcome", "text": "By 1975, divers found the signal came from a sunken lantern, and the story became a harbor legend." }
+
 Example 3 (Bad dry prose to reject / skip):
 - "The television series aired 295 episodes between 1991 and 1995 and was hosted by Greg Lee." -> Boring broadcast metadata; do not pick unless surprising context exists. If the entire article lacks 5+ surprising facts, set skip=true.
 `.trim();
@@ -201,7 +206,7 @@ const CURATION_SYSTEM_INSTRUCTION = [
   '3. Assign each fact a short uppercase label from: DISCOVERY, ANOMALY, MYSTERY, CONTROVERSY, MISCONCEPTION, MECHANISM, ORIGIN, TURNING POINT, LEGACY, or FACT.',
   '4. Do NOT select episode counts, broadcast schedules, birth/death lists, or generic lead-paragraph definitions.',
   '5. Set skip=true if the article lacks at least 5 genuinely interesting, verifiable facts.',
-  '6. Order facts into a smooth narrative arc (Background/Origin -> Key Event/Turning Point -> Discovery/Outcome/Legacy) and keep explicit dates/years moving forward chronologically without jumping back and forth in time. The order in your response is the final published order. Declare arcStage for every fact ("background", "event", or "outcome"): stages must be non-decreasing, include at least one "event", and the first fact must never be "outcome".',
+  '6. Order facts into a smooth narrative arc (Background/Origin -> Key Event/Turning Point -> Discovery/Outcome/Legacy) and keep explicit dates/years moving forward chronologically without jumping back and forth in time. The order in your response is the final published order. Declare arcStage for every fact ("background", "event", or "outcome"): stages must be non-decreasing, include at least one "event", and the first fact must never be "outcome". Before responding, verify the arcStage sequence never decreases (background -> event -> outcome) and explicit years never move backward; fix ordering before answering.',
   '7. Every card must introduce any secondary person, myth, text, place, acronym, or specialized term not already named in the article title using ONLY wording supported by that source candidate. If the source candidate mentions a figure or secret mid-story without saying who they are or what story they belong to (e.g. "Utnapishtim can only tell him the secret of a plant..."), SKIP that candidate instead of rewriting it without context.',
   FEW_SHOT_DYK_EXAMPLES,
 ].join('\n');
@@ -751,7 +756,7 @@ export async function curateArticleWithAi(
     };
   }
 
-  const shortlisted = input.candidates.slice(0, 20);
+  const shortlisted = [...input.candidates.slice(0, 20)].sort((a, b) => (a.sourceOrder ?? Number.MAX_SAFE_INTEGER) - (b.sourceOrder ?? Number.MAX_SAFE_INTEGER));
   if (shortlisted.length < MIN_FACTS) {
     return {
       usedLlm: false,
