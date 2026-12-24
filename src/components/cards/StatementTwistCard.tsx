@@ -129,9 +129,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
   // Inline title + Save + "…" action row (content warning hugs the title bottom).
   const renderTitleActionRow = (titleClassName: string, wide: boolean) => (
-    <div className={wide ? 'flex items-start justify-between shrink-0 gap-4' : `flex flex-col shrink-0 ${contentNoteTag ? 'gap-1.5 mb-3' : 'mb-2.5'}`}>
+    <div className={wide ? 'flex items-start justify-between shrink-0 gap-4' : `flex flex-col shrink-0 ${contentNoteTag ? 'gap-1 mb-4' : 'mb-2.5'}`}>
       <div className={wide ? 'contents' : 'flex items-start justify-between gap-2.5'}>
-        <div className={`min-w-0 flex-1 ${wide && contentNoteTag ? 'flex flex-col gap-1.5' : ''}`}>
+        <div className={`min-w-0 flex-1 ${wide && contentNoteTag ? 'flex flex-col gap-1' : ''}`}>
           {renderTitle(titleClassName, wide)}
           {wide && contentNoteTag}
         </div>
@@ -224,7 +224,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           {/* Right Column: Info Card */}
           <div className="bg-white rounded-[28px] shadow-[0_2px_14px_rgba(16,35,26,0.10)] p-8 xl:p-12 flex flex-col min-h-0 min-w-0 overflow-hidden">
             <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
-              <div className="flex flex-col gap-5 my-auto shrink-0 min-w-0">
+              <div className={`flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'} my-auto shrink-0 min-w-0`}>
               {renderTitleActionRow(
                 'font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] xl:text-[clamp(2.5rem,3.6vw,3.5rem)] text-balance',
                 true
@@ -260,7 +260,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         )}
         <div className="w-full max-w-[1360px] min-h-0 bg-white rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
-            <div className="flex flex-col gap-5 my-auto shrink-0 min-w-0">
+            <div className={`flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'} my-auto shrink-0 min-w-0`}>
               {renderTitleActionRow(
                 isDesktop
                   ? 'font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.75rem)] text-balance break-words [overflow-wrap:anywhere]'
@@ -322,7 +322,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
             {/* Bottom Content-Hugging Editorial Sheet */}
             <div className="shrink-0 max-h-[46%] bg-white px-8 pt-6 pb-6 flex flex-col min-w-0 overflow-hidden">
-              <div className="min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-3">
+              <div className={`min-h-0 overflow-y-auto no-scrollbar flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-3'}`}>
                 {renderTitleActionRow(
                   'font-display font-semibold text-[#10231A] leading-[1.1] tracking-[-0.02em] text-[28px] text-balance',
                   true
@@ -357,7 +357,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           </div>
         )}
         <div className="w-full min-h-0 bg-white rounded-[28px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 flex flex-col overflow-hidden">
-          <div className="min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
+          <div className={`min-h-0 overflow-y-auto no-scrollbar flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'}`}>
             {renderTitleActionRow(
               'font-display font-semibold text-[#10231A] leading-[1.06] tracking-[-0.025em] text-[40px] text-balance',
               true
@@ -447,7 +447,13 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
           <hr
             className={`border-0 border-t border-[#10231A]/10 ${
-              isLongTextOnly ? 'my-3 sm:my-4' : 'my-4 sm:my-5'
+              contentNoteTag
+                ? isLongTextOnly
+                  ? 'mb-3 sm:mb-4'
+                  : 'mb-4 sm:mb-5'
+                : isLongTextOnly
+                  ? 'my-3 sm:my-4'
+                  : 'my-4 sm:my-5'
             } shrink-0`}
           />
 

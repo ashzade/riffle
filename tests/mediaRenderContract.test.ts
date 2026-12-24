@@ -70,9 +70,8 @@ const PROXY_PATTERNS = [
 
 /**
  * `rgb()`/`rgba()` as Chromium serialises them, and `oklch()` — Tailwind v4's
- * colour space, which Chromium now reports for utility colours (e.g. the
- * ContentNoteTag's amber-50 ground). An oklch() with no alpha channel is
- * opaque by definition; alpha below 0.9 is not a fill either way.
+ * colour space, which Chromium reports for utility colours. An oklch() with
+ * no alpha channel is opaque by definition; alpha below 0.9 is not a fill either way.
  */
 function isOpaqueColor(color: string): boolean {
   const oklch = /^oklch\(([^)]+)\)$/.exec(color.trim());

@@ -69,6 +69,8 @@ test('ContentNoteTag shows the short label with a sr-only "Content note" prefix'
   const html = renderToStaticMarkup(createElement(ContentNoteTag, { contentNote: NOTE }));
   assert.match(html, /sr-only[^>]*>Content note: <\/span>Loss of life or disaster/);
   assert.doesNotMatch(html, /font-mono|uppercase|tracking-\[/);
+  assert.doesNotMatch(html, /bg-|border|rounded-full|\bpx-|\bpy-|\bp-\d/);
+  assert.match(html, /text-\[#5B6B61\]/);
   assert.doesNotMatch(html, /<(button|a)[\s>]/);
   assert.equal(html.trimStart().startsWith('<span'), true);
 });
@@ -85,6 +87,8 @@ test('NarrativeHookCard renders the tag before the description, without a note i
   assert.ok(bodyAt > -1, 'description present');
   assert.ok(tagAt < bodyAt, 'tag precedes description');
   assert.match(warned, /sr-only[^>]*>Content note: <\/span>/);
+  assert.match(warned, /flex flex-col gap-1["\s]/);
+  assert.match(warned, /flex flex-col gap-4["\s]/);
 
   const clean = renderToStaticMarkup(createElement(NarrativeHookCard, fixture(undefined) as never));
   assert.doesNotMatch(clean, /Loss of life or disaster|sr-only[^>]*>Content note:/);
@@ -97,4 +101,6 @@ test('StatementTwistCard renders the tag before the description', () => {
   const bodyAt = html.indexOf(TWIST_COPY);
   assert.ok(tagAt > -1 && bodyAt > -1 && tagAt < bodyAt, 'tag precedes description');
   assert.match(html, /sr-only[^>]*>Content note: <\/span>/);
+  assert.match(html, /flex flex-col gap-1["\s]/);
+  assert.match(html, /flex flex-col gap-4["\s]/);
 });

@@ -132,10 +132,12 @@ const CARDS: Record<string, () => React.JSX.Element> = {
   // IntroCard has no media at all. It is mounted so the suite can state, from a
   // sample and not from a grep, that its slide paints a background.
   IntroCard: () => <IntroCard onStartExploring={() => undefined} />,
-  // Non-interactive tag only: no media, no plate of its own — the contract is
-  // that it paints (paper-amber ground) rather than collapsing to a void.
+  // Non-interactive tag only: no media, no fill of its own — mounted on the
+  // white card ground it lives on so the render contract checks its real surface.
   ContentNoteTag: () => (
-    <ContentNoteTag contentNote="Content note: Loss of life or disaster" />
+    <div className="bg-white p-4">
+      <ContentNoteTag contentNote="Content note: Loss of life or disaster" />
+    </div>
   ),
 };
 

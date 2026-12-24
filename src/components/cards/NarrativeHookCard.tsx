@@ -283,9 +283,9 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
   // Inline title + Save + "…" action row (content warning hugs the title bottom).
   const renderTitleActionRow = (titleClassName: string, wide: boolean) => (
-    <div className={wide ? 'flex items-start justify-between shrink-0 gap-4' : `flex flex-col shrink-0 ${contentNoteTag ? 'gap-1.5 mb-3' : 'mb-2.5'}`}>
+    <div className={wide ? 'flex items-start justify-between shrink-0 gap-4' : `flex flex-col shrink-0 ${contentNoteTag ? 'gap-1 mb-4' : 'mb-2.5'}`}>
       <div className={wide ? 'contents' : 'flex items-start justify-between gap-2.5'}>
-        <div className={`min-w-0 flex-1 ${wide && contentNoteTag ? 'flex flex-col gap-1.5' : ''}`}>
+        <div className={`min-w-0 flex-1 ${wide && contentNoteTag ? 'flex flex-col gap-1' : ''}`}>
           {renderTitle(titleClassName, wide)}
           {wide && contentNoteTag}
         </div>
@@ -376,7 +376,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           {/* Right Column: Info Card */}
           <div className="bg-white rounded-[28px] shadow-[0_2px_14px_rgba(16,35,26,0.10)] p-8 xl:p-12 flex flex-col min-h-0 min-w-0 overflow-hidden">
             <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
-              <div className="flex flex-col gap-5 my-auto shrink-0 min-w-0">
+              <div className={`flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'} my-auto shrink-0 min-w-0`}>
               {kicker && !feedReason && (
                 <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D] shrink-0">
                   {kicker}
@@ -421,7 +421,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
         <div className="w-full max-w-[1360px] min-h-0 bg-white rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
-            <div className="flex flex-col gap-5 my-auto shrink-0 min-w-0">
+            <div className={`flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'} my-auto shrink-0 min-w-0`}>
               {kicker && !feedReason && (
                 <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
                   {kicker}
@@ -486,7 +486,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
             {/* Bottom Content-Hugging Editorial Sheet */}
             <div className="shrink-0 max-h-[46%] bg-white px-8 pt-6 pb-6 flex flex-col min-w-0 overflow-hidden">
-              <div className="min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-3">
+              <div className={`min-h-0 overflow-y-auto no-scrollbar flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-3'}`}>
                 {kicker && !feedReason && (
                   <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D] shrink-0">
                     {kicker}
@@ -529,7 +529,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         )}
 
         <div className="w-full min-h-0 bg-white rounded-[28px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 flex flex-col overflow-hidden">
-          <div className="min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
+          <div className={`min-h-0 overflow-y-auto no-scrollbar flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'}`}>
             {kicker && !feedReason && (
               <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
                 {kicker}
@@ -637,7 +637,13 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
           <hr
             className={`border-0 border-t border-[#10231A]/10 ${
-              isLongTextOnly ? 'my-3 sm:my-4' : 'my-4 sm:my-5'
+              contentNoteTag
+                ? isLongTextOnly
+                  ? 'mb-3 sm:mb-4'
+                  : 'mb-4 sm:mb-5'
+                : isLongTextOnly
+                  ? 'my-3 sm:my-4'
+                  : 'my-4 sm:my-5'
             } shrink-0`}
           />
 
