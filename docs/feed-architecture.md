@@ -84,6 +84,18 @@ Before assembling the pool-balanced batch (assuming the card is eligible this se
 - **Slot 0:** Shared `?t=` deep-link topic (`sharedTopicId`), if present.
 - **Next pinned slot (Slot 0 or Slot 1):** Today's Topic (`dailyFeatures` for the current UTC date — deterministically chosen from illustrated, non-retired, recently unfeatured servable topics).
 
+### First-Session Opening Batch (`FF_FIRST_SESSION_CURATION`, default OFF)
+
+After pinned-card assembly (Step B), a brand-new visitor gets a curated opening batch of at most **6** cards instead of the normal pool composition. The gate requires all of: the flag on, no active `topicFilter`, `lastVisitAt == null`, and `seenIds` / `seenTitles` / `skippedIds` / `tailCategories` all empty, and no device-signal history for the `deviceId`. Any history takes the normal Step C path.
+
+`pickFirstSession` picks, in order:
+
+1. **Video first** — the best-scored video card from a narrative group not already used by a pinned card (pinned cards still lead the batch).
+2. **Group-diverse strict pass** — the best-scored remaining cards from narrative groups not used yet. The strict pass excludes text-only, dampened, and anchor-excluded cards.
+3. **Relaxation** — only to fill the batch: first relaxing group diversity (still strict on media/dampening/anchor), then relaxing all of those.
+
+`finalizeFeedResponse` still runs the video quota and variety rules after `pickFirstSession`.
+
 ### Step C: 5-Pool Batch Composition (`FF_POOLS_VARIETY_RESURFACING`, default ON)
 
 Remaining slots (default batch size `10` on initial load, `6` on load-more) are filled in this order, each ranked by `finalScore` (with deterministic shuffle tie-breaking):
@@ -152,7 +164,7 @@ Stored in `localStorage` (`riffle:topic_history`, capped at 120 entries):
 ### Feature Flag Defaults (`src/config/feedConfig.ts`)
 
 - **ON by default:** `introCadenceAndHelpGesture`, `freshFeedCache`, `poolsVarietyAndResurfacing`, `newThumbsDownAlgorithm`, `evergreenDcrRanking`.
-- **OFF by default:** `thumbsDownShadowMode`, `optionalDislikeReasonPrompt`, `topicOnboarding`, `topicOnboardingSoftBoost`, `wikimediaTrendBoost`.
+- **OFF by default:** `thumbsDownShadowMode`, `optionalDislikeReasonPrompt`, `topicOnboarding`, `topicOnboardingSoftBoost`, `wikimediaTrendBoost`, `firstSessionCuration`.
 
 ### Notable Implementation Gaps / Nuances
 

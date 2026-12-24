@@ -952,3 +952,75 @@ test('Item 7: /api/feed forwards tailCategories from request body to generateFee
 });
 
 
+
+// ============================================================================
+// First-session curated opening batch (FF_FIRST_SESSION_CURATION, default OFF)
+// ============================================================================
+
+function firstSessionPool(): RiffleCard[] {
+  const groups = [
+    'HISTORICAL_MYSTERY', 'SCIENTIFIC_PHENOMENON', 'BIOGRAPHICAL_INTRIGUE',
+    'CULTURAL_LORE', 'CRIME_AND_DECEPTION', 'DISASTERS_AND_FAILURES',
+    'LOST_INGENUITY', 'CELESTIAL_ODDITIES', 'INTERNET_FOLKLORE', 'HISTORICAL_MYSTERY_2',
+  ];
+  return groups.map((group, i) =>
+    makeCard(`fs_${i}`, {
+      group,
+      parentCategory: `Category:${group}`,
+      mediaType: i === 2 ? 'video' : 'image',
+      addedAt: new Date(1_700_000_000_000 - i * DAY_MS).toISOString(),
+    })
+  );
+}
+
+test('First-session curation: flag off + no history takes the normal path', () => {
+  setCardsInPoolForTesting(firstSessionPool());
+  configureFeedConfig({ flags: { firstSessionCuration: false } });
+  const res = generateFeed({ deviceId: 'dev_fs_off', limit: 10, batchSeed: 'fs-off' }, 1_700_000_000_000);
+  assert.ok(res.cards.length > 6, `expected normal batch > 6, got ${res.cards.length}`);
+});
+
+test('First-session curation: flag on + no history returns ≤6, video-first, group-diverse', () => {
+  setCardsInPoolForTesting(firstSessionPool());
+  configureFeedConfig({ flags: { firstSessionCuration: true } });
+  const res = generateFeed({ deviceId: 'dev_fs_on', limit: 10, batchSeed: 'fs-on' }, 1_700_000_000_000);
+  assert.ok(res.cards.length > 0 && res.cards.length <= 6, `expected 1-6 cards, got ${res.cards.length}`);
+  assert.ok(res.cards.some((c) => c.mediaType === 'video'), 'expected a video card');
+  const groups = new Set(res.cards.map((c) => c.metadata.narrativeGroup));
+  assert.ok(groups.size >= 4, `expected group diversity, got ${groups.size} distinct groups`);
+});
+
+test('First-session curation: seenIds non-empty falls back to the normal path', () => {
+  setCardsInPoolForTesting(firstSessionPool());
+  configureFeedConfig({ flags: { firstSessionCuration: true } });
+  const res = generateFeed(
+    { deviceId: 'dev_fs_seen', limit: 10, batchSeed: 'fs-seen', seenIds: ['fs_9'] },
+    1_700_000_000_000
+  );
+  assert.ok(res.cards.length > 6, `expected normal batch > 6, got ${res.cards.length}`);
+});
+
+test('First-session curation: lastVisitAt set falls back to the normal path', () => {
+  setCardsInPoolForTesting(firstSessionPool());
+  configureFeedConfig({ flags: { firstSessionCuration: true } });
+  const res = generateFeed(
+    { deviceId: 'dev_fs_visit', limit: 10, batchSeed: 'fs-visit', lastVisitAt: 1_700_000_000_000 - DAY_MS },
+    1_700_000_000_000
+  );
+  assert.ok(res.cards.length > 6, `expected normal batch > 6, got ${res.cards.length}`);
+});
+
+test('First-session curation: active topicFilter falls back to the normal path', () => {
+  setCardsInPoolForTesting(firstSessionPool());
+  configureFeedConfig({ flags: { firstSessionCuration: true }, videoQuotaPerBatch: 0 });
+  const res = generateFeed(
+    {
+      deviceId: 'dev_fs_filter',
+      limit: 10,
+      batchSeed: 'fs-filter',
+      topicFilter: { groups: ['HISTORICAL_MYSTERY', 'SCIENTIFIC_PHENOMENON', 'BIOGRAPHICAL_INTRIGUE', 'CULTURAL_LORE', 'CRIME_AND_DECEPTION', 'DISASTERS_AND_FAILURES', 'LOST_INGENUITY', 'CELESTIAL_ODDITIES', 'INTERNET_FOLKLORE'] },
+    },
+    1_700_000_000_000
+  );
+  assert.ok(res.cards.length > 6, `expected normal batch > 6, got ${res.cards.length}`);
+});

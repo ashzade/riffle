@@ -614,6 +614,46 @@ export function parseTopicFilter(raw: unknown): TopicFilter | undefined {
     ? { groups: cleanGroups, categories: cleanCategories }
     : { groups: cleanGroups };
 }
+const FIRST_SESSION_BATCH_SIZE = 6;
+
+/**
+ * First-session picks: a video first (if none is pinned), then the best-scored
+ * cards from narrative groups not used yet. Media and dislike requirements are
+ * relaxed only if the strict pass cannot fill the batch.
+ */
+export function pickFirstSession(
+  candidates: ScoredCard[],
+  pinned: ScoredCard[],
+  count: number
+): ScoredCard[] {
+  const ranked = [...candidates].sort((a, b) => b.finalScore - a.finalScore);
+  const strong = ranked.filter(
+    (sc) => sc.dominantMediaType !== 'text' && !sc.isDampened && !sc.anchorExcluded
+  );
+  const chosen: ScoredCard[] = [];
+  const ids = new Set<string>();
+  const groups = new Set(pinned.map((sc) => sc.categoryKey));
+  const add = (sc: ScoredCard) => {
+    chosen.push(sc);
+    ids.add(sc.card.id);
+    groups.add(sc.categoryKey);
+  };
+
+  if (count > 0 && !pinned.some((sc) => sc.dominantMediaType === 'video')) {
+    const videos = strong.filter((sc) => sc.dominantMediaType === 'video');
+    const video = videos.find((sc) => !groups.has(sc.categoryKey)) ?? videos[0];
+    if (video) add(video);
+  }
+  for (const sc of strong) {
+    if (chosen.length >= count) break;
+    if (!ids.has(sc.card.id) && !groups.has(sc.categoryKey)) add(sc);
+  }
+  for (const sc of [...strong, ...ranked]) {
+    if (chosen.length >= count) break;
+    if (!ids.has(sc.card.id)) add(sc);
+  }
+  return chosen.sort((a, b) => b.finalScore - a.finalScore);
+}
 
 /**
  * Core dynamic recommendation feed generator.
@@ -981,6 +1021,36 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   const pinnedIds = new Set(pinnedScs.map((p) => p.card.id));
   const unpinnedScored = scoredCards.filter((sc) => !pinnedIds.has(sc.card.id));
   const remainderLimit = Math.max(0, limit - pinnedScs.length);
+
+  // First-session path (opt-in: FF_FIRST_SESSION_CURATION=true). Only for a
+  // request with no visit, view or signal history.
+  const isFirstSession =
+    flags.firstSessionCuration &&
+    !topicFilter &&
+    lastVisitAt == null &&
+    seenIds.length === 0 &&
+    seenTitles.length === 0 &&
+    skippedIds.length === 0 &&
+    tailCategories.length === 0 &&
+    (!deviceId || countDeviceSignals(deviceId) === 0);
+
+  if (isFirstSession) {
+    const size = Math.min(limit, FIRST_SESSION_BATCH_SIZE);
+    return finalizeFeedResponse({
+      selected: pickFirstSession(unpinnedScored, pinnedScs, Math.max(0, size - pinnedScs.length)),
+      pinned: pinnedScs,
+      scoredCards,
+      uniquePoolLength: uniquePool.length,
+      curationType,
+      deviceId,
+      alphaEff,
+      personalReasonThreshold: rankCfg.personalReasonThreshold,
+      legacyMode: false,
+      now,
+      tailCategories,
+      shadowMode: flags.newThumbsDownAlgorithm && flags.thumbsDownShadowMode,
+    });
+  }
 
   // -------------------------------------------------------------------------
   // Legacy Partition & Blend path when poolsVarietyAndResurfacing flag is OFF

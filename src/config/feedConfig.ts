@@ -122,6 +122,10 @@ export interface FeedFeatureFlags {
    * (FF_WIKIMEDIA_TREND_BOOST). Gently boosts up to 1–2 matching evergreen
    * topics per batch without turning the feed into breaking news. */
   wikimediaTrendBoost: boolean;
+  /** Opt-in, default off (FF_FIRST_SESSION_CURATION): first-session curated
+   * opening batch of ≤6 cards — video-first, then group-diverse. See
+   * docs/feed-architecture.md (Step B/C). */
+  firstSessionCuration: boolean;
 }
 
 export interface FeedConfig {
@@ -256,6 +260,7 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
     // stays reachable via FF_EVERGREEN_DCR_RANKING=false.
     evergreenDcrRanking: true,
     wikimediaTrendBoost: false,
+    firstSessionCuration: false,
   },
 };
 
@@ -359,6 +364,8 @@ export function applyFeedConfigEnvOverrides(env: Record<string, string | undefin
   if (ffEvergreenDcr !== undefined) flagOverrides.evergreenDcrRanking = ffEvergreenDcr;
   const ffTrendBoost = parseBoolEnv(env.FF_WIKIMEDIA_TREND_BOOST);
   if (ffTrendBoost !== undefined) flagOverrides.wikimediaTrendBoost = ffTrendBoost;
+  const ffFirstSession = parseBoolEnv(env.FF_FIRST_SESSION_CURATION);
+  if (ffFirstSession !== undefined) flagOverrides.firstSessionCuration = ffFirstSession;
 
   configureFeedConfig({ ...numOverrides, flags: flagOverrides });
 }
