@@ -260,12 +260,38 @@ export const createInstrument = ({ mod, cdp, fail }) => {
 
   // The deck is fetched, not rendered: on a warm local server it mounts ~2.7s after `readyState`. Waiting
   // for it — rather than sleeping a guessed amount — is what keeps a cold server from being graded as an
-  // empty page. A page with no deck pays the timeout once and moves on.
+  // empty page. A page with no deck must NOT pay the full timeout: the deck-less fixtures made every
+  // viewport burn 8s of pure polling (measured: 9.5s for a single-viewport clean run, 18.9s for two).
+  // So the wait resolves early, in-page, once the document is demonstrably idle: readyState complete, no
+  // DOM mutation for 700ms, and no resource started in the last 700ms (a deck fetch in flight keeps the
+  // wait open even during a mutation-free gap). The timeout remains the ceiling for a page that never
+  // settles.
   const waitForDeck = async () => {
     const timeout = Number(process.env.A11Y_AUDIT_DECK_TIMEOUT || 8000);
+    const idleMs = Number(process.env.A11Y_AUDIT_DECK_IDLE_MS || 700);
+    const expression = `(async () => {
+      const hasDeck = () => Boolean(document.querySelector('.snap-x'));
+      if (hasDeck()) return true;
+      let lastChange = Date.now();
+      const observer = new MutationObserver(() => { lastChange = Date.now(); });
+      observer.observe(document.documentElement || document, { childList: true, subtree: true, attributes: true });
+      const deadline = Date.now() + ${timeout};
+      try {
+        while (Date.now() < deadline) {
+          if (hasDeck()) return true;
+          const entries = performance.getEntriesByType('resource');
+          const newest = entries.length ? entries[entries.length - 1].startTime : 0;
+          const idle = document.readyState === 'complete'
+            && Date.now() - lastChange >= ${idleMs}
+            && performance.now() - newest >= ${idleMs};
+          if (idle) return false;
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        return hasDeck();
+      } finally { observer.disconnect(); }
+    })()`;
     try {
-      await mod.waitForPage(cdp, "Boolean([].slice.call(document.querySelectorAll('*')).find((e) => e.classList && e.classList.contains('snap-x')))", timeout, "deck");
-      return true;
+      return (await mod.evaluate(cdp, expression, timeout + 5000)) === true;
     } catch {
       return false;
     }
@@ -383,10 +409,10 @@ export const createInstrument = ({ mod, cdp, fail }) => {
     // failure, but a harness failure that reads like a page problem.
     const loaded = new Promise((resolve) => {
       const on = (params) => {
-        if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); resolve(true); }
+        if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); clearTimeout(timer); resolve(true); }
       };
       cdp.on("Page.loadEventFired", on);
-      setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
+      const timer = setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
     });
     await cdp.send("Page.navigate", { url: process.env.A11Y_AUDIT_URL });
     await loaded;

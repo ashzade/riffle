@@ -397,10 +397,10 @@ const gradeMotion = async (mod, cdp, instrument, feedUrl) => {
   await cdp.send("Fetch.disable").catch(() => { /* never enabled, or already off */ });
   const loaded = new Promise((resolve) => {
     const on = (params) => {
-      if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); resolve(true); }
+      if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); clearTimeout(timer); resolve(true); }
     };
     cdp.on("Page.loadEventFired", on);
-    setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
+    const timer = setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
   });
   await cdp.send("Page.navigate", { url });
   if (!(await loaded)) {
@@ -499,10 +499,10 @@ const gradeHeadingOutline = async (mod, cdp, instrument, feedUrl) => {
   await cdp.send("Fetch.disable").catch(() => { /* never enabled, or already off */ });
   const loaded = new Promise((resolve) => {
     const on = (params) => {
-      if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); resolve(true); }
+      if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); clearTimeout(timer); resolve(true); }
     };
     cdp.on("Page.loadEventFired", on);
-    setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
+    const timer = setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
   });
   await cdp.send("Page.navigate", { url });
   if (!(await loaded)) {
@@ -597,10 +597,10 @@ const gradeNoDrag = async (mod, cdp, instrument, feedUrl) => {
   await cdp.send("Fetch.disable").catch(() => { /* never enabled, or already off */ });
   const loaded = new Promise((resolve) => {
     const on = (params) => {
-      if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); resolve(true); }
+      if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); clearTimeout(timer); resolve(true); }
     };
     cdp.on("Page.loadEventFired", on);
-    setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
+    const timer = setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
   });
   await cdp.send("Page.navigate", { url });
   if (!(await loaded)) {
@@ -922,6 +922,13 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
   return missing.length;
 };
 
+const stage = async (name, fn) => {
+  const t0 = Date.now();
+  try { return await fn(); } finally {
+    if (process.env.A11Y_AUDIT_TIMING) process.stderr.write(`a11y timing: ${name} ${Date.now() - t0}ms\n`);
+  }
+};
+
 const main = async () => {
   const mod = await loadResolver();
   const feedUrl = process.env.A11Y_AUDIT_URL;
@@ -946,20 +953,20 @@ const main = async () => {
     // nothing reaches the store.
     // Every pass is covered, not just the degraded one: the ordinary drive presses NEXT, SAVE and the media
     // controls on a live feed, and each of those writes server-side state the next pass reads back.
-    const page = await openPage(mod, Number(process.env.A11Y_AUDIT_CDP_PORT),
+    const page = await stage('openPage', () => openPage(mod, Number(process.env.A11Y_AUDIT_CDP_PORT),
       Number(process.env.A11Y_AUDIT_WIDTH), Number(process.env.A11Y_AUDIT_HEIGHT),
       (degradedSpecs.length > 0 ? interceptionPatterns : []).concat(stateMutatingPatterns()),
-      AUDIT_STATE_MUTATING_PATHS);
+      AUDIT_STATE_MUTATING_PATHS));
     launched = page.launched;
     cdp = page.cdp;
     const instrument = createInstrument({ mod, cdp, fail: harnessFail });
     if (!(await instrument.installOracle())) return;
-    const degraded = await gradeDegradedPass(mod, cdp, instrument, page, degradedSpecs, feedUrl);
+    const degraded = await stage('degraded', () => gradeDegradedPass(mod, cdp, instrument, page, degradedSpecs, feedUrl));
     // The frozen control set is judged on the pinned card before the ordinary pass, which puts the feed
     // back; a control that went unmeasured joins the ungraded count and exits 1 through the normal path.
-    const requiredMissing = await checkRequiredControls(mod, cdp, instrument);
+    const requiredMissing = await stage('required-controls', () => checkRequiredControls(mod, cdp, instrument));
     if (requiredMissing < 0) return;
-    const graded = await gradePage(instrument, mod, cdp, targetSpecs);
+    const graded = await stage('gradePage', () => gradePage(instrument, mod, cdp, targetSpecs));
     if (graded === null) return;
     const { verdict, contrast, drive } = graded;
     verdict.violations = [].concat(verdict.violations, degraded.contrast ? degraded.contrast.violations : []);
@@ -972,24 +979,24 @@ const main = async () => {
     // finding joins the same verdict list, which is what makes the baseline row's disappearance a fact the
     // gate reports rather than an edit.
     currentGraded = graded;
-    const zoom = await gradeZoom(instrument, mod, cdp);
+    const zoom = await stage('zoom', () => gradeZoom(instrument, mod, cdp));
     if (zoom) verdict.violations.push(zoom);
     // e09s02 — the motion pass grades the rendered page under emulated reduced motion. It runs after zoom
     // because it reloads the page: the fresh document under emulation is the surface the pass exists to
     // judge, no pinch survives the reload, and no pass is graded on it afterwards. Its finding joins the
     // same verdict list, so the gate's bite reaches the baseline and the exit code like every other rule.
-    const motion = await gradeMotion(mod, cdp, instrument, feedUrl);
+    const motion = await stage('motion', () => gradeMotion(mod, cdp, instrument, feedUrl));
     if (motion) verdict.violations.push(motion);
     // e08s01 — the heading pass grades the rendered global outline on its own fresh navigation. It runs
     // after motion because motion leaves `prefers-reduced-motion` emulated on the target and reloads
     // the page; the heading pass reloads again and grades the outline, which reduced motion does not
     // change. Its finding joins the same verdict list.
-    const heading = await gradeHeadingOutline(mod, cdp, instrument, feedUrl);
+    const heading = await stage('heading', () => gradeHeadingOutline(mod, cdp, instrument, feedUrl));
     if (heading) verdict.violations.push(heading);
     // e08s02 — the no-drag pass asserts the pointer-free route on its own fresh navigation, after the
     // heading pass: it dispatches keys (the ? / Escape round-trip opens and closes the help overlay),
     // so it must never run over a page another pass is mid-drive on. Its finding joins the same verdict.
-    const noDrag = await gradeNoDrag(mod, cdp, instrument, feedUrl);
+    const noDrag = await stage('no-drag', () => gradeNoDrag(mod, cdp, instrument, feedUrl));
     if (noDrag) verdict.violations.push(noDrag);
     reportBaselineState(new Set(verdict.violations.map((v) => v.id)));
     const ungraded = degraded.ungraded + (requiredMissing > 0 ? requiredMissing : 0) +
