@@ -671,7 +671,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         {topic.displayName}
       </h2>
       {fixedTopicBadge && (
-        <div className="fixed top-3 left-3 md:top-4 md:left-4 z-[60] max-w-[calc(100%-4.75rem)] min-h-11 md:min-h-9 flex items-center pointer-events-none select-none">
+        <div className="fixed top-3 left-3 md:top-[72px] md:left-4 z-[60] max-w-[calc(100%-4.75rem)] min-h-11 md:min-h-9 flex items-center pointer-events-none select-none">
           {fixedTopicBadge}
         </div>
       )}
