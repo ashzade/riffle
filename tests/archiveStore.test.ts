@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 
 import {
   ArchiveStore,
+  initArchiveStore,
+  setArchiveStoreForTesting,
   pickDeterministicTopic,
   cardToArchiveRow,
   cardToDeckSlides,
@@ -341,6 +343,76 @@ test('archive: re-sync prune — pruned deck satisfies the arch invariants', () 
     ['summary'],
     'exactly one summary, at the final position'
   );
+});
+
+/**
+ * Boot-seed seam (t_77add89b): a dbEnabled store whose Postgres calls are
+ * stubbed — hydrate reports an empty topics table, upsertCards records the
+ * call and indexes in memory only. Never touches a live DB.
+ */
+class FakeDbArchiveStore extends ArchiveStore {
+  upsertCalls = 0;
+  constructor() {
+    super(true);
+  }
+  override async hydrate(): Promise<number> {
+    return 0;
+  }
+  override async upsertCards(list: RiffleCard[]): Promise<number> {
+    this.upsertCalls++;
+    return this.hydrateFromCards(list);
+  }
+  override async recomputeGraphAndLabels(): Promise<{ graph: number; labels: number }> {
+    return { graph: 0, labels: 0 };
+  }
+}
+
+async function withCapturedLogs<T>(fn: () => Promise<T>): Promise<{ result: T; logs: string[] }> {
+  const logs: string[] = [];
+  const original = console.log;
+  console.log = (...args: unknown[]) => logs.push(args.join(' '));
+  try {
+    return { result: await fn(), logs };
+  } finally {
+    console.log = original;
+  }
+}
+
+test('archive: boot seed hydrate is skipped when AI_CURATION_SKIP_ON_FAILURE=true and topics table is empty', async () => {
+  const prevFlag = process.env.AI_CURATION_SKIP_ON_FAILURE;
+  process.env.AI_CURATION_SKIP_ON_FAILURE = 'true';
+  const store = new FakeDbArchiveStore();
+  setArchiveStoreForTesting(store);
+  try {
+    const { result, logs } = await withCapturedLogs(() => initArchiveStore([makeCard('seed-1')]));
+    assert.equal(store.upsertCalls, 0, 'seed must not be upserted into Postgres in LLM-only mode');
+    assert.equal(result, 0, 'index stays empty until the harvester populates it');
+    assert.equal(store.size, 0);
+    assert.ok(
+      logs.some((l) => l.includes('Skipping') && l.includes('AI_CURATION_SKIP_ON_FAILURE=true')),
+      `skip must be logged, got: ${logs.join(' | ')}`
+    );
+  } finally {
+    setArchiveStoreForTesting(undefined);
+    if (prevFlag === undefined) delete process.env.AI_CURATION_SKIP_ON_FAILURE;
+    else process.env.AI_CURATION_SKIP_ON_FAILURE = prevFlag;
+  }
+});
+
+test('archive: boot seed hydrate upserts when AI_CURATION_SKIP_ON_FAILURE is off and topics table is empty', async () => {
+  const prevFlag = process.env.AI_CURATION_SKIP_ON_FAILURE;
+  delete process.env.AI_CURATION_SKIP_ON_FAILURE;
+  const store = new FakeDbArchiveStore();
+  setArchiveStoreForTesting(store);
+  try {
+    const { result, logs } = await withCapturedLogs(() => initArchiveStore([makeCard('seed-1')]));
+    assert.equal(store.upsertCalls, 1, 'historical behaviour: seed is persisted on empty table');
+    assert.equal(result, 1);
+    assert.ok(logs.some((l) => l.includes('hydrated permanent archive from JSON seed')));
+  } finally {
+    setArchiveStoreForTesting(undefined);
+    if (prevFlag !== undefined) process.env.AI_CURATION_SKIP_ON_FAILURE = prevFlag;
+  }
 });
 
 test('archive: currentUtcDateStr returns YYYY-MM-DD UTC', () => {

@@ -1816,18 +1816,37 @@ export function setArchiveStoreForTesting(store: ArchiveStore | undefined): void
 /**
  * Boot the archive (called from server.ts after initContentPool):
  *  - Postgres enabled: hydrate the in-memory index; when the topics table is
- *    empty, auto-hydrate from the local JSON seed/snapshot and persist it.
+ *    empty, auto-hydrate from the local JSON seed/snapshot and persist it
+ *    (except in LLM-only mode, where the seed hydrate is skipped).
  *  - Postgres disabled: index the in-memory pool (JSON stays the fallback).
  *  - Postgres unreachable/at its connection limit: fall back to the JSON
  *    snapshot and retry the hydrate in the background. Boot must never fail
  *    because of the database — an unbound port fails the whole deploy.
  */
+/**
+ * LLM-only persistence gate (t_77add89b), local copy: AI_CURATION_SKIP_ON_FAILURE=true
+ * means only LLM-curated cards may be persisted. Kept local to archiveStore.ts —
+ * importing isLlmOnlyPersistenceEnabled from contentPool.ts here would be a
+ * circular import (contentPool imports getArchiveStore from this module).
+ * Callers only invoke this on the SQL-backed (dbEnabled) path.
+ */
+function isLlmOnlyPersistenceEnabled(): boolean {
+  return /^(1|true|yes)$/i.test((process.env.AI_CURATION_SKIP_ON_FAILURE || '').trim());
+}
+
 export async function initArchiveStore(poolCards: RiffleCard[]): Promise<number> {
   const store = getArchiveStore();
   if (store.dbEnabled) {
     try {
       await withTimeout(store.hydrate(), ARCHIVE_BOOT_TIMEOUT_MS, 'archive hydrate');
-      if (store.size === 0 && poolCards.length > 0) {
+      if (store.size === 0 && poolCards.length > 0 && isLlmOnlyPersistenceEnabled()) {
+        // LLM-only mode: seed topics are hand-written, not LLM-curated, so
+        // persisting them would defeat the gate. Leave the index empty
+        // until the harvester populates it with curated cards.
+        console.log(
+          '[Archive] Postgres topics empty — Skipping JSON seed hydrate (AI_CURATION_SKIP_ON_FAILURE=true); archive stays empty until harvester populates it.'
+        );
+      } else if (store.size === 0 && poolCards.length > 0) {
         const seeded = await loadArchiveSnapshot();
         const source = seeded.length > 0 ? seeded : poolCards;
         await withTimeout(store.upsertCards(source), ARCHIVE_BOOT_TIMEOUT_MS, 'archive seed');
