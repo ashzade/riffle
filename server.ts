@@ -26,7 +26,8 @@ import { initAuditLog } from './server/auditLog.js';
 import { initAnalyticsStore, getAnalyticsDashboardMetrics, flushAnalyticsStore } from './server/analyticsStore.js';
 import { applyEnvOverrides } from './server/qualityScore.js';
 import { applyFeedConfigEnvOverrides, getFeedConfig } from './src/config/feedConfig.js';
-import { startTrendRefresh } from './server/trendBooster.js';
+import { startTrendRefresh, getCachedTrendSnapshot } from './server/trendBooster.js';
+import { startLiveEditListener, getLiveEditStatus } from './server/liveEditBooster.js';
 import {
   initContentPool,
   refreshContentPool,
@@ -326,6 +327,9 @@ async function startServer() {
 
   if (getFeedConfig().flags.wikimediaTrendBoost) {
     startTrendRefresh();
+  }
+  if (getFeedConfig().flags.wikimediaLiveBoost) {
+    startLiveEditListener();
   }
 
   // Archive JSON snapshot (docs/v2/phase_1): export the permanent archive to
@@ -1804,15 +1808,24 @@ async function startServer() {
   // cheap `SELECT 1` so a broken pool reports 503 (traffic pulls the instance
   // out of the load balancer) instead of serving errors.
   app.get('/readyz', async (_req, res) => {
+    const trendSnap = getCachedTrendSnapshot();
+    const liveStatus = getLiveEditStatus();
+    const diagnostics = {
+      trends: trendSnap ? { date: trendSnap.date, ageMs: Date.now() - trendSnap.fetchedAt } : null,
+      liveEdits: {
+        connected: liveStatus.connected,
+        lastEventAgeMs: liveStatus.lastEventAt === null ? null : Date.now() - liveStatus.lastEventAt,
+      },
+    };
     if (!dbEnabledForReadiness()) {
-      res.status(200).json({ status: 'ready', db: 'disabled' });
+      res.status(200).json({ status: 'ready', db: 'disabled', ...diagnostics });
       return;
     }
     try {
       await db.execute(sql`SELECT 1`);
-      res.status(200).json({ status: 'ready', db: 'up' });
+      res.status(200).json({ status: 'ready', db: 'up', ...diagnostics });
     } catch {
-      res.status(503).json({ status: 'not_ready', db: 'down' });
+      res.status(503).json({ status: 'not_ready', db: 'down', ...diagnostics });
     }
   });
 

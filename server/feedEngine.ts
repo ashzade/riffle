@@ -42,6 +42,14 @@ import {
   getTrendBoostMaxSlots,
 } from './trendBooster.js';
 import {
+  computeLiveBoost,
+  getCachedLiveSnapshot,
+  getLiveBoostMaxMultiplier,
+} from './liveEditBooster.js';
+
+/** Combined trend x live cap (Option B): both boosts together never exceed 2.0x. */
+export const COMBINED_BOOST_CAP = 2.0;
+import {
   consumeSessionDampeningSlots,
   countDeviceSignals,
   getActiveSessionDampenings,
@@ -973,23 +981,31 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     }
   }
 
-  // Opt-in Wikimedia Topviews theme boost (FF_WIKIMEDIA_TREND_BOOST):
-  // gently lifts up to `maxSlots` non-dampened matching evergreen topics per
-  // batch without ever overriding safety gates or thumbs-down dampening.
-  if (flags.wikimediaTrendBoost) {
-    const trendSnapshot = getCachedTrendSnapshot(now);
+  // Wikimedia trend + live-edit boosts (FF_WIKIMEDIA_TREND_BOOST /
+  // FF_WIKIMEDIA_LIVE_BOOST): gently lift up to `maxSlots` non-dampened
+  // matching evergreen topics per batch without overriding safety gates or
+  // thumbs-down dampening. Combined trend x live multiplier caps at 2.0x.
+  // Fail-open: a null snapshot simply contributes no boost.
+  if (flags.wikimediaTrendBoost || flags.wikimediaLiveBoost) {
     const maxSlots = getTrendBoostMaxSlots();
-    const maxMultiplier = getTrendBoostMaxMultiplier();
-    if (trendSnapshot && maxSlots > 0 && maxMultiplier > 1) {
+    const trendSnapshot = flags.wikimediaTrendBoost ? getCachedTrendSnapshot(now) : null;
+    const liveSnapshot = flags.wikimediaLiveBoost ? getCachedLiveSnapshot(now) : null;
+    const trendMax = getTrendBoostMaxMultiplier();
+    const liveMax = getLiveBoostMaxMultiplier();
+    if (maxSlots > 0 && (trendSnapshot || liveSnapshot)) {
       const matched = scoredCards
         .filter((sc) => !sc.isDampened)
-        .map((sc) => ({ sc, boost: computeTrendBoost(sc.card, trendSnapshot, maxMultiplier) }))
-        .filter((item) => item.boost.matched)
+        .map((sc) => {
+          const trend = trendSnapshot && trendMax > 1 ? computeTrendBoost(sc.card, trendSnapshot, trendMax) : { multiplier: 1, matched: false };
+          const live = liveSnapshot && liveMax > 1 ? computeLiveBoost(sc.card, liveSnapshot, liveMax) : { multiplier: 1, matched: false };
+          return { sc, multiplier: Math.min(COMBINED_BOOST_CAP, trend.multiplier * live.multiplier), matched: trend.matched || live.matched };
+        })
+        .filter((item) => item.matched && item.multiplier > 1)
         .sort((a, b) => b.sc.finalScore - a.sc.finalScore)
         .slice(0, maxSlots);
-      for (const { sc, boost } of matched) {
-        sc.finalScore *= boost.multiplier;
-        sc.calibratedFinalScore *= boost.multiplier;
+      for (const { sc, multiplier } of matched) {
+        sc.finalScore *= multiplier;
+        sc.calibratedFinalScore *= multiplier;
       }
     }
   }

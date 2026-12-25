@@ -73,11 +73,11 @@ export function getTrendBoostMaxMultiplier(): number {
   return 1.2;
 }
 
-/** Max number of cards boosted per feed batch (default 2, clamped to [0, 5]). */
+/** Max number of cards boosted per feed batch (default 4, clamped to [0, 5]). Shared by trend + live boosts. */
 export function getTrendBoostMaxSlots(): number {
   const raw = Number(process.env.TREND_BOOST_MAX_SLOTS);
   if (Number.isFinite(raw)) return Math.max(0, Math.min(5, Math.round(raw)));
-  return 2;
+  return 4;
 }
 
 export function isEligibleTrendArticle(article: string): boolean {
@@ -88,7 +88,7 @@ export function isEligibleTrendArticle(article: string): boolean {
   return true;
 }
 
-function tokenizeTrendText(text: string): string[] {
+export function tokenizeTrendText(text: string): string[] {
   return (text || '')
     .toLowerCase()
     .replace(/^category:/i, '')

@@ -122,6 +122,8 @@ export interface FeedFeatureFlags {
    * (FF_WIKIMEDIA_TREND_BOOST). Gently boosts up to 1–2 matching evergreen
    * topics per batch without turning the feed into breaking news. */
   wikimediaTrendBoost: boolean;
+  /** Default ON (FF_WIKIMEDIA_LIVE_BOOST): live Wikimedia recentchange edit-activity boost, combined cap 2.0x with trend. */
+  wikimediaLiveBoost: boolean;
   /** Opt-in, default off (FF_FIRST_SESSION_CURATION): first-session curated
    * opening batch of ≤6 cards — video-first, then group-diverse. See
    * docs/feed-architecture.md (Step B/C). */
@@ -261,6 +263,7 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
     evergreenDcrRanking: true,
     // 8-day Wikimedia Topviews spike boost: ON by default (FF_WIKIMEDIA_TREND_BOOST=false to disable).
     wikimediaTrendBoost: true,
+    wikimediaLiveBoost: true,
     firstSessionCuration: false,
   },
 };
@@ -365,6 +368,8 @@ export function applyFeedConfigEnvOverrides(env: Record<string, string | undefin
   if (ffEvergreenDcr !== undefined) flagOverrides.evergreenDcrRanking = ffEvergreenDcr;
   const ffTrendBoost = parseBoolEnv(env.FF_WIKIMEDIA_TREND_BOOST);
   if (ffTrendBoost !== undefined) flagOverrides.wikimediaTrendBoost = ffTrendBoost;
+  const ffLiveBoost = parseBoolEnv(env.FF_WIKIMEDIA_LIVE_BOOST);
+  if (ffLiveBoost !== undefined) flagOverrides.wikimediaLiveBoost = ffLiveBoost;
   const ffFirstSession = parseBoolEnv(env.FF_FIRST_SESSION_CURATION);
   if (ffFirstSession !== undefined) flagOverrides.firstSessionCuration = ffFirstSession;
 

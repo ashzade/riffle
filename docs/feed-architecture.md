@@ -74,8 +74,10 @@ Every batch uses a deterministic PRNG seed (`batchSeed`, or a default hash of `d
    - `finalScore = globalQuality × (1 - clamp01(α_eff) × (1 - clamp01(personalRelevance))) × sessionDampenMultiplier`
    - Zero-relevance cards are penalized at most **50%** (at full `α_eff = 0.5`), never zeroed.
 
-4. **Optional Trend Boost (`FF_WIKIMEDIA_TREND_BOOST`, default OFF):**
-   - Boosts up to `2` non-dampened cards per batch (max `1.2×` multiplier) when matching a daily-cached Wikimedia Topviews title, related topic, or ≥2 distinct theme tokens.
+4. **Trend + Live Boost (`FF_WIKIMEDIA_TREND_BOOST` / `FF_WIKIMEDIA_LIVE_BOOST`, both default ON):**
+   - Trend: boosts matching non-dampened cards from a daily-cached Wikimedia Topviews spike (latest day vs. mean of previous 7 days), max `1.2×` (`TREND_BOOST_MAX_MULTIPLIER`, clamp 1.0–1.5).
+   - Live: boosts topics with ≥3 distinct editors in the last 60 minutes of the `recentchange` EventStream (`news = log2(distinct editors)`), max `1.35×` (`LIVE_BOOST_MAX_MULTIPLIER`, clamp 1.0–2.0). Stream reconnects are live-only — no resume cursor is verified, so edits during downtime are missed.
+   - Combined trend × live multiplier caps at **2.0×**; both share a boosted-slot budget (default 4, `TREND_BOOST_MAX_SLOTS`, clamp 0–5). Dampened cards are never boosted; a missing live snapshot falls back to trend-only.
 
 ### Step B: Pinned Lead Slots (`server/feedEngine.ts`)
 
@@ -163,7 +165,7 @@ Stored in `localStorage` (`riffle:topic_history`, capped at 120 entries):
 
 ### Feature Flag Defaults (`src/config/feedConfig.ts`)
 
-- **ON by default:** `introCadenceAndHelpGesture`, `freshFeedCache`, `poolsVarietyAndResurfacing`, `newThumbsDownAlgorithm`, `evergreenDcrRanking`, `wikimediaTrendBoost` (8-day Wikimedia Topviews spike: latest day vs. mean of previous 7 days).
+- **ON by default:** `introCadenceAndHelpGesture`, `freshFeedCache`, `poolsVarietyAndResurfacing`, `newThumbsDownAlgorithm`, `evergreenDcrRanking`, `wikimediaTrendBoost` (8-day Wikimedia Topviews spike: latest day vs. mean of previous 7 days), `wikimediaLiveBoost` (live recentchange edit activity, combined cap 2.0×).
 - **OFF by default:** `thumbsDownShadowMode`, `optionalDislikeReasonPrompt`, `topicOnboarding`, `topicOnboardingSoftBoost`, `firstSessionCuration`.
 
 ### Notable Implementation Gaps / Nuances
