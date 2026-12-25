@@ -114,8 +114,46 @@ for protected in main master; do
   fi
 done
 
+# shellcheck source=lib/land-tier.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/land-tier.sh"
+
 run_verify_suite() {
-  echo "==> Running pre-land verification..."
+  # Tiered gates: LAND_TIER=release forces Release; otherwise auto-detect
+  # Fast/Standard from the branch diff vs the default branch (see
+  # scripts/lib/land-tier.sh). Fast skips the full `npm test`; Standard
+  # keeps the historical behaviour below; Release adds a11y, deploy
+  # check, and build on top of Standard. Runs on the pre-checkout tree,
+  # as before — a branch editing this script is still verified by the
+  # default branch's copy (see the SELF_ON_DISK warning above).
+  local tier
+  tier=$(detect_land_tier "$DEFAULT_BRANCH" "$FEATURE_BRANCH")
+  echo "==> Running pre-land verification (tier: $tier)..."
+  case "$tier" in
+    fast)
+      if [ -f package.json ] && jq -e '.scripts.typecheck' package.json >/dev/null 2>&1; then
+        npm run typecheck
+      fi
+      local changed_file
+      changed_file=$(git diff --name-only --diff-filter=ACMRT "$DEFAULT_BRANCH..$FEATURE_BRANCH" 2>/dev/null | grep -E '\.(ts|tsx|js|jsx|mjs|cjs)$' || true)
+      if [ -n "$changed_file" ]; then
+        # Pre-checkout tree: only files present here can be linted; new
+        # files are linted by the branch's own pre-land gates.
+        local lintable=""
+        while IFS= read -r f; do [ -f "$f" ] && lintable="$lintable $f"; done <<<"$changed_file"
+        if [ -n "$lintable" ]; then
+          # shellcheck disable=SC2086
+          npx eslint $lintable
+        fi
+      fi
+      return
+      ;;
+    release)
+      npm run check:standard
+      npm run check
+      npm run build
+      return
+      ;;
+  esac
   if [ -f package.json ] && command -v jq >/dev/null 2>&1; then
     if jq -e '.scripts.compliance' package.json >/dev/null 2>&1; then
       npm run compliance

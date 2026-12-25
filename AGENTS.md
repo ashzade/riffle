@@ -18,10 +18,12 @@ When the user requests a feature, behavior change, or UI tweak, follow these 5 p
 3. **Implementation (`develop-tdd`):**
    - Implement the approved plan using minimal, DRY edits and named exports.
    - Add or update unit/integration tests (`node:test` via `npm test`) covering new behavior and edge cases.
-4. **Code, UX & Regression Audit:**
-   - Run full Preflight: `npm run typecheck && npm run lint && npm test`.
+4. **Code, UX & Regression Audit (tiered gates):**
+   - **Fast** (`npm run check:fast`): only `*.css`, Tailwind/class strings, and copy/text in `src/**.tsx` — no `server/`, logic, hooks, stores, config, or tests. Typecheck + eslint on changed files only; no full `npm test`. Screenshot/browser check is a pi-playwright step (Phase 5), not a test dependency.
+   - **Standard** (`npm run check:standard`): everything else — `lint && typecheck && npm test`.
+   - **Release** (`npm run check:release`, or `LAND_TIER=release` at land): Standard + a11y audit + `deploy:check` + `build` (via `npm run check`).
+   - `scripts/land-branch.sh` auto-detects Fast/Standard from the branch diff vs the default branch (conservative: any doubt → Standard); Release only when `LAND_TIER=release` is set. CI keeps the full gate on `main`.
    - For any UI/component change, run `npx impeccable detect` on modified UI files, run an `impeccable` review (`audit` and `polish`), and run `bp-review-graph.json` (`ui-design-critic` + architect critic).
-   - Run Playwright regression and accessibility checks (`npx playwright test`). Update visual snapshots only if the spec explicitly requested a layout/design change.
 5. **Live Browser Dog-Fooding & Land:**
    - Start the dev server (`npm run dev` if not already running) and use `pi-playwright` to test the exact user flow in a mobile-first viewport (`390x844`) and desktop viewport—verifying primary behavior, fallback states, and zero console/network errors.
    - Capture screenshots of the verified states for the user (per learned preference), update `specs/state.yaml`, and land via `GIT_BIGPOWERS_LAND=1 bash scripts/land-branch.sh <branch> "<msg>"`.
@@ -36,7 +38,7 @@ When the user requests a feature, behavior change, or UI tweak, follow these 5 p
 - When creating or modifying any front-end, UI, layout, or styling code, load the `impeccable` skill and respect `PRODUCT.md` and `DESIGN.md` if present.
 - After front-end changes, before final verification, run an `impeccable` review pass (`audit` and `polish`).
 - Run `npx impeccable detect` on modified UI files to catch anti-patterns, spacing/contrast issues, and layout bugs.
-- Verify UI behavior and visual baselines with `pi-playwright` / `npx playwright test` on mobile (`390x844`) and desktop viewports before landing.
+- Verify UI behavior and visual baselines with `pi-playwright` (CDP) on mobile (`390x844`) and desktop viewports before landing. There is no Playwright dependency or `npx playwright test` suite in this repo; screenshot checks are pi-playwright steps only.
 
 <!-- BEGIN bigpowers:context-routing -->
 ## Context Routing
