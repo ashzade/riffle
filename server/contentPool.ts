@@ -99,6 +99,39 @@ const CONTENT_POOL_FILE = path.resolve(DATA_DIR, 'contentPool.json');
 
 export { WIKIMEDIA_USER_AGENT, extractParagraphsFromMediaWikiHtml };
 
+/**
+ * LLM-only persistence gate (t_de2371da). AI_CURATION_SKIP_ON_FAILURE=true
+ * means only LLM-curated cards may be persisted: when AI curation is enabled
+ * and the card was not curated by the LLM (validation/anchor failure,
+ * llm_error/cooldown/unavailable, too-few grounded facts, or a shortlist
+ * below MIN_FACTS), the harvest returns null instead of building a
+ * deterministic fallback card. Flag off (default) preserves deterministic
+ * degradation. Flag on with AI disabled also falls back — the gate only
+ * applies when the LLM path was available.
+ */
+export function isLlmOnlyPersistenceEnabled(): boolean {
+  return /^(1|true|yes)$/i.test((process.env.AI_CURATION_SKIP_ON_FAILURE || '').trim());
+}
+
+export function shouldSkipNonLlmCard(opts: {
+  aiEnabled: boolean;
+  usedLlm: boolean;
+  fallbackReason?: string;
+}): boolean {
+  void opts.fallbackReason; // any non-LLM reason skips; kept for logging/call-site clarity
+  return isLlmOnlyPersistenceEnabled() && opts.aiEnabled && !opts.usedLlm;
+}
+
+/**
+ * Seed topics are hand-written, not LLM-curated: when LLM-only persistence
+ * is on and a SQL backend is configured, seed cards are served from the
+ * local pool file only and never archived to the database. File-only dev
+ * (no SQL_HOST) and flag-off runs keep the historical seed behaviour.
+ */
+export function shouldPersistSeedCards(): boolean {
+  return !(isLlmOnlyPersistenceEnabled() && Boolean((process.env.SQL_HOST || '').trim()));
+}
+
 // Upstream calls here have no timeout of their own; a stalled socket once froze
 // the whole harvest silently (2026-11-24, Render). Bound every request instead.
 const WIKI_FETCH_TIMEOUT_MS = 30_000;
@@ -1124,7 +1157,7 @@ export async function fetchWikipediaCard(
     let usedLlmForCard = false;
     let curationProvider: 'local' | 'gemini' | 'deterministic' = 'deterministic';
     let curationFallbackReason: string | undefined;
-    const skipOnAiFailure = /^(1|true|yes)$/i.test((process.env.AI_CURATION_SKIP_ON_FAILURE || '').trim());
+    const skipOnAiFailure = isLlmOnlyPersistenceEnabled();
     if (isAiCurationEnabled() && pipeline.shortlisted.length >= MIN_FACTS) {
       const aiResult = await curateArticleWithAi({
         articleTitle: canonicalTitle,
@@ -1178,12 +1211,6 @@ export async function fetchWikipediaCard(
           `[AiCurator] "${canonicalTitle}" deterministic fallback: ${curationFallbackReason}`
         );
       }
-      if (!usedLlmForCard && skipOnAiFailure && !/^llm_(?:error|cooldown|unavailable)/.test(curationFallbackReason || '')) {
-        console.log(
-          `[AiCurator] Skipping "${canonicalTitle}" (AI_CURATION_SKIP_ON_FAILURE=true, reason=${curationFallbackReason})`
-        );
-        return null;
-      }
     } else if (pipeline.shortlisted.length < MIN_FACTS) {
       curationFallbackReason = `shortlist_too_small:${pipeline.shortlisted.length}`;
       console.log(
@@ -1194,6 +1221,21 @@ export async function fetchWikipediaCard(
       console.log(
         `[AiCurator] "${canonicalTitle}" AI disabled: ENABLE_AI_SNIPPET_CURATION=${process.env.ENABLE_AI_SNIPPET_CURATION ?? '<unset>'}, GEMINI_API_KEY=${process.env.GEMINI_API_KEY ? 'set' : '<unset>'}, AI_CURATION_LOCAL_URL=${process.env.AI_CURATION_LOCAL_URL ? 'set' : '<unset>'}`
       );
+    }
+
+    // LLM-only gate: any non-LLM outcome (validation/anchor failure,
+    // llm_error/cooldown/unavailable, too-few grounded facts, shortlist
+    // below MIN_FACTS) skips the card instead of persisting a deterministic
+    // fallback. Applies only when the flag is on and AI curation is enabled.
+    if (
+      skipOnAiFailure &&
+      isAiCurationEnabled() &&
+      !usedLlmForCard
+    ) {
+      console.log(
+        `[AiCurator] Skipping "${canonicalTitle}" (AI_CURATION_SKIP_ON_FAILURE=true, reason=${curationFallbackReason ?? 'unknown'})`
+      );
+      return null;
     }
 
     if (finalFacts.length < MIN_FACTS) {
@@ -1661,8 +1703,19 @@ export async function initContentPool(): Promise<void> {
     await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
     console.log(`[ContentPool] Initialized pool with ${cardPool.length} valid unique cards.`);
 
-    // Sync cards to the permanent archive in background (never evicts)
-    persistCardsToArchive(cardPool).catch((err) => console.warn('[ContentPool] Archive sync warning:', err));
+    // Sync cards to the permanent archive in background (never evicts).
+    // LLM-only mode: seed topics are hand-written, so with a SQL backend
+    // configured they stay in the local pool file and are not archived.
+    const seedCardIds = new Set(seedCards.map((c) => c.id));
+    const persistablePool = shouldPersistSeedCards()
+      ? cardPool
+      : cardPool.filter((c) => !seedCardIds.has(c.id));
+    if (persistablePool.length !== cardPool.length) {
+      console.log(
+        `[ContentPool] Skipping seed persistence (AI_CURATION_SKIP_ON_FAILURE=true, SQL_HOST set): ${cardPool.length - persistablePool.length} seed card(s) kept local only`
+      );
+    }
+    persistCardsToArchive(persistablePool).catch((err) => console.warn('[ContentPool] Archive sync warning:', err));
 
     // Re-resolve any media that failed while the server was down
     setTimeout(() => {
@@ -1684,7 +1737,11 @@ export async function initContentPool(): Promise<void> {
   } catch (err) {
     console.error('[ContentPool] Initialization failed:', err);
     cardPool = await buildSeedCards();
-    persistCardsToArchive(cardPool).catch((err) => console.warn('[ContentPool] Archive fallback sync warning:', err));
+    if (shouldPersistSeedCards()) {
+      persistCardsToArchive(cardPool).catch((err) => console.warn('[ContentPool] Archive fallback sync warning:', err));
+    } else {
+      console.log('[ContentPool] Skipping seed persistence (AI_CURATION_SKIP_ON_FAILURE=true, SQL_HOST set)');
+    }
   }
 }
 
