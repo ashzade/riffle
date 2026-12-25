@@ -163,8 +163,8 @@ Stored in `localStorage` (`riffle:topic_history`, capped at 120 entries):
 
 ### Feature Flag Defaults (`src/config/feedConfig.ts`)
 
-- **ON by default:** `introCadenceAndHelpGesture`, `freshFeedCache`, `poolsVarietyAndResurfacing`, `newThumbsDownAlgorithm`, `evergreenDcrRanking`.
-- **OFF by default:** `thumbsDownShadowMode`, `optionalDislikeReasonPrompt`, `topicOnboarding`, `topicOnboardingSoftBoost`, `wikimediaTrendBoost`, `firstSessionCuration`.
+- **ON by default:** `introCadenceAndHelpGesture`, `freshFeedCache`, `poolsVarietyAndResurfacing`, `newThumbsDownAlgorithm`, `evergreenDcrRanking`, `wikimediaTrendBoost` (8-day Wikimedia Topviews spike: latest day vs. mean of previous 7 days).
+- **OFF by default:** `thumbsDownShadowMode`, `optionalDislikeReasonPrompt`, `topicOnboarding`, `topicOnboardingSoftBoost`, `firstSessionCuration`.
 
 ### Notable Implementation Gaps / Nuances
 

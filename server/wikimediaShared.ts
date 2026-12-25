@@ -4,7 +4,7 @@
  * so the app presents a single identity and stops hammering Wikipedia on HTTP 429.
  */
 const DEFAULT_WIKIMEDIA_USER_AGENT =
-  'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
+  'Riffle/1.0 (Riffle; https://scrollriffle.com; mailto:ash@ashzade.com)';
 
 export const WIKIMEDIA_USER_AGENT =
   process.env.WIKIMEDIA_USER_AGENT?.trim() || DEFAULT_WIKIMEDIA_USER_AGENT;

@@ -5,6 +5,7 @@ import {
   _clearTrendCacheForTesting,
   _setTrendSnapshotForTesting,
   buildTrendSnapshot,
+  buildTrendSnapshotWithHistory,
   computeTrendBoost,
   isEligibleTrendArticle,
   refreshWikimediaTrends,
@@ -62,12 +63,36 @@ beforeEach(() => {
   setCardsInPoolForTesting([]);
 });
 
-test('FF_WIKIMEDIA_TREND_BOOST defaults off and toggles cleanly via env', () => {
-  assert.equal(DEFAULT_FEED_CONFIG.flags.wikimediaTrendBoost, false);
-  applyFeedConfigEnvOverrides({ FF_WIKIMEDIA_TREND_BOOST: 'true' });
-  assert.equal(getFeedConfig().flags.wikimediaTrendBoost, true);
+test('FF_WIKIMEDIA_TREND_BOOST defaults on and toggles cleanly via env', () => {
+  assert.equal(DEFAULT_FEED_CONFIG.flags.wikimediaTrendBoost, true);
   applyFeedConfigEnvOverrides({ FF_WIKIMEDIA_TREND_BOOST: 'false' });
   assert.equal(getFeedConfig().flags.wikimediaTrendBoost, false);
+  applyFeedConfigEnvOverrides({ FF_WIKIMEDIA_TREND_BOOST: 'true' });
+  assert.equal(getFeedConfig().flags.wikimediaTrendBoost, true);
+});
+
+test('spike beats flat traffic and missing-day floor applies', () => {
+  const latest = [
+    { article: 'Spiking_quasar', views: 80000, rank: 1 },
+    { article: 'Flat_quasar', views: 80000, rank: 2 },
+    { article: 'Lowest_filler', views: 1000, rank: 3 },
+  ];
+  // Prior day 1: Flat present, Spiking missing -> day floor (1000).
+  // Prior day 2: entirely unavailable -> latest-day floor (1000).
+  const snap = buildTrendSnapshotWithHistory(
+    latest,
+    [
+      [
+        { article: 'Flat_quasar', views: 80000, rank: 1 },
+        { article: 'Lowest_filler', views: 1000, rank: 2 },
+      ],
+      null,
+    ],
+    '2026-12-19',
+    NOW
+  );
+  assert.ok((snap.tokenWeights.get('spiking') ?? 0) > (snap.tokenWeights.get('flat') ?? 0));
+  assert.equal(snap.tokenWeights.get('spiking'), 1);
 });
 
 test('isEligibleTrendArticle filters meta, utility, digest, and numeric pages', () => {
@@ -112,7 +137,10 @@ test('refreshWikimediaTrends falls back on 404 to day-before-yesterday and keeps
   const snap = await refreshWikimediaTrends(NOW);
   assert.ok(snap);
   assert.equal(snap.date, '2026-12-18');
-  assert.equal(requested.length, 2);
+  // Latest day: 404 on 2026-12-19 then 2026-12-18, plus previous 7 days.
+  assert.ok(requested[0].endsWith('/2026/12/19'));
+  assert.ok(requested[1].endsWith('/2026/12/18'));
+  assert.equal(requested.length, 9);
   assert.equal(snap.titles.has('mainpage'), false);
   assert.equal(snap.titles.has('deepseahydrothermalvent'), true);
 

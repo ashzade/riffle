@@ -63,6 +63,8 @@ export interface TrendBoostResult {
 let cachedSnapshot: TrendSnapshot | null = null;
 let refreshTimer: ReturnType<typeof setInterval> | null = null;
 let inflightRefresh: Promise<TrendSnapshot | null> | null = null;
+const dailyCache = new Map<string, { articles: TopviewsArticle[]; fetchedAt: number }>();
+const PRIOR_DAYS = 7;
 
 /** Max multiplier applied to a trend-matching card (clamped to [1.0, 1.5]). */
 export function getTrendBoostMaxMultiplier(): number {
@@ -102,20 +104,42 @@ function formatUtcDateParts(ms: number): { yyyy: string; mm: string; dd: string;
   return { yyyy, mm, dd, iso: `${yyyy}-${mm}-${dd}` };
 }
 
-/** Pure builder turning raw Topviews articles into a compact TrendSnapshot. */
-export function buildTrendSnapshot(
+function eligibleArticles(articles: TopviewsArticle[], maxArticles = 150): TopviewsArticle[] {
+  return articles.filter((a) => isEligibleTrendArticle(a.article) && a.views > 0).slice(0, maxArticles);
+}
+
+function lowestViews(articles: TopviewsArticle[]): number | null {
+  const eligible = eligibleArticles(articles);
+  return eligible.length > 0 ? eligible[eligible.length - 1].views : null;
+}
+
+/**
+ * Pure builder turning the latest Topviews day plus up to 7 prior days into a
+ * TrendSnapshot. Weight derives from spike = latest / mean(prior 7 days),
+ * trend = log2(max(spike, 1)). A title missing from a prior day uses that
+ * day's lowest listed count; an entirely unavailable prior day (null) uses
+ * the latest day's lowest listed count. With no prior days every title uses
+ * the latest-day floor, so weights still track relative views.
+ */
+export function buildTrendSnapshotWithHistory(
   articles: TopviewsArticle[],
+  priorDays: Array<TopviewsArticle[] | null>,
   date: string,
   fetchedAt = Date.now(),
   maxArticles = 150
 ): TrendSnapshot {
-  const eligible = articles
-    .filter((a) => isEligibleTrendArticle(a.article) && a.views > 0)
-    .slice(0, maxArticles);
-
-  const maxLog = eligible.length > 0 ? Math.log10(eligible[0].views + 1) : 1;
-  const minLog = eligible.length > 0 ? Math.log10(eligible[eligible.length - 1].views + 1) : 0;
-  const span = Math.max(0.001, maxLog - minLog);
+  const eligible = eligibleArticles(articles, maxArticles);
+  const latestLowest = eligible.length > 0 ? eligible[eligible.length - 1].views : 1;
+  const priorFloors = priorDays.map((d) => (d ? lowestViews(d) : null));
+  const priorByKey = priorDays.map((d) => {
+    const map = new Map<string, number>();
+    if (!d) return map;
+    for (const a of eligibleArticles(d)) {
+      const key = normalizeTopicKey(a.article.replace(/_/g, ' '));
+      if (key && !map.has(key)) map.set(key, a.views);
+    }
+    return map;
+  });
 
   const titles = new Set<string>();
   const tokenWeights = new Map<string, number>();
@@ -126,8 +150,15 @@ export function buildTrendSnapshot(
     const key = normalizeTopicKey(readable);
     if (!key) continue;
 
-    const rawLog = Math.log10(item.views + 1);
-    const weight = Math.max(0.15, Math.min(1, (rawLog - minLog) / span));
+    const priorValues = priorDays.map((_, i) =>
+      priorByKey[i].has(key)
+        ? (priorByKey[i].get(key) as number)
+        : (priorFloors[i] ?? latestLowest)
+    );
+    const baseline = priorValues.length > 0 ? priorValues.reduce((s, v) => s + v, 0) / priorValues.length : latestLowest;
+    const spike = item.views / Math.max(1, baseline);
+    const trend = Math.log2(Math.max(spike, 1));
+    const weight = Math.max(0.15, Math.min(1, trend / 2));
 
     titles.add(key);
     topArticles.push({ title: readable, key, weight });
@@ -142,6 +173,16 @@ export function buildTrendSnapshot(
   }
 
   return { date, fetchedAt, titles, tokenWeights, topArticles };
+}
+
+/** Single-day builder (no history): weights fall back to the latest-day floor. */
+export function buildTrendSnapshot(
+  articles: TopviewsArticle[],
+  date: string,
+  fetchedAt = Date.now(),
+  maxArticles = 150
+): TrendSnapshot {
+  return buildTrendSnapshotWithHistory(articles, [], date, fetchedAt, maxArticles);
 }
 
 /**
@@ -210,39 +251,55 @@ export function getCachedTrendSnapshot(now = Date.now()): TrendSnapshot | null {
 }
 
 /**
- * Fetches yesterday's UTC Wikimedia Topviews (falling back once to the day
- * before yesterday on 404 before UTC publication completes). Never throws.
+ * Fetches the latest published UTC day (falling back once to the day before
+ * yesterday on 404) plus the previous 7 days, caching each day. Never throws;
+ * on error returns the previous snapshot (keep-stale).
  */
 export async function refreshWikimediaTrends(now = Date.now()): Promise<TrendSnapshot | null> {
   if (inflightRefresh) return inflightRefresh;
 
+  const fetchDay = async (ts: number): Promise<{ iso: string; articles: TopviewsArticle[] | null } | 'error'> => {
+    const { yyyy, mm, dd, iso } = formatUtcDateParts(ts);
+    const cached = dailyCache.get(iso);
+    if (cached && now - cached.fetchedAt <= CACHE_TTL_MS) return { iso, articles: cached.articles };
+    const res = await fetch(`${TOPVIEWS_BASE}/${yyyy}/${mm}/${dd}`, {
+      headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (res.status === 404) return { iso, articles: null };
+    if (!res.ok) {
+      console.warn(`[Trends] Wikimedia Topviews fetch failed (${iso}): HTTP ${res.status}`);
+      return 'error';
+    }
+    const data = (await res.json()) as { items?: Array<{ articles?: TopviewsArticle[] }> };
+    const articles = data?.items?.[0]?.articles;
+    if (!Array.isArray(articles) || articles.length === 0) return { iso, articles: null };
+    dailyCache.set(iso, { articles, fetchedAt: now });
+    return { iso, articles };
+  };
+
   inflightRefresh = (async () => {
     try {
-      const candidateDays = [now - 24 * 60 * 60 * 1000, now - 48 * 60 * 60 * 1000];
-      for (const ts of candidateDays) {
-        const { yyyy, mm, dd, iso } = formatUtcDateParts(ts);
-        const url = `${TOPVIEWS_BASE}/${yyyy}/${mm}/${dd}`;
-        const res = await fetch(url, {
-          headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
-          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-        });
-        if (res.status === 404) continue;
-        if (!res.ok) {
-          console.warn(`[Trends] Wikimedia Topviews fetch failed (${iso}): HTTP ${res.status}`);
-          return cachedSnapshot;
-        }
-        const data = (await res.json()) as {
-          items?: Array<{ articles?: TopviewsArticle[] }>;
-        };
-        const articles = data?.items?.[0]?.articles;
-        if (!Array.isArray(articles) || articles.length === 0) return cachedSnapshot;
-
-        cachedSnapshot = buildTrendSnapshot(articles, iso, now);
-        console.log(
-          `[Trends] Loaded ${cachedSnapshot.titles.size} Wikimedia Topviews topics for ${iso} (${cachedSnapshot.tokenWeights.size} theme tokens)`
-        );
-        return cachedSnapshot;
+      let latest: { iso: string; articles: TopviewsArticle[] | null } | 'error' | null = null;
+      for (const offset of [1, 2]) {
+        latest = await fetchDay(now - offset * 24 * 60 * 60 * 1000);
+        if (latest !== 'error' && latest.articles) break;
+        if (latest === 'error') return cachedSnapshot;
       }
+      if (!latest || !latest.articles) return cachedSnapshot;
+
+      const latestMs = Date.parse(`${latest.iso}T12:00:00Z`);
+      const priorDays: Array<TopviewsArticle[] | null> = [];
+      for (let offset = 1; offset <= PRIOR_DAYS; offset++) {
+        const day = await fetchDay(latestMs - offset * 24 * 60 * 60 * 1000);
+        if (day === 'error') return cachedSnapshot;
+        priorDays.push(day.articles);
+      }
+
+      cachedSnapshot = buildTrendSnapshotWithHistory(latest.articles, priorDays, latest.iso, now);
+      console.log(
+        `[Trends] Loaded ${cachedSnapshot.titles.size} Wikimedia Topviews topics for ${latest.iso} (${cachedSnapshot.tokenWeights.size} theme tokens, 8-day spike)`
+      );
       return cachedSnapshot;
     } catch (err) {
       console.warn('[Trends] Wikimedia Topviews refresh skipped:', (err as Error)?.message || err);
@@ -271,6 +328,7 @@ export function _setTrendSnapshotForTesting(snapshot: TrendSnapshot | null): voi
 
 export function _clearTrendCacheForTesting(): void {
   cachedSnapshot = null;
+  dailyCache.clear();
   if (refreshTimer) {
     clearInterval(refreshTimer);
     refreshTimer = null;

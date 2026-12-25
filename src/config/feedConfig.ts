@@ -259,7 +259,8 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
     // ADR-0017: evergreen DCR ranking is the default scorer; the legacy path
     // stays reachable via FF_EVERGREEN_DCR_RANKING=false.
     evergreenDcrRanking: true,
-    wikimediaTrendBoost: false,
+    // 8-day Wikimedia Topviews spike boost: ON by default (FF_WIKIMEDIA_TREND_BOOST=false to disable).
+    wikimediaTrendBoost: true,
     firstSessionCuration: false,
   },
 };
