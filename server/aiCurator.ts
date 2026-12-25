@@ -19,7 +19,7 @@ import {
   splitSentencesSafe,
   stripDisambiguator,
 } from '../src/utils/snippetPipeline.js';
-import { hasContentOverlap } from '../src/utils/sentenceChunk.js';
+import { boundHookText, hasContentOverlap } from '../src/utils/sentenceChunk.js';
 import { MAX_FACTS, MIN_FACTS } from './textUtils.js';
 import { extractTemporalMarkers, type ArcStage } from './chronology.js';
 
@@ -289,6 +289,9 @@ const ENTITY_STOPWORDS = new Set([
   'first', 'second', 'third', 'new', 'old', 'great', 'north', 'south', 'east', 'west',
   'ancient', 'modern', 'early', 'late', 'researchers', 'scientists', 'historians',
   'astronomers', 'archaeologists', 'ct', 'dna', 'rna', 'nasa', 'us', 'uk', 'un',
+  'today', 'now', 'later', 'then', 'eventually', 'finally', 'instead', 'meanwhile',
+  'therefore', 'thus', 'europe', 'asia', 'africa', 'america', 'world', 'war',
+  'earth', 'sun', 'moon', 'mars', 'jupiter', 'wikipedia',
 ]);
 
 const CONTENT_STOPWORDS = new Set([
@@ -336,6 +339,9 @@ const ANAPHORIC_STORY_NOUNS = new Set([
   'prophecy', 'vision', 'dream', 'message', 'letter', 'note', 'diary',
   'map', 'formula', 'cure', 'vaccine', 'poison', 'weapon', 'lantern',
   'hoax', 'forgery', 'mechanism', 'fragments',
+  'battle', 'situation', 'siege', 'conflict', 'incident', 'crisis',
+  'attack', 'trial', 'explosion', 'outbreak', 'epidemic', 'rebellion',
+  'raid', 'crash', 'fire', 'storm',
 ]);
 
 const LOCALLY_DEFINED_FOLLOW_RE = /^(?:of|called|named|who|which|that|whose|known|titled|labeled|describing|showing)\b/i;
@@ -975,7 +981,15 @@ export async function curateArticleWithAi(
   const candidateText = (c: ScoredCandidate): string => c.verbatimText ?? c.text;
   const sectionList = Array.from(new Set(shortlisted.map((c) => c.sectionTitle))).join(', ');
   const formattedCandidates = shortlisted
-    .map((c, idx) => `[${idx}] (${c.sectionTitle} | ${c.sourceKind}) ${candidateText(c)}`)
+    .map((c, idx) => {
+      const text = candidateText(c);
+      const overlapsLead =
+        Boolean(input.leadSummary) && hasContentOverlap(text, input.leadSummary, input.articleTitle);
+      const meta = overlapsLead
+        ? `${c.sectionTitle} | ${c.sourceKind} | OVERLAPS_LEAD`
+        : `${c.sectionTitle} | ${c.sourceKind}`;
+      return `[${idx}] (${meta}) ${text}`;
+    })
     .join('\n');
 
   const basePrompt = [
@@ -984,6 +998,7 @@ export async function curateArticleWithAi(
     `Sections Represented: ${sectionList}`,
     `Shortlisted Candidates (${shortlisted.length}):`,
     formattedCandidates,
+    'Note: Candidates tagged OVERLAPS_LEAD restate the default lead hook — avoid selecting them as body facts unless you choose a different hook.',
   ].join('\n\n');
 
   const invokeAdapterWithGuard = async (
@@ -1064,6 +1079,7 @@ export async function curateArticleWithAi(
     if (parsed?.skip === true) return { kind: 'skip', skipReason: parsed.skipReason };
 
     const violations: string[] = [];
+    const hardViolations: string[] = [];
     const rejectedByGrounding: Array<{ text: string; reason: string }> = [];
     const seenIndices = new Set<number>();
 
@@ -1072,6 +1088,7 @@ export async function curateArticleWithAi(
     if (parsed?.hook != null) {
       const hIdx = parsed.hook.sourceCandidateIndex;
       if (typeof hIdx !== 'number' || !Number.isInteger(hIdx) || hIdx < 0 || hIdx >= shortlisted.length) {
+        // Recoverable: fall back to leadSummary instead of discarding a valid deck.
         violations.push(`invalid_hook_index:${String(hIdx)}`);
         rejectedByGrounding.push({ text: '', reason: `invalid_hook_index:${String(hIdx)}` });
       } else {
@@ -1079,6 +1096,7 @@ export async function curateArticleWithAi(
         const candidateHook = candidateText(hookSource);
         const gate = evaluateStructuralGate(candidateHook, input.articleTitle);
         if (!gate.passed) {
+          // Recoverable: fall back to leadSummary instead of discarding a valid deck.
           violations.push(`invalid_hook_gate:${gate.rejectReason}`);
           rejectedByGrounding.push({ text: candidateHook, reason: `invalid_hook_gate:${gate.rejectReason}` });
         } else {
@@ -1089,7 +1107,10 @@ export async function curateArticleWithAi(
       }
     }
 
-    const effectiveHookText = hookText ?? input.leadSummary;
+    const rawEffectiveHook = hookText ?? input.leadSummary;
+    const effectiveHookText = rawEffectiveHook
+      ? boundHookText(rawEffectiveHook, 45, 260, input.articleTitle)
+      : '';
     const accepted: CuratedFactOutput[] = [];
     const seenText = new Set<string>();
 
@@ -1098,10 +1119,12 @@ export async function curateArticleWithAi(
       if (typeof idx !== 'number' || !Number.isInteger(idx) || idx < 0 || idx >= shortlisted.length) {
         const rawText = typeof item.text === 'string' ? item.text.trim() : '';
         violations.push(`invalid_source_index:${String(idx)}`);
+        hardViolations.push(`invalid_source_index:${String(idx)}`);
         rejectedByGrounding.push({ text: rawText, reason: `invalid_source_index:${String(idx)}` });
         continue;
       }
       if (seenIndices.has(idx)) {
+        // Recoverable: prune the duplicate and keep evaluating if enough facts survive.
         const srcText = candidateText(shortlisted[idx]);
         violations.push(`duplicate_source_index:${idx}`);
         rejectedByGrounding.push({ text: srcText, reason: `duplicate_source_index:${idx}` });
@@ -1116,6 +1139,7 @@ export async function curateArticleWithAi(
       // rather than silently substituting or accepting paraphrased prose.
       if (typeof item.text === 'string' && item.text.trim().length > 0 && !isVerbatimMatch(item.text, canonicalText)) {
         violations.push(`non_verbatim:${idx}`);
+        hardViolations.push(`non_verbatim:${idx}`);
         rejectedByGrounding.push({ text: item.text.trim(), reason: 'non_verbatim' });
         continue;
       }
@@ -1133,6 +1157,7 @@ export async function curateArticleWithAi(
       }
 
       if (effectiveHookText && hasContentOverlap(canonicalText, effectiveHookText, input.articleTitle)) {
+        // Recoverable: prune the hook-overlapping card instead of discarding the whole deck.
         violations.push(`hook_overlap:${idx}`);
         rejectedByGrounding.push({ text: canonicalText, reason: 'hook_overlap' });
         continue;
@@ -1165,6 +1190,14 @@ export async function curateArticleWithAi(
         rejectedByGrounding,
       };
     }
+    if (hardViolations.length > 0) {
+      return {
+        kind: 'invalid',
+        violations,
+        fallbackReason: 'validation_failed',
+        rejectedByGrounding,
+      };
+    }
     if (accepted.length > MAX_FACTS) {
       violations.push(`deck_cap_exceeded:${accepted.length}>${MAX_FACTS}`);
       return {
@@ -1188,9 +1221,15 @@ export async function curateArticleWithAi(
 
     const contextViolation = validateNarrativeContext(effectiveHookText, accepted, input.articleTitle);
     if (contextViolation !== null) {
-      violations.push(`card ${contextViolation.cardIndex} ${contextViolation.reason}:${contextViolation.detail}`);
+      const badCard = accepted[contextViolation.cardIndex];
+      const badSnippet = badCard ? badCard.text.slice(0, 80) : '';
+      const badRef = badCard ? ` [candidate ${badCard.sourceCandidateIndex}]` : '';
+      violations.push(
+        `card ${contextViolation.cardIndex}${badRef} ${contextViolation.reason}:${contextViolation.detail}` +
+          (badSnippet ? ` ("${badSnippet}")` : '')
+      );
       rejectedByGrounding.push({
-        text: accepted[contextViolation.cardIndex]?.text ?? '',
+        text: badCard?.text ?? '',
         reason: `${contextViolation.reason}:${contextViolation.detail}`,
       });
       return {
@@ -1202,12 +1241,9 @@ export async function curateArticleWithAi(
     }
 
     if (violations.length > 0) {
-      return {
-        kind: 'invalid',
-        violations,
-        fallbackReason: 'validation_failed',
-        rejectedByGrounding,
-      };
+      console.log(
+        `[AiCurator] "${input.articleTitle}" pruned ${violations.length} recoverable item(s) and kept ${accepted.length} valid facts: ${violations.join('; ')}`
+      );
     }
 
     return {
@@ -1241,13 +1277,31 @@ export async function curateArticleWithAi(
       };
     }
     if (attempt.kind === 'invalid_json') {
-      return {
-        usedLlm: false,
-        skippedByLlm: false,
-        facts: [],
-        rejectedByGrounding: [],
-        fallbackReason: 'invalid_json_response',
-      };
+      console.log(`[AiCurator] invalidJson: "${input.articleTitle}" attempt ${arcAttempt + 1}`);
+      if (arcAttempt === 1) {
+        return {
+          usedLlm: false,
+          skippedByLlm: false,
+          facts: [],
+          rejectedByGrounding: [],
+          fallbackReason: 'invalid_json_response',
+        };
+      }
+      const jsonRepairPrompt = [
+        basePrompt,
+        'Previous response was not valid JSON. Return ONLY one complete, valid JSON object matching the schema with no markdown fences, no commentary, and no `text` field.',
+      ].join('\n\n');
+      call = await invokeAdapterWithGuard(jsonRepairPrompt);
+      if (!call.ok) {
+        return {
+          usedLlm: false,
+          skippedByLlm: false,
+          facts: [],
+          rejectedByGrounding: [],
+          fallbackReason: call.fallbackReason,
+        };
+      }
+      continue;
     }
     if (attempt.kind === 'ok') {
       return {

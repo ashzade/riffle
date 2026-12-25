@@ -1123,6 +1123,8 @@ export async function fetchWikipediaCard(
     let finalHookText = hookSnippet;
     let usedLlmForCard = false;
     let curationProvider: 'local' | 'gemini' | 'deterministic' = 'deterministic';
+    let curationFallbackReason: string | undefined;
+    const skipOnAiFailure = /^(1|true|yes)$/i.test((process.env.AI_CURATION_SKIP_ON_FAILURE || '').trim());
     if (isAiCurationEnabled() && pipeline.shortlisted.length >= MIN_FACTS) {
       const aiResult = await curateArticleWithAi({
         articleTitle: canonicalTitle,
@@ -1154,12 +1156,13 @@ export async function fetchWikipediaCard(
         if (validated.facts.length >= MIN_FACTS) {
           usedLlmForCard = true;
           if (aiResult.hookText) {
-            finalHookText = aiResult.hookText;
+            finalHookText = boundHookText(aiResult.hookText, 45, 260, canonicalTitle);
           }
           curationProvider = getLocalLlmBaseUrl() ? 'local' : 'gemini';
           console.log(`[AiCurator] "${canonicalTitle}" curated ${validated.facts.length} facts via LLM (${curationProvider}).`);
           finalFacts = validated.facts;
         } else {
+          curationFallbackReason = `anchor_validation_failed:${validated.facts.length}`;
           console.log(
             `[AiCurator] "${canonicalTitle}" deterministic fallback: ${validated.facts.length} fact(s) survived anchor validation (< MIN_FACTS=${MIN_FACTS})`
           );
@@ -1169,15 +1172,25 @@ export async function fetchWikipediaCard(
         // usedLlm=false with a fallbackReason; without this line the deck
         // silently degrades to deterministic selection and the cause is
         // undiagnosable from logs.
+        curationFallbackReason =
+          aiResult.fallbackReason ?? (aiResult.usedLlm ? 'too_few_grounded_facts' : 'usedLlm=false');
         console.log(
-          `[AiCurator] "${canonicalTitle}" deterministic fallback: ${aiResult.fallbackReason ?? (aiResult.usedLlm ? 'too_few_grounded_facts' : 'usedLlm=false')}`
+          `[AiCurator] "${canonicalTitle}" deterministic fallback: ${curationFallbackReason}`
         );
       }
+      if (!usedLlmForCard && skipOnAiFailure && !/^llm_(?:error|cooldown|unavailable)/.test(curationFallbackReason || '')) {
+        console.log(
+          `[AiCurator] Skipping "${canonicalTitle}" (AI_CURATION_SKIP_ON_FAILURE=true, reason=${curationFallbackReason})`
+        );
+        return null;
+      }
     } else if (pipeline.shortlisted.length < MIN_FACTS) {
+      curationFallbackReason = `shortlist_too_small:${pipeline.shortlisted.length}`;
       console.log(
         `[AiCurator] "${canonicalTitle}" AI not attempted: shortlisted=${pipeline.shortlisted.length} < MIN_FACTS=${MIN_FACTS}`
       );
     } else {
+      curationFallbackReason = 'ai_curation_disabled';
       console.log(
         `[AiCurator] "${canonicalTitle}" AI disabled: ENABLE_AI_SNIPPET_CURATION=${process.env.ENABLE_AI_SNIPPET_CURATION ?? '<unset>'}, GEMINI_API_KEY=${process.env.GEMINI_API_KEY ? 'set' : '<unset>'}, AI_CURATION_LOCAL_URL=${process.env.AI_CURATION_LOCAL_URL ? 'set' : '<unset>'}`
       );
@@ -1258,6 +1271,7 @@ export async function fetchWikipediaCard(
         parentCategory,
         curationProvider,
         usedLlm: usedLlmForCard,
+        ...(curationFallbackReason && !usedLlmForCard ? { curationFallbackReason } : {}),
         disputeLabel: detectDisputeLabel(displayTitle, rawSummaryText, meta?.categories) ?? undefined,
         contentNote: eligibility.contentNote ?? undefined,
         // V1 gap F-03: the archive row keeps the signals the safety gate ran

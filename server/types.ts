@@ -47,6 +47,8 @@ export interface RiffleCardMetadata {
   /** Whether LLM curation produced the deck facts and which provider ran. */
   curationProvider?: 'local' | 'gemini' | 'deterministic';
   usedLlm?: boolean;
+  /** Exact reason LLM curation did not produce the deck (queryable in Postgres). */
+  curationFallbackReason?: string;
   // Pre-narrated source provenance (docs/pre-narrated-sources-plan.md §1):
   // lets the dead-media re-resolution pass re-fetch from the originating
   // source instead of burning the YouTube/Smithsonian cascade.

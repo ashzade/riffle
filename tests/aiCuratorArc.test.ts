@@ -338,3 +338,98 @@ test('validateLlmFacts preserves a valid declared arcStage, drops reused hook in
   );
   assert.equal(fallback.facts[0].arcStage, 'background');
 });
+
+test('recoverable duplicate index, hook overlap, and invalid hook are pruned instead of discarding a valid deck', async () => {
+  const withDup = await run([JSON.stringify({
+    skip: false,
+    hook: { sourceCandidateIndex: 99 }, // out-of-range hook -> fall back to leadSummary
+    facts: [
+      ...TEXTS.map((_text, i) => ({
+        sourceCandidateIndex: i,
+        label: 'FACT',
+        arcStage: VALID[i],
+      })),
+      { sourceCandidateIndex: 1, label: 'FACT', arcStage: 'background' }, // duplicate
+    ],
+  })]);
+  assert.equal(withDup.res.usedLlm, true);
+  assert.equal(withDup.res.facts.length, 6);
+  assert.equal(withDup.res.hookText, undefined, 'invalid hook falls back to leadSummary');
+  assert.ok(withDup.res.rejectedByGrounding.some((r) => r.reason === 'invalid_hook_index:99'));
+  assert.ok(withDup.res.rejectedByGrounding.some((r) => r.reason === 'duplicate_source_index:1'));
+  assert.equal(withDup.calls.n, 1, 'no wasted retry when surviving deck is valid');
+
+  const leadOverlapInput = {
+    articleTitle: 'Test Lighthouse',
+    leadSummary: TEXTS[0],
+    candidates: CANDIDATES,
+  };
+  const overlapRun = await run([JSON.stringify({
+    skip: false,
+    facts: TEXTS.map((_text, i) => ({
+      sourceCandidateIndex: i,
+      label: 'FACT',
+      arcStage: VALID[i],
+    })),
+  })], leadOverlapInput);
+  assert.match(overlapRun.calls.prompts[0], /OVERLAPS_LEAD/);
+  assert.equal(overlapRun.res.usedLlm, true);
+  assert.equal(overlapRun.res.facts.length, 5);
+  assert.ok(overlapRun.res.rejectedByGrounding.some((r) => r.reason === 'hook_overlap'));
+});
+
+test('invalid JSON on attempt 1 triggers one strict-JSON repair retry', async () => {
+  const { res, calls } = await run(['not valid json {{{', payload(VALID)]);
+  assert.equal(calls.n, 2);
+  assert.match(calls.prompts[1], /not valid JSON/i);
+  assert.equal(res.usedLlm, true);
+  assert.equal(res.facts.length, 6);
+});
+
+test('validateNarrativeContext catches cold event/situation references and repair prompt names failing candidate index', async () => {
+  const coldGrant = validateNarrativeContext(
+    'Ulysses S. Grant served as the 18th president of the United States from 1869 to 1877.',
+    [
+      { text: 'Although Grant had won the battle, the situation was little changed.' },
+    ],
+    'Ulysses S. Grant'
+  );
+  assert.ok(coldGrant);
+  assert.equal(coldGrant!.reason, 'unintroduced_context');
+  assert.equal(coldGrant!.detail, 'the battle');
+
+  // Locally qualified form passes.
+  assert.equal(
+    validateNarrativeContext(
+      'Ulysses S. Grant served as the 18th president of the United States from 1869 to 1877.',
+      [
+        { text: 'In April 1862, Grant led Union forces in the battle of Shiloh in Tennessee.' },
+      ],
+      'Ulysses S. Grant'
+    ),
+    null
+  );
+
+  // Repair prompt names the exact failing candidate index.
+  const badTexts = [
+    ...TEXTS.slice(0, 5),
+    'Later, divers recovered the crisis notes from the northern coast.',
+  ];
+  const badCandidates: ScoredCandidate[] = badTexts.map((text, i) => ({
+    text, score: 5 + i, label: 'FACT', labelSource: 'default',
+    sectionTitle: 'History', sourceKind: 'wikipedia_html', features: FEATURES, sourceOrder: i,
+  }));
+  const badPayload = JSON.stringify({
+    skip: false,
+    facts: badTexts.map((_t, i) => ({ sourceCandidateIndex: i, label: 'FACT', arcStage: VALID[i] })),
+  });
+  const repair = await run([badPayload, badPayload], {
+    articleTitle: 'Test Lighthouse',
+    leadSummary: 'A remote beacon built above northern cliffs.',
+    candidates: badCandidates,
+  });
+  assert.equal(repair.calls.n, 2);
+  assert.match(repair.calls.prompts[1], /\[candidate 5\]/);
+  assert.equal(repair.res.usedLlm, false);
+  assert.equal(repair.res.fallbackReason, 'unintroduced_context');
+});
