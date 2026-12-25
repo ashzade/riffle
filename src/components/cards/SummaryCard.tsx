@@ -548,7 +548,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
 
   return (
     <article
-      className={`relative w-full h-full flex flex-col items-stretch justify-stretch px-4 sm:px-6 pt-[4.25rem] sm:pt-[4.5rem] pb-4 sm:pb-6 overflow-hidden ${getCategoryGradient(topic.category)}`}
+      className={`relative w-full h-full flex flex-col items-stretch justify-stretch px-4 sm:px-6 pt-4 sm:pt-6 pb-4 sm:pb-6 overflow-hidden ${getCategoryGradient(topic.category)}`}
     >
       <div className="relative z-10 w-full max-w-xl mx-auto h-full bg-white rounded-[24px] sm:rounded-[28px] shadow-[0_12px_32px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden select-none">
         <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 sm:px-7 pt-5 sm:pt-6 pb-2 flex flex-col">

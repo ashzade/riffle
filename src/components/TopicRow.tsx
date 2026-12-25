@@ -635,7 +635,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   // deck, rendered as a direct child of the section below so it is not
   // trapped by the inner wrapper's slide-in transform. Wide branches keep
   // their per-card badges inside the cards.
-  const fixedTopicBadge = !isWide && isActiveTopic
+  const fixedTopicBadge = !isWide && isActiveTopic && activeSlideCard?.cardType !== 'summary'
     ? topic.disputeLabel ? (
         <DisputeLabel label={topic.disputeLabel} variant="pill" />
       ) : (() => {
