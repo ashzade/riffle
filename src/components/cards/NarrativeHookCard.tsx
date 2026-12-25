@@ -480,7 +480,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 topicLeadImage={topic?.leadImage}
                 topicLeadAttribution={topic?.leadAttribution}
                 wideLayout={true}
-                topLeftBadge={overlayTopicBadge}
               />
             </div>
 
@@ -522,12 +521,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     // TABLET-PORTRAIT MODE B: Framed Text-Only Card
     return (
       <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-6 pb-6 min-h-0 select-none overflow-hidden">
-        {overlayTopicBadge && (
-          <div className="w-full flex items-center justify-start shrink-0">
-            {overlayTopicBadge}
-          </div>
-        )}
-
         <div className="w-full min-h-0 bg-white rounded-[28px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 flex flex-col overflow-hidden">
           <div className={`min-h-0 overflow-y-auto no-scrollbar flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'}`}>
             {kicker && !feedReason && (
@@ -581,7 +574,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             onMediaReplaced={onMediaReplaced}
               topicLeadImage={topic?.leadImage}
               topicLeadAttribution={topic?.leadAttribution}
-              topLeftBadge={overlayTopicBadge}
           />
         </div>
 
@@ -654,11 +646,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         </div>
       </div>
 
-      {overlayTopicBadge && (
-        <div className="absolute top-3 left-3 md:top-4 md:left-4 z-20 max-w-[calc(100%-4.75rem)] min-h-11 md:min-h-9 flex items-center pointer-events-none select-none">
-          {overlayTopicBadge}
-        </div>
-      )}
     </article>
   );
 };

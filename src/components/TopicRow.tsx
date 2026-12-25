@@ -11,6 +11,8 @@ import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia 
 import { getFeedConfig } from '../config/feedConfig';
 import { useLayoutMode } from '../hooks/useLayoutMode';
 import { TopBar } from './TopBar';
+import { DisputeLabel } from './DisputeLabel';
+import { formatAssociatedTopicLabel } from '../utils/categoryCadence';
 import {
   collectUpcomingMediaUrls,
   DEFAULT_PREFETCH_COUNT,
@@ -629,6 +631,26 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       !(activeFactIndex > 0 && activeSlideSuppressMedia) &&
       !failedMediaCardIds.has(activeSlideCard.id)
   );
+  // Deck-level fixed badge (mobile + tablet-portrait only): one per active
+  // deck, rendered as a direct child of the section below so it is not
+  // trapped by the inner wrapper's slide-in transform. Wide branches keep
+  // their per-card badges inside the cards.
+  const fixedTopicBadge = !isWide && isActiveTopic
+    ? topic.disputeLabel ? (
+        <DisputeLabel label={topic.disputeLabel} variant="pill" />
+      ) : (() => {
+        const label = formatAssociatedTopicLabel(topic.category);
+        return label ? (
+          <span
+            title={label}
+            className="inline-flex items-center h-11 md:h-9 px-4 max-w-full rounded-full border border-[#10231A]/10 bg-[#F7F5EE]/95 backdrop-blur font-sans font-medium text-[12px] text-[#10231A] tracking-[0.01em] shadow-[0_2px_10px_rgba(16,35,26,0.12)]"
+          >
+            <span className="min-w-0 truncate leading-normal">{label}</span>
+          </span>
+        ) : null;
+      })()
+    : null;
+
   const innerWrapperStyle: React.CSSProperties | undefined =
     hasTopBar && !activeSlideIsMediaMode
       ? {
@@ -648,6 +670,11 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       <h2 id={`deck-heading-${topic.id}`} className="sr-only">
         {topic.displayName}
       </h2>
+      {fixedTopicBadge && (
+        <div className="fixed top-3 left-3 md:top-4 md:left-4 z-[60] max-w-[calc(100%-4.75rem)] min-h-11 md:min-h-9 flex items-center pointer-events-none select-none">
+          {fixedTopicBadge}
+        </div>
+      )}
       <div
         className={`w-full h-full flex flex-col justify-between ${
           hasTopBar && !activeSlideIsMediaMode ? '' : 'bg-[#F7F5EE]'
