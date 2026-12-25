@@ -5,10 +5,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import net from 'node:net';
-import { promisify } from 'node:util';
-
 import { parseBaseline } from '../scripts/lib/a11y-baseline.mjs';
 import { requireBrowserFor } from './browserGate.ts';
 
@@ -24,7 +22,6 @@ import { requireBrowserFor } from './browserGate.ts';
 //      injects before navigation reports every page clean.
 //   3. Nothing may depend on which machine runs it. Browser-backed tests declare that dependency and
 //      skip with a reason locally, and fail under CI, where a skip would be a quiet hole.
-const execFileAsync = promisify(execFile);
 const REPO = path.resolve('.');
 const GATE = path.join(REPO, 'scripts', 'a11y-audit.sh');
 // The probe lives in tests/browserGate.ts so this suite and tests/a11yZoom.test.ts cannot diverge again
@@ -32,23 +29,26 @@ const GATE = path.join(REPO, 'scripts', 'a11y-audit.sh');
 const requireBrowser = (t: { skip(m?: string): void }, why: string): boolean => requireBrowserFor(t, why);
 
 async function runGate(env: Record<string, string> = {}): Promise<{ status: number; out: string }> {
-  try {
-    const { stdout, stderr } = await execFileAsync('bash', [GATE], {
-      cwd: REPO,
-      timeout: 240_000,
-      maxBuffer: 8 * 1024 * 1024,
-      // The motion (e09s02), heading (e08s01), and no-drag (e08s02) passes need a live reader path
-      // to measure; these tests serve static fixtures
-      // that have none, and a pass that measured nothing correctly exits 1. They grade the a11y rules,
-      // not those passes, so they opt out explicitly. A per-test env can still override this.
-      env: { ...process.env, A11Y_MOTION_PROBE: '0', A11Y_HEADING_PROBE: '0', A11Y_NODRAG_PROBE: '0', ...env },
-    });
-    return { status: 0, out: `${stdout}${stderr}` };
-  } catch (err) {
-    const e = err as { code?: number; status?: number; stdout?: string; stderr?: string };
-    const status = typeof e.status === 'number' ? e.status : typeof e.code === 'number' ? e.code : -1;
-    return { status, out: `${e.stdout ?? ''}${e.stderr ?? ''}` };
-  }
+  // Spawn detached and kill the process *group* on timeout: execFile's timeout kills only the
+  // bash wrapper, leaving the node runner (and its Chromium) alive on the CDP port — the
+  // orphaned-browser half of the a11yGate hang. A group kill takes the whole tree down.
+  const child = spawn('bash', [GATE], {
+    cwd: REPO,
+    detached: true,
+    env: { ...process.env, A11Y_MOTION_PROBE: '0', A11Y_HEADING_PROBE: '0', A11Y_NODRAG_PROBE: '0', ...env },
+  });
+  let out = '';
+  child.stdout?.on('data', (d: Buffer) => { out += d.toString(); });
+  child.stderr?.on('data', (d: Buffer) => { out += d.toString(); });
+  const timer = setTimeout(() => {
+    try { process.kill(-child.pid!, 'SIGKILL'); } catch { /* already gone */ }
+  }, 240_000);
+  const status = await new Promise<number>((resolve) => {
+    child.once('error', () => resolve(-1));
+    child.once('exit', (code) => resolve(typeof code === 'number' ? code : -1));
+  });
+  clearTimeout(timer);
+  return { status, out };
 }
 
 type FixtureRoute = { contentType: string; body: string; base64?: boolean };
@@ -67,6 +67,9 @@ function fixtureServer(file: string, routes: Record<string, FixtureRoute> = {}):
       }
       res.writeHead(200, { 'content-type': 'text/html' }).end(html);
     });
+    // No keep-alive: close() must not wait on Chrome's idle sockets after the gate ends,
+    // or the test file's event loop stays open past the last assertion.
+    server.keepAliveTimeout = 0;
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address();
       const port = typeof addr === 'object' && addr ? addr.port : 0;
@@ -848,7 +851,10 @@ test('the local preflight and CI both run the gate', () => {
     scripts: Record<string, string>;
   };
   assert.match(pkg.scripts['a11y:audit'] ?? '', /a11y-audit\.sh/, 'a11y:audit must invoke the gate');
-  assert.match(pkg.scripts.check ?? '', /a11y:audit/, 'npm run check must include the gate');
+  assert.match(pkg.scripts.check ?? '', /scripts\/check\.sh/, 'npm run check must boot its own server via scripts/check.sh');
+  const checkScript = fs.readFileSync(path.join(REPO, 'scripts', 'check.sh'), 'utf-8');
+  assert.match(checkScript, /npm run a11y:audit/, 'check.sh must include the gate');
+  assert.match(checkScript, /tsx server\.ts/, 'check.sh must boot the server it audits');
 
   const ci = fs.readFileSync(path.join(REPO, '.github', 'workflows', 'ci.yml'), 'utf-8');
   const lines = ci.split('\n');

@@ -350,10 +350,26 @@ export function makeCdp(wsUrl) {
     }
     if (msg.method) for (const l of listeners) l(msg.method, msg.params);
   };
+  // Bounded: a handshake that neither opens nor errors (a stale browser answering the port,
+  // a half-open socket) would otherwise leave `await cdp.ready` pending with no timer behind it,
+  // and node:test reports that as a cancelled file with an empty event loop. The same applies to
+  // sends issued before the socket drops: reject the pending map on close/error instead of
+  // leaving callers to wait out their per-call timers on a dead transport.
+  const rejectPending = (err) => {
+    for (const { reject, timer } of pending.values()) { clearTimeout(timer); reject(err); }
+    pending.clear();
+  };
   const ready = new Promise((resolve, reject) => {
-    ws.onopen = resolve;
-    ws.onerror = () => reject(new Error('CDP websocket failed'));
+    const timer = setTimeout(() => reject(new Error('CDP websocket did not open in time')), 30000);
+    ws.onopen = () => { clearTimeout(timer); resolve(); };
+    // One error handler for both: `ready` and any in-flight sends fail together.
+    ws.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error('CDP websocket failed'));
+      rejectPending(new Error('CDP websocket failed'));
+    };
   });
+  ws.onclose = () => rejectPending(new Error('CDP websocket closed'));
   // `timeoutMs` is per-call because one CDP method can be a page navigation and another can be an
   // expression that drives a whole fixture: the attribution contract's open pass polls six runs and
   // legitimately outlives a request-level default. A single hard-coded ceiling there means the *transport*

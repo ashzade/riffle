@@ -12,7 +12,13 @@
 # Default DATA_DIR/LOG_DIR to a fresh mktemp dir per run; explicit overrides are still respected
 # and never deleted. Only script-created dirs are removed on exit.
 #
-# Usage: run-tests.sh [extra node --test flags]
+# A positional file argument scopes the run to exactly those files; with none, the whole
+# `tests/*.test.ts` glob runs. An explicit --test-timeout wins; otherwise a 300s ceiling is
+# injected so one hanging test cancels instead of holding the suite (and its tally guard)
+# for the runner's mercy. 300s clears the slowest legitimate browser gate measured on main
+# (an a11yGate viewport run at ~85s) while still bounding a dead run.
+#
+# Usage: run-tests.sh [extra node --test flags] [tests/<file>.test.ts ...]
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,12 +35,33 @@ fi
 # One merged trap: a second `trap` assignment would REPLACE this one and leak $OUT.
 trap 'rm -f "$OUT"; [ -n "$RUN_TMP" ] && rm -rf "$RUN_TMP"' EXIT
 
-# Captured to a file, then replayed. Process substitution (`> >(tee …)`) was the first attempt and it
-# races: the guard can read the file before tee has flushed, which turns a green suite into a
-# "no tally line" failure. The whole point of this script is to stop inventing flaky controls.
-DATA_DIR="$DATA_DIR" LOG_DIR="$LOG_DIR" node --import tsx --test "$@" tests/*.test.ts > "$OUT" 2>&1
-code=$?
-cat "$OUT"
+# Split flags from positional file arguments. A positional that is not an existing file is
+# left for node --test to reject, rather than silently widening the run back to the glob.
+FLAGS=""
+FILES=""
+HAS_TIMEOUT=0
+for arg in "$@"; do
+  case "$arg" in
+    --test-timeout|--test-timeout=*) HAS_TIMEOUT=1; FLAGS="$FLAGS $arg" ;;
+    -* ) FLAGS="$FLAGS $arg" ;;
+    *.test.ts) FILES="$FILES $arg" ;;
+    *) FLAGS="$FLAGS $arg" ;;
+  esac
+done
+if [ "$HAS_TIMEOUT" -eq 0 ]; then
+  FLAGS="--test-timeout=300000 $FLAGS"
+fi
+if [ -z "$FILES" ]; then
+  FILES="tests/*.test.ts"
+fi
+
+# Stream live through a real pipeline, then replay from the captured file for the guard. The
+# shell waits for tee to reach EOF before the guard runs, so the file is fully flushed — unlike
+# process substitution (`> >(tee …)`), whose race the previous capture-then-cat version avoided
+# by not streaming at all. $code comes from PIPESTATUS[0] (the test process), not tee.
+# shellcheck disable=SC2086
+DATA_DIR="$DATA_DIR" LOG_DIR="$LOG_DIR" node --import tsx --test $FLAGS $FILES 2>&1 | tee "$OUT"
+code=${PIPESTATUS[0]}
 
 node scripts/lib/tally-guard.mjs < "$OUT"
 guard=$?
