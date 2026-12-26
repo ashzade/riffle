@@ -205,7 +205,7 @@ for e in entries:
     if e.get("date"):
         lines.append(f"  date: {q(e['date'])}")
     lines.append(f"  severity: {e['severity']}")
-    lines.append(f"  priority: {e['priority']}")
+    lines.append(f"  priority: {q(e['priority'])}")
     lines.append(f"  scope: {q(e['scope'])}")
     lines.append(f"  summary: {q(e['summary'])}")
     lines.append(f"  status: {q(e['status'])}")

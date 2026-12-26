@@ -250,7 +250,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 text={cleanText}
                 layoutMode="tablet-portrait"
                 topLeftBadge={overlayTopicBadge}
-                contentNote={topic?.contentNote}
+                contentNote={topic?.contentNote ?? undefined}
               />
             </div>
           </div>
@@ -334,7 +334,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         <TextOnlyMediaPanel
           text={cleanText}
           layoutMode="mobile"
-          contentNote={topic?.contentNote}
+          contentNote={topic?.contentNote ?? undefined}
         />
       </div>
 

@@ -423,7 +423,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 text={displayExtract}
                 layoutMode="tablet-portrait"
                 topLeftBadge={overlayTopicBadge}
-                contentNote={topic?.contentNote}
+                contentNote={topic?.contentNote ?? undefined}
               />
             </div>
           </div>
@@ -518,7 +518,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         <TextOnlyMediaPanel
           text={displayExtract}
           layoutMode="mobile"
-          contentNote={topic?.contentNote}
+          contentNote={topic?.contentNote ?? undefined}
         />
       </div>
 

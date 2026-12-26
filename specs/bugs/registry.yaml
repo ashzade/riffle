@@ -5,7 +5,7 @@ bugs:
 - bug_id: '2026-11-25T15-27-22Z'
   date: '2026-11-25'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: 'scripts/ (vendored bigpowers runtime helpers)'
   summary: 'BUG — vendored `scripts/yaml-tools.py` is missing; five `bp-*` scripts cannot run'
   status: 'fixed — scripts/yaml-tools.py is tracked and used by bp-yaml-set.sh and scripts/lib/simple_yaml.py'
@@ -13,7 +13,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-25T15-27-22Z__bp-yaml-set-missing-yaml-tools.md
 - bug_id: '2026-11-25T16-40-00Z'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: 'general'
   summary: 'BUG — `docs/countable-story-format.md` is referenced by five skills but not shipped by bigpowers 2.96.1'
   status: 'open'
@@ -21,7 +21,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-25T16-40-00Z__countable-story-format-doc-missing.md
 - bug_id: '2026-11-27T13-18-08Z'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`src/components/media/RiffleMediaViewer.tsx` → `src/services/mediaSignal.ts` → `server/mediaIndex.ts`'
   summary: 'the client never sends media_report, so reports cannot evict an asset'
   status: 'fixed (2026-12-09 — fix/media-report-signal, tests/mediaReportSignal.test.ts)'
@@ -29,7 +29,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md
 - bug_id: '2026-11-27T14-08-58Z'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/run-story-verify.sh` + `scripts/lib/extract-story-verify.py` + `scripts/lib/plan-consistency-check.sh`'
   summary: 'a shipped story that follows the e45s06 ledger is never gated by run-story-verify'
   status: 'open-vendored-helper'
@@ -37,7 +37,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-27T14-08-58Z__story-verify-gate-skips-ledger-stories.md
 - bug_id: '2026-11-27T15-26-00Z'
   severity: low
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/lib/completeness-critic.sh` (vendored bigpowers helper) vs `specs/state.yaml`'
   summary: 'completeness-critic looks for `active_story:`, this repo writes `active_story_id:`'
   status: 'open'
@@ -45,7 +45,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-27T15-26-00Z__completeness-critic-reads-a-state-key-this-repo-never-writes.md
 - bug_id: '2026-11-27T17-02-00Z'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`src/services/mediaSuppression.ts` `reportMediaToServer()` + `src/components/media/RiffleMediaViewer.tsx` `handleReportMedia` / `handleSheetReport`'
   summary: 'the reported confirmation promises a global hide the client never confirmed'
   status: 'open'
@@ -53,7 +53,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-27T17-02-00Z__reported-confirmation-promises-an-unconfirmed-global-write.md
 - bug_id: '2026-11-27T17-03-00Z'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`src/components/media/RiffleMediaViewer.tsx` — sheet control `:965`, panel control `:1336`'
   summary: 'the report disclosure lives only in a tooltip, and this product is touch-first'
   status: 'open'
@@ -61,7 +61,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-27T17-03-00Z__report-disclosure-is-title-only-on-touch-devices.md
 - bug_id: '2026-11-27T17-40-00Z'
   severity: high
-  priority: P2
+  priority: 'P2'
   scope: '`tests/fixtures/attributionContract.entry.tsx` — `__e03s02Open()` / `__e03s02Swap()`'
   summary: 'the attribution fixture trusts a 60 ms sleep, and the land gate caught it'
   status: 'fixed on `fix/e03s03-report-affordance-clarity`, three commits after the red gate.'
@@ -69,7 +69,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-27T17-40-00Z__attribution-fixture-waits-on-fixed-sleeps.md
 - bug_id: '2026-11-27T22-20-00Z'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`src/index.css:20` (`--color-paper`), `src/index.css:35` (`--paper`), `src/App.tsx:1353`'
   summary: 'the cream page ground is waived by a detector rule, and until now nothing owned the waiver'
   status: 'open — waiver scoped and reasoned; the page-world decision is unowned'
@@ -77,7 +77,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md
 - bug_id: '2026-11-28T13-52-23Z'
   severity: low
-  priority: P2
+  priority: 'P2'
   scope: 'general'
   summary: '"the land command is blocked" was my misdiagnosis'
   status: 'resolved (the report was wrong) — one sharp edge left open, see *Surviving defect*'
@@ -85,7 +85,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-28T13-52-23Z__land-branch-commits-on-main-are-blocked-by-the-guard.md
 - bug_id: '2026-11-28T14-40-00Z'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: 'general'
   summary: 'the release record cited a mutation battery that could not be re-run'
   status: 'fixed — 26 tracked controls biting; the count in the docs is now a\'
@@ -93,7 +93,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-28T14-40-00Z__release-record-cited-an-untracked-mutation-battery.md
 - bug_id: '2026-11-28T17-05-00Z'
   severity: p2
-  priority: P2
+  priority: 'P2'
   scope: 'general'
   summary: 'the wide-layout fan labels sit below the legibility floor, and no gate can see it'
   status: 'closed by e01s03. The four `clamp(9px,0.9vw,12px)` labels are gone — three became `FanRibs` decoration and the front cards label is a fixed 11px — measured at 1200×900 with `FEED_AUDIT_WIDTH=1200 npm run feed:audit`, exit 0.'
@@ -101,7 +101,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-28T17-05-00Z__wide-layout-fan-labels-sit-below-the-legibility-floor.md
 - bug_id: '2026-11-28T17-40-00Z'
   severity: p3
-  priority: P2
+  priority: 'P2'
   scope: 'general'
   summary: 'tiny-text and the legibility floor disagree about the category link'
   status: 'open.'
@@ -109,7 +109,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-28T17-40-00Z__tiny-text-and-the-legibility-floor-disagree-about-the-category-link.md
 - bug_id: '2026-11-28T19-05-00Z'
   severity: p1
-  priority: P2
+  priority: 'P2'
   scope: '`package.json` test scripts / `node --test`'
   summary: '`npm test` exits 0 when tests are cancelled'
   status: 'fixed'
@@ -117,7 +117,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-28T19-05-00Z__npm-test-exits-0-when-tests-are-cancelled.md
 - bug_id: '2026-11-28T22-10-00Z'
   severity: high
-  priority: P2
+  priority: 'P2'
   scope: 'general'
   summary: 'the attribution contract cancelled its own tests on CI'
   status: 'fixed at 71f8a2f (main), CI run 46195902296 green'
@@ -125,7 +125,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-28T22-10-00Z__attribution-contract-cancelled-its-own-tests-on-ci.md
 - bug_id: '2026-11-29T04-00-00Z'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: 'general'
   summary: 'the SSRF guard resolves separately from the fetch it protects'
   status: 'open'
@@ -133,7 +133,7 @@ bugs:
   file: specs/bugs/BUG-2026-11-29T04-00-00Z__ssrf-guard-resolves-separately-from-fetch.md
 - bug_id: '2026-11-29T21-40-00Z'
   severity: high
-  priority: P2
+  priority: 'P2'
   scope: 'general'
   summary: 'the status seeder deleted the keys it did not own'
   status: 'REOPENED 2026-12-02 — the top-level fix holds; the same defect recurs one level down, at per-story keys (see Recurrence)'
@@ -142,7 +142,7 @@ bugs:
 - bug_id: '2026-11-29T23-05-00Z'
   date: '2026-11-29'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/land-branch.sh`, `scripts/lib/fail-open-detect.sh`, `specs/epics/archive/e01-feed-design-completion/`'
   summary: 'two verification gates could not fail: the land never archived a capsule, and negated story gates were never run'
   status: 'fixed'
@@ -151,7 +151,7 @@ bugs:
 - bug_id: '2026-11-30T01-10-00Z'
   date: '2026-11-30'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/land-branch.sh`, `scripts/record-cycle-time.sh`, `specs/metrics/cycle-times.yaml`'
   summary: 'the squash land erased the attribution the delivery ledger depends on'
   status: 'fixed'
@@ -160,7 +160,7 @@ bugs:
 - bug_id: '2026-11-30T02-00-00Z'
   date: '2026-11-30'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/sync-bugs-registry.sh`, `specs/bugs/registry.yaml`, `specs/bugs/BUG-*.md`'
   summary: 'the bug registry rebuilder deleted the registry it was meant to keep'
   status: 'fixed — scripts/test-sync-bugs-registry.sh (red on the pre-fix script); registry rebuilds 21/21 from markdown'
@@ -169,7 +169,7 @@ bugs:
 - bug_id: '2026-11-30T02-05-00Z'
   date: '2026-11-30'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/lib/golden-suite-gates.sh`, `scripts/lib/golden-suite-report.sh`'
   summary: 'ten golden gates ran nothing and reported a verdict anyway'
   status: 'fixed — scripts/test-golden-gate-runner.sh (assertions (e) and (f))'
@@ -178,7 +178,7 @@ bugs:
 - bug_id: '2026-11-30T15-00-00Z'
   date: '2026-11-30'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/lib/golden-suite-gates.sh`, `scripts/check-spec-version-gap.sh`, `scripts/golden-g12-status-consistency.sh`, `.gitignore`'
   summary: 'twenty-five golden gates assert bigpowers facts this repository is not'
   status: 'fixed — dependencies are declared in the registry (`|dep=`) and two genuine defects the noise was hiding are repaired'
@@ -187,7 +187,7 @@ bugs:
 - bug_id: '2026-11-30T15-10-00Z'
   date: '2026-11-30'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`package.json` (overrides, `@sentry/node`), `package-lock.json`'
   summary: 'the production tree carried 26 advisories; two were unfixable and one advisory entry was wrong'
   status: 'fixed — `npm audit --omit=dev` is clean; the audit gate is green'
@@ -196,7 +196,7 @@ bugs:
 - bug_id: '2026-11-30T15-20-00Z'
   date: '2026-11-30'
   severity: medium
-  priority: P1
+  priority: 'P1'
   scope: '`AGENTS.md` (Land (solo) row, Workspace Facts)'
   summary: 'AGENTS.md told agents to land with a copy that predates every land fix'
   status: 'fixed — the documented command is now `bash scripts/land-branch.sh`'
@@ -205,7 +205,7 @@ bugs:
 - bug_id: '2026-11-30T15-30-00Z'
   date: '2026-11-30'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/lib/trace-stories.py`, `scripts/test-trace-strict.sh`'
   summary: 'the traceability gate dirtied the tree every time it ran'
   status: 'fixed — the stamp is content-derived and the harness asserts idempotence'
@@ -214,7 +214,7 @@ bugs:
 - bug_id: '2026-12-01T01-02-42Z'
   date: '2026-12-01'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`index.html`, `specs/adr/ADR-0001-accessibility-posture.md`, `specs/product/SCOPE_LATEST.yaml`'
   summary: 'the feed disables zoom, and no i02 obligation owns fixing it'
   status: 'partially fixed — the planning gap is closed (obligation 11 added, owned by e06); the tag itself is unfixed and awaits an e06 story'
@@ -223,7 +223,7 @@ bugs:
 - bug_id: '2026-12-01T11-00-00Z'
   date: '2026-12-01'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`tests/fixtures/attributionContract.entry.tsx`, `tests/fixtures/attributionTimings.ts`'
   summary: 'the attribution contracts first click was lost, and it starved the runs behind it'
   status: 'fixed — readiness is published after commit, and each run gets its own slice of the pass'
@@ -232,7 +232,7 @@ bugs:
 - bug_id: '2026-12-01T11-30-00Z'
   date: '2026-12-01'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`tests/postDeploySmoke.test.ts`'
   summary: 'the smoke gave up on a server that was still inside its own boot budget'
   status: 'fixed — the boot ceiling is pinned and the wait is arithmetic on it'
@@ -241,7 +241,7 @@ bugs:
 - bug_id: '2026-12-01T15-00-00Z'
   date: '2026-12-01'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/record-cycle-time.sh` (`append`, and the `--exec-file` write path), `scripts/yaml-tools.py` (the serializer it delegates to), `scripts/bp-timing.sh` (same reflow through the same writer)'
   summary: 'record-cycle-time.sh reflows the files it writes and calls a commit burst "effort"'
   status: 'open — worked around by hand in `feat(a11y)`; the writer itself is unfixed'
@@ -250,7 +250,7 @@ bugs:
 - bug_id: '2026-12-01T15-40-00Z'
   date: '2026-12-01'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/a11y-audit.sh`, `scripts/lib/a11y-axe-page.js`; affects ADR-0001 obligation 1 (body text 4.5:1) and e05s02s baseline'
   summary: 'the a11y gate cannot grade contrast on the live feed, so a green run would not prove AA'
   status: 'fixed — measured from pixels on the live app; the 3.02:1 flagship finding is now carried by'
@@ -259,7 +259,7 @@ bugs:
 - bug_id: '2026-12-01T16-00-00Z'
   date: '2026-12-01'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/lib/a11y-audit-run.mjs` (drive phase, required-surface check), `scripts/lib/a11y-contrast-page.js`'
   summary: 'the gate never grades below-the-fold surfaces on mobile'
   status: 'fixed — the drive phase now moves the axis the page answers, targets are scoped per viewport, and a surface promised but not graded fails the run'
@@ -268,7 +268,7 @@ bugs:
 - bug_id: '2026-12-01T16-05-00Z'
   date: '2026-12-01'
   severity: low
-  priority: P3
+  priority: 'P3'
   scope: '`scripts/validate-doctrine.sh` (vendored `bp-manual-utility` helper, run by hand)'
   summary: 'validate-doctrine.sh aborts on an empty skills/ directory'
   status: 'open — found while looking for a green run to compare e05s02 against'
@@ -277,7 +277,7 @@ bugs:
 - bug_id: '2026-12-01T16-10-00Z'
   date: '2026-12-01'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/golden-g10-trace-anti-vacuity.sh`, missing `specs/verifications/fixtures/trace-vacuous/`'
   summary: 'the trace anti-vacuity golden has no fixture, so it cannot run'
   status: 'open — found by verify-work for e05s02, reproduced identically at `main`'
@@ -286,7 +286,7 @@ bugs:
 - bug_id: '2026-12-01T16-15-00Z'
   date: '2026-12-01'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/a11y-audit.sh:50` (`A11Y_AUDIT_TARGETS`), `scripts/lib/a11y-audit-run.mjs` (named-surface grading)'
   summary: 'the flagship target is a class string that e06 is paid to change'
   status: 'fixed — targets accept `text:<copy>` and both defaults are anchored by copy'
@@ -295,7 +295,7 @@ bugs:
 - bug_id: '2026-12-01T18-00-00Z'
   date: '2026-12-01'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/lib/trace-stories.py` (`heuristic_match`), `specs/traceability-matrix.json`, `specs/codebase-wiki/`'
   summary: 'the traceability file heuristic linked prose and substring coincidences'
   status: 'fixed — whole-token matching, stopword filter, prose paths excluded, precision asserted both ways'
@@ -304,7 +304,7 @@ bugs:
 - bug_id: '2026-12-01T19-00-00Z'
   date: '2026-12-01'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/land-branch.sh` (trailer carrying), `scripts/lib/git-hours.sh` (`partition`), `scripts/record-cycle-time.sh`'
   summary: 'the land orphaned the callers trailers, and the ledger folded multi-story ids'
   status: 'fixed — trailers merged into one block, story lists split with effort divided evenly, both directions asserted'
@@ -313,7 +313,7 @@ bugs:
 - bug_id: '2026-12-01T20-00-00Z'
   date: '2026-12-01'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/lib/a11y-contrast-page.js` (two-shot measurement), `scripts/lib/a11y-contrast.mjs` (choreography)'
   summary: 'the contrast oracle measured an animation frame and called it ink'
   status: 'fixed — the page is brought to a settled frame before either shot; both directions asserted by `tests/fixtures/a11yGate.animatedGround.html`'
@@ -322,7 +322,7 @@ bugs:
 - bug_id: '2026-12-02T00-00-00Z'
   date: '2026-12-02'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/land-branch.sh`, `scripts/lib/completed-epic-capsules.sh`'
   summary: 'the land step archived a backlog epic because its prose cited a finished story'
   status: 'fixed — completeness is read from the `stories:` block and scoped to the capsules own epic id'
@@ -331,7 +331,7 @@ bugs:
 - bug_id: '2026-12-02T14-05-00Z'
   date: '2026-12-02'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`bp-plan-graph.json`, `bp-review-graph.json`, `.pi/agents/*.md`, `AGENTS.md`'
   summary: 'AGENTS.md mandated two graphs, and neither could load'
   status: 'fixed — both graphs rewritten to the tool schema and pinned by `tests/agentGraphSchema.test.ts`'
@@ -340,7 +340,7 @@ bugs:
 - bug_id: '2026-12-02T14-10-00Z'
   date: '2026-12-02'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`pi-multiagent` 0.9.8 `extensions/multiagent/src/child-launch.ts` → `getPiInvocation()`; consequence for `AGENTS.md`, `bp-plan-graph.json`, `bp-review-graph.json`'
   summary: 'agent_team children re-exec the parents entry point, so pi-web launches no child'
   status: 'open — root cause proven; the defect is in the installed package, not this repository'
@@ -349,7 +349,7 @@ bugs:
 - bug_id: '2026-12-02T14-45-00Z'
   date: '2026-12-02'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/land-branch.sh` (capsule archive step), `specs/release-plan.yaml`, `scripts/golden-g12-status-consistency.sh`'
   summary: 'landing a capsule drifts the planning SoT, and the drift gate points at a record that does not exist'
   status: 'fixed — e05s row repointed and G-12s dangling citation made resolvable; the land step still cannot repoint the index itself'
@@ -358,7 +358,7 @@ bugs:
 - bug_id: '2026-12-02T16-30-00Z'
   date: '2026-12-02'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/test-trace-strict.sh`, `specs/TRACEABILITY_LATEST.md`, `specs/traceability-matrix.json`, `specs/codebase-wiki/`'
   summary: 'the trace-strict gate prints PASS over a stale matrix it exists to prevent'
   status: 'fixed — the gate now compares the regenerated bytes against HEAD, and the drifted artefacts were regenerated'
@@ -367,7 +367,7 @@ bugs:
 - bug_id: '2026-12-02T16-31-00Z'
   date: '2026-12-02'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/run-story-verify.sh`, `scripts/lib/headless-browser.mjs`, `tests/a11yGate.test.ts`'
   summary: 'story-verify killed the browser gate, and the browser outlived the kill'
   status: 'fixed — browser verifies get a budget they can finish in, and a signalled harness reaps its Chromium'
@@ -376,7 +376,7 @@ bugs:
 - bug_id: '2026-12-02T16-32-00Z'
   date: '2026-12-02'
   severity: low
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/test-resolve-repo-root.sh`'
   summary: 'a vendored gate asserted bigpowers own layout and failed this app'
   status: 'fixed — the package-layout half declares its premise and skips; the contract it guards is still asserted'
@@ -385,7 +385,7 @@ bugs:
 - bug_id: '2026-12-02T16-33-00Z'
   date: '2026-12-02'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`package.json` `overrides`, production dependency tree'
   summary: 'the shipped tree carried a critical advisory the audit gate had already caught once'
   status: 'fixed — both advisories overridden out of the shipped graph; the gate is green again'
@@ -394,7 +394,7 @@ bugs:
 - bug_id: '2026-12-02T16-40-00Z'
   date: '2026-12-02'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/a11y-audit.sh`, `scripts/lib/headless-browser.mjs`'
   summary: 'the audit wrapper checked every precondition except the browser it launches'
   status: 'fixed — the wrapper verifies the harness entry point before scanning, and declares the harness path once'
@@ -403,7 +403,7 @@ bugs:
 - bug_id: '2026-12-02T18-00-00Z-a-white-chip-on-a-translucent-wash-measured-1501-over-a-video-frame'
   date: '2026-12-02'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`src/components/media/RiffleMediaViewer.tsx` (the "Tap to unmute" chip, the retry chip)'
   summary: 'BUG-2026-12-02T18-00-00Z — the muted-video chip put white text on a translucent wash'
   status: 'fixed — both chips paint the DESIGN.md ink instead of a wash over the frame'
@@ -412,7 +412,7 @@ bugs:
 - bug_id: '2026-12-02T19-35-00Z'
   date: '2026-12-02'
   severity: medium
-  priority: P1
+  priority: 'P1'
   scope: '`scripts/test-trace-strict.sh`, `scripts/lib/trace-stories.py`, `specs/codebase-wiki/`'
   summary: 'the new freshness assertion cannot see a wiki page the SoT stopped generating'
   status: 'fixed — the gate now set-compares the owned page directory against a scratch render of the SoT'
@@ -421,7 +421,7 @@ bugs:
 - bug_id: '2026-12-02T22-20-00Z'
   date: '2026-12-02'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`specs/epics/e06-legible-text-and-targets/epic.yaml`, `specs/release-plan.yaml`, `specs/state.yaml`'
   summary: 'the e06 capsule asserted a fixed defect as live, and a passing construction that was failing'
   status: 'fixed — capsule re-measured at slicing, cost corrected, and the false claims struck'
@@ -430,7 +430,7 @@ bugs:
 - bug_id: '2026-12-03T00-55-58Z'
   date: '2026-12-03'
   severity: high
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/test-trace-strict.sh` (HEAD-freshness check), `scripts/lib/trace-stories.py:_generated_at`, `scripts/land-branch.sh`'
   summary: 'the trace freshness gate demands a stamp no commit can carry'
   status: 'open'
@@ -439,7 +439,7 @@ bugs:
 - bug_id: '2026-12-03T01-25-43Z'
   date: '2026-12-03'
   severity: high
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/lib/headless-browser.mjs` (reap registry), consumed by `scripts/lib/a11y-audit-run.mjs` and `scripts/feed-audit.sh`'
   summary: 'a browser orphaned by a killed run poisons every later browser verify'
   status: 'resolved'
@@ -448,7 +448,7 @@ bugs:
 - bug_id: '2026-12-03T04-55-38Z'
   date: '2026-12-03'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`src/components/media/RiffleMediaViewer.tsx` (image-mode fallback), graded by `scripts/a11y-audit.sh`'
   summary: 'the media-fallback surface the gate was told to grade never mounts'
   status: 'fixed — the panel mounts, the gate drives to it and grades it from pixels'
@@ -457,7 +457,7 @@ bugs:
 - bug_id: '2026-12-05T07-21-23Z'
   date: '2026-12-05'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/lib/a11y-contrast.mjs` (the oracle choreography), surfaced by `tests/a11yGate.test.ts`'
   summary: 'the two-shot contrast capture can race the settle it brackets'
   status: 'fixed — `capture` waits for a committed frame before each screenshot; 6/6 induced-load runs and 31/31 of `a11yGate.test.ts` under load, green'
@@ -466,7 +466,7 @@ bugs:
 - bug_id: '2026-12-06T13-30-00Z'
   date: '2026-12-06'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`package.json` (`test:coverage`), `server/vendor/openverse-api-client/{client,types}.js`'
   summary: 'the coverage gate measured misattributed lines and never saw ≥80%'
   status: 'fixed — measurement corrected, floor re-based to the true value (64), debt recorded below'
@@ -475,7 +475,7 @@ bugs:
 - bug_id: '2026-12-06T18-25-00Z'
   date: '2026-12-06'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/sync-version-mirrors.sh`, `scripts/yaml-tools.py`, `specs/state.yaml`, `specs/release-plan.yaml`'
   summary: 'sync-version-mirrors.sh reformats the YAMLs wholesale and calls a missing sync-skills.sh'
   status: 'fixed — `set_path` is now a line-oriented edit that preserves comments, quoting, and untouched bytes (top-level key insertion appends as text; deeper missing keys still round-trip). `sync-version-mirrors.sh` skips the missing `sync-skills.sh` with a warning instead of aborting. Pinned by `tests/yamlSetPreservesComments.test.ts` (RED reproduced both defects; GREEN after the fix) and G-09 still passes. Remaining sub-item: implement or delete the `sync-skills.sh` call for real derived-artifact regeneration.'
@@ -484,7 +484,7 @@ bugs:
 - bug_id: '2026-12-07T21-05-47Z'
   date: '2026-12-07'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/lib/a11y-contrast.mjs` (capture choreography), `scripts/lib/a11y-contrast-page.js` (oracle in-page module), surfaced by `tests/a11yGate.test.ts`'
   summary: 'the a11y oracle measured whatever the compositor had committed, not the settled surface'
   status: 'fixed — every shot is now verified against the settled state it claims to describe before it is graded; 6/6 induced-load runs of the frozen-layer test and 31/31 of `a11yGate.test.ts` under load, green'
@@ -493,7 +493,7 @@ bugs:
 - bug_id: '2026-12-08T12-52-07Z'
   date: '2026-12-08'
   severity: high
-  priority: P2
+  priority: 'P2'
   scope: '`src/components/media/RiffleMediaViewer.tsx:1075` (direct-video pill), `:1244` (YouTube-embed pill); introduced by 9b31f09'
   summary: 'the tap-to-unmute pill won its position-class conflict and starved the video'
   status: 'fixed — the stray `relative` is removed from both pills; `tests/positionClassAudit.test.ts` pins the class, `tests/a11yHitTargets.test.ts` 5/5 green after the fix'
@@ -502,7 +502,7 @@ bugs:
 - bug_id: '2026-12-08T19-56-16Z'
   date: '2026-12-08'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`.github/workflows/ci.yml` (Accessibility audit step), `tests/a11yGate.test.ts`, `scripts/lib/a11y-contrast.mjs`, `scripts/lib/a11y-contrast-page.js` — the headless-browser harness family already touched by `BUG-2026-12-05T07-21-23Z` and `BUG-2026-12-07T21-05-47Z`'
   summary: 'CI has been red for six days on two a11y-harness failures'
   status: 'open — logged from the e10s01 landing (story itself landed with a green local Preflight); investigation not started'
@@ -510,7 +510,7 @@ bugs:
   file: specs/bugs/BUG-2026-12-08T19-56-16Z__ci-has-been-red-for-six-days-on-two-a11y-harness-failures.md
 - bug_id: '2026-12-09T00-00-00Z'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: 'general'
   summary: 'BUG-2026-12-09 — Fact-card video assigned as mediaType:image'
   status: 'open · **Found by:** architect-critic pass on e11s01 (finding 11) · **Logged, not fixed** per the fix-or-log ladder (discovered defect, not caused by current work).'
@@ -518,7 +518,7 @@ bugs:
 - bug_id: '2026-12-09T01-30-00Z'
   date: '2026-12-09'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`.github/workflows/ci.yml` (Accessibility audit step), `scripts/lib/a11y-audit-run.mjs` — the live-feed audit drive; split from `BUG-2026-12-08T19-56-16Z` cause C'
   summary: 'the a11y audit step fails on some runner runs and passes on others, for no commit-visible reason'
   status: 'fixed on `fix/a11y-hide-transition` — root cause verified by exact decode of the runners own numbers; post-land CI on the audit step is the final proof'
@@ -527,7 +527,7 @@ bugs:
 - bug_id: '2026-12-09T03-15-00Z'
   date: '2026-12-09'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`.github/workflows/ci.yml` (Release job) — latent since f37c7a7 wired semantic-release ^26.0.1 on Node 22'
   summary: 'the Release job has been unrunnable since it was wired — semantic-release 26 needs Node ≥26.13, the job runs Node 22'
   status: 'fixed — Release job on Node 26 (f1aef47); run 48223721325 fully green, v1.2.0 cut'
@@ -536,7 +536,7 @@ bugs:
 - bug_id: '2026-12-09T22-13-18Z'
   date: '2026-12-09'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`tests/headlessBrowserReap.test.ts` — the reclaim assertion for BUG-2026-12-03T01-25-43Z'
   summary: 'the orphan-reclaim test reads an unreaped zombie as a living browser'
   status: 'fixed — grace-window poll for the pid slot; landed a2c5910, CI run 48423829179 green on the loaded runner (pre-fix: 3/3 loaded CI failures)'
@@ -545,7 +545,7 @@ bugs:
 - bug_id: '2026-12-09T23-30-00Z'
   date: '2026-12-09'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`server/ssrfGuard.ts` (`MEDIA_PROXY_ALLOWED_HOSTS`), `tests/ssrfGuard.test.ts`'
   summary: 'proxy-image 403s thumb.wikimedia.org and i.ytimg.com'
   status: 'fixed on fix/proxy-allowlist-thumb-ytimg — all three hosts allowlisted; RED 225cd51 → GREEN 0bd24d3; lookalike-host negative controls pinned'
@@ -554,7 +554,7 @@ bugs:
 - bug_id: '2026-12-10T02-29-50Z'
   date: '2026-12-10'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`server/contentPool.ts` (`galleryFromArticleMedia`), stored `topic_cards` rows (Postgres)'
   summary: 'over-cap videos still served: ungated fact path + un-purged stored rows'
   status: 'fixed — 2026-12-10, branch fix/over-cap-video-regate'
@@ -563,7 +563,7 @@ bugs:
 - bug_id: '2026-12-10T16-35-00Z'
   date: '2026-12-10'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`server/mediaSources/youtube.ts` (`topicCategoryOverlap` gate, per-item rejection loop, fetch-failure paths); YouTube hunt observability'
   summary: 'YouTube intro videos stopped attaching: the lexical topic_categories gate rejects every categorized video'
   status: 'fixed — RED 25802e4 → GREEN e462a3f (fix/yt-topic-category-gate, rebased onto 4d66df7)'
@@ -572,7 +572,7 @@ bugs:
 - bug_id: '2026-12-10T17-05-00Z'
   date: '2026-12-10'
   severity: high
-  priority: P2
+  priority: 'P2'
   scope: '`server/mediaSources/youtube.ts` (search.list URL construction in `runSearch`); CC license labelling of YouTube candidates'
   summary: 'the cc_only YouTube search dropped the `videoLicense` key, so the CC filter never applied'
   status: 'fixed — 2026-12-10, branch fix/yt-cc-search-video-license-param (lands after BUG-2026-12-10T16-35-00Z)'
@@ -581,7 +581,7 @@ bugs:
 - bug_id: '2026-12-10T17-08-00Z'
   date: '2026-12-10'
   severity: high
-  priority: P1
+  priority: 'P1'
   scope: '`server.ts` (`/api/media/resolve`), `server/mediaResolver.ts`, `server/mediaSources/youtube.ts`, `server/mediaSources/pixabay.ts`, `src/services/wikipediaService.ts`, `src/services/mediaSuppression.ts`'
   summary: 'interactive resolve can never fetch YouTube or Pixabay (priority floor vs unset priority)'
   status: 'fixed — 2026-12-10, branch fix/interactive-media-priority (RED: missing INTERACTIVE_MEDIA_PRIORITY export → GREEN: 5/5 in tests/interactiveMediaPriority.test.ts)'
@@ -590,7 +590,7 @@ bugs:
 - bug_id: '2026-12-10T19-30-00Z'
   date: '2026-12-10'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`server/mediaSources/youtube.ts`, `server/mediaSources/index.ts` (`runAdapter`), `server/types.ts` (`MediaTraceStep`), `scripts/media-funnel-report.ts`'
   summary: 'YouTube adapter drops candidates silently: no per-gate rejection detail in the trace'
   status: 'fixed — 2026-12-10, branch feat/yt-gate-rejections (RED: 5/6 in tests/youtubeGateRejections.test.ts failed with empty `rejected` → GREEN 6/6)'
@@ -599,7 +599,7 @@ bugs:
 - bug_id: '2026-12-10T21-11-53Z'
   date: '2026-12-10'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`server/archiveDedupe.ts`, `server/archiveStore.ts`, `server/contentPool.ts`, `server.ts`, `server/share.ts`'
   summary: 'dedupe alias twins dead-end on the retired landing, and re-syncs wipe provenance'
   status: 'fixed — 2026-12-10, branch fix/alias-dedupe-twin-redirect'
@@ -608,7 +608,7 @@ bugs:
 - bug_id: '2026-12-11T04-22-00Z'
   date: '2026-12-11'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`server.ts` (6h sourcing / upgrade / pre-narrated timers, 15-min media-gap tick), `server/sourcing/pipeline.ts`, `server/mediaGaps.ts`, `logs/sourcing_rejections.jsonl`, `logs/media_resolution.jsonl`, `data/reviewQueue.json`'
   summary: 'Daily ingest volume collapsed ~4× on Dec 5: concurrent instance count dropped, not a pipeline regression'
   status: 'closed — accepted per owner ruling 2026-12-12 (board t_52863580, comment #78: ACCEPT); root cause identified 2026-12-11 on branch `investigate/ingest-volume-collapse` (investigation only; no code changed). Rationale: environmental cause (concurrent instance count dropped, not a code regression); churn amplifiers already removed by the landed retry cap + dead-adapter fixes; volume stays under watch via the post-deploy evidence (fills>0 demonstrated 2026-12-13, 32b6c9a).'
@@ -617,7 +617,7 @@ bugs:
 - bug_id: '2026-12-11T12-56-00Z'
   date: '2026-12-11'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`server/mediaGaps.ts` (gap engine, demand hook), `server/mediaResolver.ts` (`searchMediaCandidates` + `resolveMediaForCard`, shared trace log), `server.ts` (15-min gap tick, `noteServedCardsForMedia`), `data/mediaGapQueue.json`, `logs/media_resolution.jsonl`'
   summary: 'text_dominant "surge" on Nov 21: the gap engines low-yield searches took over the resolution trace log; the resolver verdict itself did not regress'
   status: 'closed — accepted per owner ruling 2026-12-12 (board t_52863580, comment #78: ACCEPT); root cause identified 2026-12-11 on branch `investigate/textdom-surge-nov21` (investigation only; no code changed). Rationale: logging-mix artifact — the resolver verdict did not regress; the real re-queue churn is bounded by the landed retry cap and trace lines carry caller/pid tags (78381c3); fills>0 demonstrated post-deploy 2026-12-13 (32b6c9a).'
@@ -626,7 +626,7 @@ bugs:
 - bug_id: '2026-12-11T14-00-00Z'
   date: '2026-12-11'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`server/mediaResolver.ts` (`appendResolutionTraceLog` — the single writer), `server/types.ts` (`MediaTrace`), `scripts/media-funnel-report.ts`, `logs/media_resolution.jsonl`'
   summary: 'resolution trace lines carry no caller tag and no pid, so the log cannot attribute its own lines'
   status: 'fixed — 2026-12-11, branch fix/trace-caller-tagging (RED: caller/pid `undefined` on both call paths → GREEN: 2/2 in tests/traceCallerTagging.test.ts)'
@@ -635,7 +635,7 @@ bugs:
 - bug_id: '2026-12-11T15-00-00Z'
   date: '2026-12-11'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`server/mediaGaps.ts` (queue persistence/restore), `server/mediaSources/index.ts` (adapter fan-out gate)'
   summary: 'the gap-queue retry bound never engages, and four dead adapters still cost every fan-out'
   status: 'fixed'
@@ -644,7 +644,7 @@ bugs:
 - bug_id: '2026-12-12T03-20-27Z'
   date: '2026-12-12'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/run-tests.sh` (hardcoded `DATA_DIR`), `server/mediaSources/pixabay.ts` (persisted daily budget), `tests/interactiveMediaPriority.test.ts` (observed victim)'
   summary: 'the test suite shares one mutable `/tmp` DATA_DIR, so a concurrent runs Pixabay spend turns `interactiveMediaPriority` red for no commit-visible reason'
   status: 'fixed — 2026-12-17 by BUG-2026-12-17T20-25-19Z: `scripts/run-tests.sh` now defaults to a fresh per-run state dir (commit "fix(scripts): give each test run a fresh DATA_DIR", Story: t_91ebcf77). Was: open — logged during t_e0c5cd95 (a docs-only land) after it blocked a green preflight; recurred 2026-12-17 during e12s02 before this fix'
@@ -653,7 +653,7 @@ bugs:
 - bug_id: '2026-12-12T17-22-45Z'
   date: '2026-12-12'
   severity: high
-  priority: P2
+  priority: 'P2'
   scope: '`src/components/cards/SummaryCard.tsx` (`renderSourceCategoryRow`, the Key Takeaways header row)'
   summary: '`// story:` comments render as visible text on every Key Takeaways card'
   status: 'fixed — 2026-12-12, branch fix/summarycard-story-comment-leak'
@@ -662,7 +662,7 @@ bugs:
 - bug_id: '2026-12-13T02-18-19Z'
   date: '2026-12-13'
   severity: high
-  priority: P1 (dominant failure class of the backup content pipeline: 0 published decks in 17 loop attempts)
+  priority: 'P1 (dominant failure class of the backup content pipeline: 0 published decks in 17 loop attempts)'
   scope: '`riffle-pipeline/src/riffle/wiki/models.py` (`Article.numbered_lines`), `riffle-pipeline/src/riffle/prompts/planner.v1.md` → new `planner.v2.md`, `riffle-pipeline/src/riffle/deck/models.py` (`ArticleSpan.from_article` SpanError)'
   summary: 'planner cannot see paragraph boundaries; stage-3 planning dies on articles of every length'
   status: 'fixed — 2026-12-13, branch fix/planner-paragraph-boundaries'
@@ -671,7 +671,7 @@ bugs:
 - bug_id: '2026-12-13T03-08-22Z'
   date: '2026-12-13'
   severity: high
-  priority: P1 (dominant stage-3 blocker after the paragraph-boundaries fix: post-fix loop runs published 0 decks; every attempted article died at stage 3 on section-name rejections)
+  priority: 'P1 (dominant stage-3 blocker after the paragraph-boundaries fix: post-fix loop runs published 0 decks; every attempted article died at stage 3 on section-name rejections)'
   scope: '`riffle-pipeline/src/riffle/textutil.py` (new `clean_section_title`), `riffle-pipeline/src/riffle/wiki/wikitext.py` (`heading_title`), `riffle-pipeline/src/riffle/wiki/models.py` (`Article.numbered_lines`), `riffle-pipeline/src/riffle/deck/plan.py` (`check_plan`)'
   summary: 'planner section contract: the `(lead)` wall and markup-carrying titles'
   status: 'fixed — 2026-12-13, branch fix/planner-section-contract'
@@ -680,7 +680,7 @@ bugs:
 - bug_id: '2026-12-13T19-07-03Z'
   date: '2026-12-13'
   severity: high
-  priority: P1 (15.1% of decked topics — 83 of 550 active topics — serve duplicate facts and stale takeaway text today; the write path can recur on any re-sync until fixed. Audit: `docs/v2/narrative-arch-audit.md` §2)
+  priority: 'P1 (15.1% of decked topics — 83 of 550 active topics — serve duplicate facts and stale takeaway text today; the write path can recur on any re-sync until fixed. Audit: `docs/v2/narrative-arch-audit.md` §2)'
   scope: '`server/archiveStore.ts` (`upsertCards` Postgres slide path), `tests/archiveStore.test.ts` (regression pins)'
   summary: 'archive re-sync leaves stale slide tails (old facts + an old summary)'
   status: 'fixed — 2026-12-13, branch fix/archive-stale-slide-tail'
@@ -689,7 +689,7 @@ bugs:
 - bug_id: '2026-12-17T20-25-19Z'
   date: '2026-12-17 (first observed 2026-12-12; recurred 2026-12-17)'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`scripts/run-tests.sh` (hardcoded shared `DATA_DIR`/`LOG_DIR` defaults)'
   summary: 'every test run shares one mutable state dir, so same-day repeat runs fail on a leftover Pixabay budget counter'
   status: 'fixed — 2026-12-17, `scripts/run-tests.sh` now defaults to a fresh per-run `mktemp -d` state dir (this commit; Story: t_91ebcf77)'
@@ -698,7 +698,7 @@ bugs:
 - bug_id: '2026-12-22T22-23-11Z'
   date: '2026-12-22'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`server/aiCurator.ts` (local adapter + `curateArticleWithAi` retry classification), `tests/aiCuratorLocal.test.ts`, `tests/aiCuratorFallback.test.ts`'
   summary: 'AiCurator local-LLM timeouts degrade silently to deterministic fallback'
   status: 'fixed — 2026-12-22, branch `riffle-riffle-ops/t_cd0ddfb1-fix-aicurator-local-llm-timeouts-retry-t` (Story: t_cd0ddfb1)'
@@ -707,7 +707,7 @@ bugs:
 - bug_id: '2026-12-24T13-28-21Z'
   date: '2026-12-24'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`src/components/cards/StatementTwistCard.tsx` (text-only Mode B body), `src/components/cards/NarrativeHookCard.tsx` (text-only Mode B body), `tests/textOnlyBodySize.test.ts`'
   summary: 'Text-only card body text shrinks with extract length'
   status: 'fixed — 2026-12-24 (Story: t_7ddfe0a6)'
@@ -716,7 +716,7 @@ bugs:
 - bug_id: '2026-12-26T15-56-28Z'
   date: '2026-12-26'
   severity: medium
-  priority: P2
+  priority: 'P2'
   scope: '`src/components/TopicRow.tsx` (touch + pointer handlers), `tests/swipeRightNoHelp.test.ts`'
   summary: 'Swipe-right on a first slide reopens the start screen'
   status: 'fixed — 2026-12-26 (Story: t_c8547b24)'
@@ -724,7 +724,7 @@ bugs:
   file: specs/bugs/BUG-2026-12-26T15-56-28Z__swipe-right-reopens-start-screen.md
 - bug_id: 'e03s01'
   severity: high
-  priority: P2
+  priority: 'P2'
   scope: '`src/components/media/RiffleMediaViewer.tsx`'
   summary: 'a hung poster was declared loaded and painted nothing'
   status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'

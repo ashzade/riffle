@@ -106,7 +106,7 @@ test('the audit runner grades the no-drag pass from the probe return value, with
   assert.ok(run.includes('A11Y_NODRAG_MUTATION'), 'the mutation proof runs through the audit itself');
   // The helper being tested is not the gate: main() must actually call gradeNoDrag and push its
   // verdict, or the pass silently disappears while every test above stays green (r4 audit fix 1).
-  assert.ok(/const noDrag = await gradeNoDrag\(/.test(run) && /noDrag.*violations\.push/.test(run),
+  assert.ok(/const noDrag = await stage\('no-drag', \(\) => gradeNoDrag\(/.test(run) && /noDrag.*violations\.push/.test(run),
     'main() invokes gradeNoDrag and pushes its verdict — the call site itself is pinned');
   const sh = readSrc('scripts/a11y-audit.sh');
   assert.ok(sh.includes('A11Y_NODRAG_SRC'), 'the shell gate wires the probe source path');

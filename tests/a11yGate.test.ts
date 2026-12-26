@@ -117,13 +117,13 @@ test('the gate is wired up and keeps the 0/1/2 contract distinct', () => {
   assert.match(script, /wcag2a/, 'the gate must run the WCAG 2 A bucket');
   assert.match(script, /wcag2aa/, 'the gate must run the WCAG 2 AA bucket');
   assert.match(script, /wcag22aa/, 'the gate must run the WCAG 2.2 AA bucket');
-  // The flagship hint is named by the copy at src/components/cards/SummaryCard.tsx:507, not by the colour
+  // The flagship hint is named by the copy at src/components/cards/SummaryCard.tsx:543, not by the colour
   // class — e06 obligation 2 exists to repaint that class, and a gate addressed by it would report the
   // surface absent on exactly the commit that fixes it (BUG-2026-12-01T16-15-00Z). Both halves are pinned:
   // the copy the gate looks for, and the fact that the hint is no longer a translucent wash. The colour
   // moved to opaque ink when the pixel oracle measured it at 3.02:1 and then 3.4:1 (BUG-2026-11-28T13-50-00Z,
   // BUG-2026-12-01T16-15-00Z); a gate that pinned the old class would pass the regression and fail the fix.
-  assert.match(script, /text:flip cards/, 'the default named target must be the flagship hint copy from src/components/cards/SummaryCard.tsx:507');
+  assert.match(script, /text:flip cards/, 'the default named target must be the flagship hint copy from src/components/cards/SummaryCard.tsx:543');
   assert.match(
     cardSource,
     /text-\[#5B6B61\]">\n\s*\u2190 \u2192 flip cards/,
