@@ -551,15 +551,6 @@ bugs:
   status: 'fixed on fix/proxy-allowlist-thumb-ytimg — all three hosts allowlisted; RED 225cd51 → GREEN 0bd24d3; lookalike-host negative controls pinned'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-09T23-30-00Z__proxy-403-thumb-wikimedia-host.md
-- bug_id: '2026-12-10T16-35-00Z'
-  date: '2026-12-10'
-  severity: high
-  priority: P1
-  scope: '`server/mediaSources/youtube.ts` (`topicCategoryOverlap` gate, per-item rejection loop, fetch-failure paths); YouTube hunt observability'
-  summary: 'YouTube intro videos stopped attaching: the lexical topic_categories gate rejects every categorized video'
-  status: 'fixed — gate removed in e462a3f; funnel replay 0→5 survivors on the Chernobyl capture'
-  story: 'fix'
-  file: specs/bugs/BUG-2026-12-10T16-35-00Z__youtube-intro-videos-stopped-lexical-category-gate.md
 - bug_id: '2026-12-10T02-29-50Z'
   date: '2026-12-10'
   severity: high
@@ -569,6 +560,24 @@ bugs:
   status: 'fixed — 2026-12-10, branch fix/over-cap-video-regate'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-10T02-29-50Z__over-cap-videos-still-served.md
+- bug_id: '2026-12-10T16-35-00Z'
+  date: '2026-12-10'
+  severity: high
+  priority: P1
+  scope: '`server/mediaSources/youtube.ts` (`topicCategoryOverlap` gate, per-item rejection loop, fetch-failure paths); YouTube hunt observability'
+  summary: 'YouTube intro videos stopped attaching: the lexical topic_categories gate rejects every categorized video'
+  status: 'fixed — RED 25802e4 → GREEN e462a3f (fix/yt-topic-category-gate, rebased onto 4d66df7)'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-10T16-35-00Z__youtube-intro-videos-stopped-lexical-category-gate.md
+- bug_id: '2026-12-10T17-05-00Z'
+  date: '2026-12-10'
+  severity: high
+  priority: P2
+  scope: '`server/mediaSources/youtube.ts` (search.list URL construction in `runSearch`); CC license labelling of YouTube candidates'
+  summary: 'the cc_only YouTube search dropped the `videoLicense` key, so the CC filter never applied'
+  status: 'fixed — 2026-12-10, branch fix/yt-cc-search-video-license-param (lands after BUG-2026-12-10T16-35-00Z)'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-10T17-05-00Z__the-cc-only-youtube-search-dropped-the-video-license-key-and-the-cc-filter-never-applied.md
 - bug_id: '2026-12-10T17-08-00Z'
   date: '2026-12-10'
   severity: high
@@ -602,7 +611,7 @@ bugs:
   priority: P2
   scope: '`server.ts` (6h sourcing / upgrade / pre-narrated timers, 15-min media-gap tick), `server/sourcing/pipeline.ts`, `server/mediaGaps.ts`, `logs/sourcing_rejections.jsonl`, `logs/media_resolution.jsonl`, `data/reviewQueue.json`'
   summary: 'Daily ingest volume collapsed ~4× on Dec 5: concurrent instance count dropped, not a pipeline regression'
-  status: 'closed — accepted per owner ruling 2026-12-12 (t_52863580 #78): environmental cause, not a code regression; churn amplifiers removed by landed fixes; post-deploy evidence 2026-12-13 (32b6c9a)'
+  status: 'closed — accepted per owner ruling 2026-12-12 (board t_52863580, comment #78: ACCEPT); root cause identified 2026-12-11 on branch `investigate/ingest-volume-collapse` (investigation only; no code changed). Rationale: environmental cause (concurrent instance count dropped, not a code regression); churn amplifiers already removed by the landed retry cap + dead-adapter fixes; volume stays under watch via the post-deploy evidence (fills>0 demonstrated 2026-12-13, 32b6c9a).'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-11T04-22-00Z__daily-ingest-volume-collapse-dec-5.md
 - bug_id: '2026-12-11T12-56-00Z'
@@ -611,7 +620,7 @@ bugs:
   priority: P2
   scope: '`server/mediaGaps.ts` (gap engine, demand hook), `server/mediaResolver.ts` (`searchMediaCandidates` + `resolveMediaForCard`, shared trace log), `server.ts` (15-min gap tick, `noteServedCardsForMedia`), `data/mediaGapQueue.json`, `logs/media_resolution.jsonl`'
   summary: 'text_dominant "surge" on Nov 21: the gap engines low-yield searches took over the resolution trace log; the resolver verdict itself did not regress'
-  status: 'closed — accepted per owner ruling 2026-12-12 (t_52863580 #78): logging-mix artifact, resolver verdict did not regress; churn bounded by landed retry cap; trace caller/pid tags (78381c3)'
+  status: 'closed — accepted per owner ruling 2026-12-12 (board t_52863580, comment #78: ACCEPT); root cause identified 2026-12-11 on branch `investigate/textdom-surge-nov21` (investigation only; no code changed). Rationale: logging-mix artifact — the resolver verdict did not regress; the real re-queue churn is bounded by the landed retry cap and trace lines carry caller/pid tags (78381c3); fills>0 demonstrated post-deploy 2026-12-13 (32b6c9a).'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-11T12-56-00Z__textdom-surge-nov21-gap-engine-trace-mix.md
 - bug_id: '2026-12-11T14-00-00Z'
@@ -623,95 +632,77 @@ bugs:
   status: 'fixed — 2026-12-11, branch fix/trace-caller-tagging (RED: caller/pid `undefined` on both call paths → GREEN: 2/2 in tests/traceCallerTagging.test.ts)'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-11T14-00-00Z__trace-lines-untagged-caller-and-pid.md
-- bug_id: 'e03s01'
-  severity: high
-  priority: P2
-  scope: '`src/components/media/RiffleMediaViewer.tsx`'
-  summary: 'a hung poster was declared loaded and painted nothing'
-  status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
-  story: 'e03s01'
-  file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
 - bug_id: '2026-12-11T15-00-00Z'
   date: '2026-12-11'
   severity: medium
   priority: P2
   scope: '`server/mediaGaps.ts` (queue persistence/restore), `server/mediaSources/index.ts` (adapter fan-out gate)'
-  summary: 'the gap-queue 4-attempt cap never engages (attempt history clobbered by stale writers and dropped on restart), and four dead adapters still run in every fan-out'
-  status: 'fixed — 2026-12-11, branch chore/pipeline-hygiene-dec11 (merge-on-persist + lossless restore; DISABLED_ADAPTER_IDS gate; RED: tests/mediaGapQueuePersistence.test.ts + tests/deadAdaptersDisabled.test.ts)'
-  story: 'fix'
+  summary: 'the gap-queue retry bound never engages, and four dead adapters still cost every fan-out'
+  status: 'fixed'
+  story: 'hygiene'
   file: specs/bugs/BUG-2026-12-11T15-00-00Z__gap-queue-retry-unbounded-and-dead-adapters.md
-
-- bug_id: '2026-12-10T17-05-00Z'
-  date: '2026-12-10'
-  severity: high
+- bug_id: '2026-12-12T03-20-27Z'
+  date: '2026-12-12'
+  severity: medium
   priority: P2
-  scope: '`server/mediaSources/youtube.ts` (search.list URL construction in `runSearch`); CC license labelling of YouTube candidates'
-  summary: 'the cc_only YouTube search dropped the `videoLicense` key, so the CC filter never applied'
-  status: 'fixed — 2026-12-10, branch fix/yt-cc-search-video-license-param (lands after BUG-2026-12-10T16-35-00Z)'
+  scope: '`scripts/run-tests.sh` (hardcoded `DATA_DIR`), `server/mediaSources/pixabay.ts` (persisted daily budget), `tests/interactiveMediaPriority.test.ts` (observed victim)'
+  summary: 'the test suite shares one mutable `/tmp` DATA_DIR, so a concurrent runs Pixabay spend turns `interactiveMediaPriority` red for no commit-visible reason'
+  status: 'fixed — 2026-12-17 by BUG-2026-12-17T20-25-19Z: `scripts/run-tests.sh` now defaults to a fresh per-run state dir (commit "fix(scripts): give each test run a fresh DATA_DIR", Story: t_91ebcf77). Was: open — logged during t_e0c5cd95 (a docs-only land) after it blocked a green preflight; recurred 2026-12-17 during e12s02 before this fix'
   story: 'fix'
-  file: specs/bugs/BUG-2026-12-10T17-05-00Z__the-cc-only-youtube-search-dropped-the-video-license-key-and-the-cc-filter-never-applied.md
+  file: specs/bugs/BUG-2026-12-12T03-20-27Z__shared-test-data-dir-poisons-pixabay-budget-gate.md
 - bug_id: '2026-12-12T17-22-45Z'
   date: '2026-12-12'
   severity: high
   priority: P2
   scope: '`src/components/cards/SummaryCard.tsx` (`renderSourceCategoryRow`, the Key Takeaways header row)'
   summary: '`// story:` comments render as visible text on every Key Takeaways card'
-  status: 'fixed — 2026-12-12, branch fix/summarycard-story-comment-leak (RED: 2 leaked literals in dist bundle → GREEN: 0)'
+  status: 'fixed — 2026-12-12, branch fix/summarycard-story-comment-leak'
   story: 'e06s02'
   file: specs/bugs/BUG-2026-12-12T17-22-45Z__story-comments-rendered-as-visible-text-in-key-takeaways.md
 - bug_id: '2026-12-13T02-18-19Z'
   date: '2026-12-13'
   severity: high
-  priority: P1
-  scope: '`riffle-pipeline/src/riffle/wiki/models.py` (`numbered_lines`), `riffle-pipeline/src/riffle/prompts/planner.v2.md`, `riffle-pipeline/src/riffle/deck/models.py` (`ArticleSpan.from_article` SpanError)'
-  summary: 'the planner never saw paragraph boundaries and the rejection feedback did not localize them, so stage-3 planning died on articles of every length (0 published decks in 17 loop attempts)'
-  status: 'fixed — 2026-12-13, branch fix/planner-paragraph-boundaries (RED: 5 contract tests failing → GREEN: 558 passed)'
-  story: 'fix/planner-paragraph-boundaries'
+  priority: P1 (dominant failure class of the backup content pipeline: 0 published decks in 17 loop attempts)
+  scope: '`riffle-pipeline/src/riffle/wiki/models.py` (`Article.numbered_lines`), `riffle-pipeline/src/riffle/prompts/planner.v1.md` → new `planner.v2.md`, `riffle-pipeline/src/riffle/deck/models.py` (`ArticleSpan.from_article` SpanError)'
+  summary: 'planner cannot see paragraph boundaries; stage-3 planning dies on articles of every length'
+  status: 'fixed — 2026-12-13, branch fix/planner-paragraph-boundaries'
+  story: 'fix'
   file: specs/bugs/BUG-2026-12-13T02-18-19Z__planner-cannot-see-paragraph-boundaries.md
 - bug_id: '2026-12-13T03-08-22Z'
   date: '2026-12-13'
   severity: high
-  priority: P1
-  scope: '`riffle-pipeline/src/riffle/textutil.py` (new `clean_section_title`), `riffle-pipeline/src/riffle/wiki/wikitext.py` (`heading_title`), `riffle-pipeline/src/riffle/wiki/models.py` (`numbered_lines`), `riffle-pipeline/src/riffle/deck/plan.py` (`check_plan`)'
-  summary: 'the planner''s section contract was inconsistent — `(lead)` was unnameable and titles carried anchor-span markup the model cleaned away — so every post-paragraph-fix article died at stage 3 (0 published)'
-  status: 'fixed — 2026-12-13, branch fix/planner-section-contract (RED: 3 contract tests failing → GREEN: 564 passed)'
-  story: 'fix/planner-section-contract'
+  priority: P1 (dominant stage-3 blocker after the paragraph-boundaries fix: post-fix loop runs published 0 decks; every attempted article died at stage 3 on section-name rejections)
+  scope: '`riffle-pipeline/src/riffle/textutil.py` (new `clean_section_title`), `riffle-pipeline/src/riffle/wiki/wikitext.py` (`heading_title`), `riffle-pipeline/src/riffle/wiki/models.py` (`Article.numbered_lines`), `riffle-pipeline/src/riffle/deck/plan.py` (`check_plan`)'
+  summary: 'planner section contract: the `(lead)` wall and markup-carrying titles'
+  status: 'fixed — 2026-12-13, branch fix/planner-section-contract'
+  story: 'fix'
   file: specs/bugs/BUG-2026-12-13T03-08-22Z__planner-section-contract-the-lead-wall.md
 - bug_id: '2026-12-13T19-07-03Z'
   date: '2026-12-13'
   severity: high
-  priority: P1
-  scope: '`server/archiveStore.ts` (`upsertCards` Postgres slide path, new `staleSlideTailIndices` helper), `tests/archiveStore.test.ts` (regression pins)'
-  summary: 're-syncing a topic with a SHORTER deck left a stale tail — old facts + an old summary survived beyond the incoming deck''s length (83 servable topics)'
-  status: 'fixed — 2026-12-13, branch fix/archive-stale-slide-tail (re-sync now deletes the stale slide tail; preserveDeck skips untouched; retrofit of the 83 existing topics is a pending owner decision, audit §4.1)'
-  story: 't_caf1ae31'
+  priority: P1 (15.1% of decked topics — 83 of 550 active topics — serve duplicate facts and stale takeaway text today; the write path can recur on any re-sync until fixed. Audit: `docs/v2/narrative-arch-audit.md` §2)
+  scope: '`server/archiveStore.ts` (`upsertCards` Postgres slide path), `tests/archiveStore.test.ts` (regression pins)'
+  summary: 'archive re-sync leaves stale slide tails (old facts + an old summary)'
+  status: 'fixed — 2026-12-13, branch fix/archive-stale-slide-tail'
+  story: 't'
   file: specs/bugs/BUG-2026-12-13T19-07-03Z__archive-resync-leaves-stale-slide-tails.md
-- bug_id: '2026-12-12T03-20-27Z'
-  date: '2026-12-12'
-  severity: medium
-  priority: P2
-  scope: '`scripts/run-tests.sh` (hardcoded shared DATA_DIR), `server/mediaSources/pixabay.ts` (persisted daily budget), `tests/interactiveMediaPriority.test.ts` (observed victim)'
-  summary: 'the suite shares one mutable /tmp DATA_DIR, so a concurrent or earlier run''s Pixabay spend (used >= 80) turns interactiveMediaPriority:31 red for no commit-visible reason'
-  status: 'resolved — fixed 2026-12-17 by the hermetic-DATA_DIR commit (fix(scripts): give each test run a fresh DATA_DIR, Story: t_91ebcf77); backfilled at that fix''s land, see BUG-2026-12-17T20-25-19Z'
-  story: 't_91ebcf77'
-  file: specs/bugs/BUG-2026-12-12T03-20-27Z__shared-test-data-dir-poisons-pixabay-budget-gate.md
 - bug_id: '2026-12-17T20-25-19Z'
-  date: '2026-12-17'
+  date: '2026-12-17 (first observed 2026-12-12; recurred 2026-12-17)'
   severity: medium
   priority: P2
-  scope: '`scripts/run-tests.sh` (shared /tmp DATA_DIR/LOG_DIR defaults)'
-  summary: 'every test run shared one mutable state dir, so same-day repeat runs inherited a leftover Pixabay budget counter (used >= 80) and failed interactiveMediaPriority:31 deterministically'
-  status: 'resolved — fixed 2026-12-17, scripts/run-tests.sh now defaults DATA_DIR/LOG_DIR to a fresh per-run mktemp dir; explicit overrides respected and never deleted, only script-created dirs removed (Story: t_91ebcf77)'
-  story: 't_91ebcf77'
+  scope: '`scripts/run-tests.sh` (hardcoded shared `DATA_DIR`/`LOG_DIR` defaults)'
+  summary: 'every test run shares one mutable state dir, so same-day repeat runs fail on a leftover Pixabay budget counter'
+  status: 'fixed — 2026-12-17, `scripts/run-tests.sh` now defaults to a fresh per-run `mktemp -d` state dir (this commit; Story: t_91ebcf77)'
+  story: 't'
   file: specs/bugs/BUG-2026-12-17T20-25-19Z__test-runs-share-a-state-dir-so-same-day-repeats-fail.md
 - bug_id: '2026-12-22T22-23-11Z'
   date: '2026-12-22'
   severity: medium
   priority: P2
-  scope: '`server/aiCurator.ts` (local adapter + retry classification), `tests/aiCuratorLocal.test.ts`, `tests/aiCuratorFallback.test.ts`'
-  summary: 'local oMLX curation timed out (120s default, AbortError not retryable, xhigh reasoning unsuppressed) and silently degraded to deterministic fallback on slow articles'
-  status: 'fixed — 2026-12-22, 300s default, timeout-retryable, reasoning_effort:"none" live-verified against 127.0.0.1:8000 (Story: t_cd0ddfb1)'
-  story: 't_cd0ddfb1'
+  scope: '`server/aiCurator.ts` (local adapter + `curateArticleWithAi` retry classification), `tests/aiCuratorLocal.test.ts`, `tests/aiCuratorFallback.test.ts`'
+  summary: 'AiCurator local-LLM timeouts degrade silently to deterministic fallback'
+  status: 'fixed — 2026-12-22, branch `riffle-riffle-ops/t_cd0ddfb1-fix-aicurator-local-llm-timeouts-retry-t` (Story: t_cd0ddfb1)'
+  story: 't'
   file: specs/bugs/BUG-2026-12-22T22-23-11Z__aicurator-local-llm-timeouts-degrade-silently.md
 - bug_id: '2026-12-24T13-28-21Z'
   date: '2026-12-24'
@@ -720,5 +711,22 @@ bugs:
   scope: '`src/components/cards/StatementTwistCard.tsx` (text-only Mode B body), `src/components/cards/NarrativeHookCard.tsx` (text-only Mode B body), `tests/textOnlyBodySize.test.ts`'
   summary: 'Text-only card body text shrinks with extract length'
   status: 'fixed — 2026-12-24 (Story: t_7ddfe0a6)'
-  story: 't_7ddfe0a6'
+  story: 't'
   file: specs/bugs/BUG-2026-12-24T13-28-21Z__text-only-card-body-shrinks-with-length.md
+- bug_id: '2026-12-26T15-56-28Z'
+  date: '2026-12-26'
+  severity: medium
+  priority: P2
+  scope: '`src/components/TopicRow.tsx` (touch + pointer handlers), `tests/swipeRightNoHelp.test.ts`'
+  summary: 'Swipe-right on a first slide reopens the start screen'
+  status: 'fixed — 2026-12-26 (Story: t_c8547b24)'
+  story: 't'
+  file: specs/bugs/BUG-2026-12-26T15-56-28Z__swipe-right-reopens-start-screen.md
+- bug_id: 'e03s01'
+  severity: high
+  priority: P2
+  scope: '`src/components/media/RiffleMediaViewer.tsx`'
+  summary: 'a hung poster was declared loaded and painted nothing'
+  status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
+  story: 'e03s01'
+  file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md

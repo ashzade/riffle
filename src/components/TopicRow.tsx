@@ -146,12 +146,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const hook3sFiredRef = useRef(false);
   const buttonTriggeredScrollAtRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const pointerStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const didInitialResumeRef = useRef(false);
-  const onOpenHelpRef = useRef(onOpenHelp);
-  useEffect(() => {
-    onOpenHelpRef.current = onOpenHelp;
-  }, [onOpenHelp]);
   // Keep the latest reporting callback in a ref so effect deps never churn on
   // callback identity (FeedContainer passes an inline arrow each render).
   const onActiveFactIndexChangeRef = useRef(onActiveFactIndexChange);
@@ -485,56 +480,18 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       const currentCardId = slides[idx]?.id ?? canonicalCardId;
       if (dx < -cfg.helpSwipeMinDx && idx >= slides.length - 1) {
         telemetryQueue.recordGestureError('left', currentCardId, topic.id);
-      } else if (dx > cfg.helpSwipeMinDx && idx <= 0) {
-        if (cfg.flags.introCadenceAndHelpGesture && onOpenHelpRef.current) {
-          telemetryQueue.recordGestureUsed('right_help', currentCardId, topic.id);
-          onOpenHelpRef.current('swipe');
-        } else {
-          telemetryQueue.recordGestureError('right', currentCardId, topic.id);
-        }
       }
-    };
-
-    const handlePointerDown = (e: PointerEvent) => {
-      if (e.pointerType === 'touch' || e.button !== 0) return;
-      if ((e.target as HTMLElement | null)?.closest('button, a, input, textarea')) return;
-      pointerStartRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
-    };
-
-    const handlePointerUp = (e: PointerEvent) => {
-      const start = pointerStartRef.current;
-      pointerStartRef.current = null;
-      if (!start || e.pointerId !== start.pointerId || e.pointerType === 'touch') return;
-      const cfg = getFeedConfig();
-      const dx = e.clientX - start.x;
-      const dy = e.clientY - start.y;
-      if (dx <= cfg.helpSwipeMinDx || Math.abs(dx) <= Math.abs(dy) * cfg.helpSwipeDominanceRatio) {
-        return;
-      }
-      if (activeFactIndexRef.current <= 0 && cfg.flags.introCadenceAndHelpGesture && onOpenHelpRef.current) {
-        const currentCardId = slides[0]?.id ?? canonicalCardId;
-        telemetryQueue.recordGestureUsed('right_help', currentCardId, topic.id);
-        onOpenHelpRef.current('swipe');
-      }
-    };
-
-    const handlePointerCancel = () => {
-      pointerStartRef.current = null;
+      // Right-swipe on slide 0 is a no-op: it no longer opens the help overlay.
     };
 
     container.addEventListener('scroll', handleScroll, { passive: true });
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
     container.addEventListener('touchend', handleTouchEnd, { passive: true });
-    container.addEventListener('pointerdown', handlePointerDown, { passive: true });
-    container.addEventListener('pointerup', handlePointerUp, { passive: true });
-    container.addEventListener('pointercancel', handlePointerCancel, { passive: true });
+
     return () => {
       container.removeEventListener('scroll', handleScroll);
       container.removeEventListener('touchstart', handleTouchStart);
       container.removeEventListener('touchend', handleTouchEnd);
-      container.removeEventListener('pointerdown', handlePointerDown);
-      container.removeEventListener('pointerup', handlePointerUp);
-      container.removeEventListener('pointercancel', handlePointerCancel);
       clearTimeout(timeoutId);
     };
   }, [slides, recordDwell, reportDeepDiveProgress, topic.id, canonicalCardId]);
