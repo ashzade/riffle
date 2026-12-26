@@ -147,6 +147,22 @@ const driveAxis = async (mod, cdp, axis, targetSpecs, onProgress) => {
   const focused = await mod.evaluate(cdp, `${FOCUS_AXIS}(${JSON.stringify(axis)})`).catch(() => false);
   await sleep(200);
   const settleMs = Number(process.env.A11Y_AUDIT_SETTLE_MS || 260);
+  // The scroller smooth-scrolls: a fixed settle reads the offset mid-animation, so every press looks
+  // like a partial move, the stall signal never fires, and the drive burns its press budget stacking
+  // re-targeted animations (measured: 23 presses for one 844px column step, ~48s in gradePage, vs
+  // 3 presses when each press was allowed to come to rest). Wait for two identical offsets instead —
+  // the same at-rest rule the contrast snapshots use — with the fixed settle as the floor, not the cap.
+  const settleTimeoutMs = Number(process.env.A11Y_AUDIT_SETTLE_TIMEOUT_MS || 5000);
+  const waitForSettle = async () => {
+    await sleep(settleMs);
+    let previous = offsetOf(await read());
+    for (let i = 0; i < Math.floor(settleTimeoutMs / 100); i += 1) {
+      await sleep(100);
+      const now = offsetOf(await read());
+      if (now === previous) return;
+      previous = now;
+    }
+  };
   const probe = axis === "deck" ? DECK_PROBE : COLUMN_PROBE + "()";
   const key = axis === "deck" ? ["ArrowRight", 39] : ["ArrowDown", 40];
   const read = () => mod.evaluate(cdp, probe).catch(() => null);
@@ -172,7 +188,7 @@ const driveAxis = async (mod, cdp, axis, targetSpecs, onProgress) => {
     // into view once the axis has been exhausted, in the landing pass below.
     await pressKey(cdp, key[0], key[1]);
     presses += 1;
-    await sleep(settleMs);
+    await waitForSettle();
     const now = await read();
     if (!now) { stoppedBecause = axis + " left the DOM"; break; }
     // The carousel smooth-scrolls, so a read taken straight after a key can still see the old offset. One

@@ -804,7 +804,7 @@ const gradeDegradedPass = async (mod, cdp, instrument, page, degradedSpecs, rest
   let rows = await instrument.readTargets(degradedSpecs);
   const waitMs = Number(process.env.A11Y_AUDIT_DEGRADED_WAIT_MS || 4000);
   const deadline = Date.now() + waitMs;
-  while (Date.now() < deadline && !rows.some((r) => r.present)) {
+  while (Date.now() < deadline && !rows.some((r) => r.seen)) {
     await new Promise((resolve) => setTimeout(resolve, 250));
     rows = await instrument.readTargets(degradedSpecs);
   }

@@ -322,8 +322,10 @@ export const createInstrument = ({ mod, cdp, fail }) => {
   // Returns the verdict, or null when the run graded nothing. The two nulls are distinguished above, in
   // the order they can happen, because "axe absent" and "axe returned nothing" need different fixes.
   const gradePage = async () => {
-    await ensureInstrumented();
-    if (!(await installAxe(process.env.A11Y_AXE_SRC || ""))) {
+    // ensureInstrumented installs axe (and the oracle) when missing and proves presence; re-evaluating
+    // the whole axe bundle here on every scan — landing, each mid-traversal snapshot, the final scan —
+    // paid a full 638K parse per scan for an instrument that was already in the page.
+    if (!(await ensureInstrumented())) {
       fail("axe global absent after navigation; the page was never graded");
       return null;
     }
@@ -348,10 +350,19 @@ export const createInstrument = ({ mod, cdp, fail }) => {
     // document that came back with axe and the oracle but not the probe would grade contrast and report an
     // empty hit-area population — "nothing to grade" read as "nothing failed".
     const present = await mod.evaluate(cdp,
-      "typeof window.axe !== 'undefined' && typeof window.__A11Y_ORACLE__ !== 'undefined' &&" +
-      " typeof window.__A11Y_HIT_TARGETS__ !== 'undefined'", 10000);
-    if (present === true) return true;
-    return (await installAxe(process.env.A11Y_AXE_SRC || "")) && (await installOracle());
+      "JSON.stringify([typeof window.axe !== 'undefined', typeof window.__A11Y_ORACLE__ !== 'undefined'," +
+      " typeof window.__A11Y_HIT_TARGETS__ !== 'undefined'])", 10000)
+      .then((raw) => { try { return JSON.parse(String(raw)); } catch { return null; } })
+      .catch(() => null);
+    if (!present) return false;
+    const [hasAxe, hasOracle, hasHit] = present;
+    if (hasAxe && hasOracle && hasHit) return true;
+    // Install only what is missing. When axe is absent (e.g. A11Y_AXE_SRC points at a missing file)
+    // every prior call re-evaluated the oracle and hit-area probes that were already installed, once
+    // per scan; the axe attempt itself is a cheap presence check in that case.
+    const axeOk = hasAxe || (await installAxe(process.env.A11Y_AXE_SRC || ""));
+    const oracleOk = hasOracle && hasHit ? true : (await installOracle());
+    return axeOk && oracleOk;
   };
 
   const gradeContrast = async (nodes, namedSelectors) => {
