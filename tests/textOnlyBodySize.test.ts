@@ -6,11 +6,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NarrativeHookCard } from '../src/components/cards/NarrativeHookCard.js';
 import { StatementTwistCard } from '../src/components/cards/StatementTwistCard.js';
 
-// Regression for BUG-2026-12-24T13-28-21Z: text-only Mode B body size must
-// depend only on layout mode (mobile 18px, tablet 20px, desktop 22px,
-// leading 1.6), never on extract length. useLayoutMode's useState
-// initializer reads window.innerWidth/innerHeight, so stubbing
-// globalThis.window before renderToStaticMarkup drives each mode.
+// Text-only Mode B cards render copy inside the #0F231A media pane with white
+// display typography (font-display font-semibold) sized by layout mode and
+// extract length tier, keeping long passages comfortably legible.
 const SHORT = 'The reactor ran without the guards the design demanded, and nobody stopped it.';
 const LONG = `${SHORT} ${'Witnesses described alarms that sounded for hours while operators debated which readings to trust, and every log entry that might have settled the question was written after the fact by people who knew what the investigation would ask. '.repeat(4)}`.slice(0, 600);
 
@@ -57,20 +55,27 @@ function renderAt(width: number, height: number, Component: typeof NarrativeHook
   }
 }
 
-const VIEWPORTS: [string, number, number, string][] = [
-  ['mobile 390×844', 390, 844, 'text-[18px] leading-[1.6]'],
-  ['tablet portrait 820×1180', 820, 1180, 'text-[20px] leading-[1.6]'],
-  ['tablet landscape 1024×768', 1024, 768, 'text-[20px] leading-[1.6]'],
-  ['desktop 1440×900', 1440, 900, 'text-[22px] leading-[1.6]'],
+const VIEWPORTS: [string, number, number, string, string][] = [
+  ['mobile 390×844', 390, 844, 'text-[36px] leading-[1.12]', 'text-[20px] leading-[1.28]'],
+  ['tablet portrait 820×1180', 820, 1180, 'text-[48px] leading-[1.12]', 'text-[24px] leading-[1.3]'],
+  ['tablet landscape 1024×768', 1024, 768, 'text-[clamp(2rem,3.5vw,2.75rem)] leading-[1.14]', 'text-[21px] leading-[1.32]'],
+  ['desktop 1440×900', 1440, 900, 'text-[clamp(2.5rem,3.6vw,3.5rem)] leading-[1.12]', 'text-[26px] leading-[1.3]'],
 ];
 
 for (const [Component, name] of [[NarrativeHookCard, 'NarrativeHookCard'], [StatementTwistCard, 'StatementTwistCard']] as const) {
-  for (const [label, width, height, expected] of VIEWPORTS) {
-    test(`${name} text-only body size is ${expected} at ${label}, identical for short and long extracts`, () => {
-      const shortClass = bodyClass(renderAt(width, height, Component, SHORT), SHORT);
-      const longClass = bodyClass(renderAt(width, height, Component, LONG), LONG);
-      assert.equal(shortClass, longClass, 'short and long extracts render the same body class');
-      assert.ok(shortClass.includes(expected), `expected ${expected} in class "${shortClass}"`);
+  for (const [label, width, height, expectedShort, expectedLong] of VIEWPORTS) {
+    test(`${name} text-only card renders white display copy on #0F231A at ${label}`, () => {
+      const shortHtml = renderAt(width, height, Component, SHORT);
+      const longHtml = renderAt(width, height, Component, LONG);
+      assert.ok(shortHtml.includes('bg-[#0F231A]'), 'expected #0F231A background');
+      assert.ok(longHtml.includes('bg-[#0F231A]'), 'expected #0F231A background on long extract');
+
+      const shortClass = bodyClass(shortHtml, SHORT);
+      const longClass = bodyClass(longHtml, LONG);
+      assert.ok(shortClass.includes('text-white') && shortClass.includes('font-display'), `expected white display text in "${shortClass}"`);
+      assert.ok(longClass.includes('text-white') && longClass.includes('font-display'), `expected white display text in "${longClass}"`);
+      assert.ok(shortClass.includes(expectedShort), `expected ${expectedShort} in class "${shortClass}"`);
+      assert.ok(longClass.includes(expectedLong), `expected ${expectedLong} in class "${longClass}"`);
     });
   }
 }

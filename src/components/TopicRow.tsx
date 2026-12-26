@@ -616,26 +616,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   );
 
   const activeSlideCard = slides[activeFactIndex];
-  const activeSlidePrev = activeFactIndex > 0 ? slides[activeFactIndex - 1] : null;
-  const activeSlidePrevMediaKey = activeSlidePrev ? getMediaKey(activeSlidePrev) : null;
-  const activeSlideSuppressMedia =
-    Boolean(activeSlideCard) &&
-    Boolean(activeSlidePrevMediaKey) &&
-    getMediaKey(activeSlideCard!) === activeSlidePrevMediaKey &&
-    (activeSlidePrev?.cardType === 'narrative' || activeSlidePrev?.cardType === 'statement');
-  const activeSlideIsMediaMode = Boolean(
-    activeSlideCard &&
-      activeSlideCard.cardType !== 'summary' &&
-      (activeSlideCard.videoUrl || activeSlideCard.youtubeVideoId || activeSlideCard.mediaUrl) &&
-      activeSlideCard.mediaType !== 'text_dominant' &&
-      !(activeFactIndex > 0 && activeSlideSuppressMedia) &&
-      !failedMediaCardIds.has(activeSlideCard.id)
-  );
+  const isSummarySlide = activeSlideCard?.cardType === 'summary';
   // Deck-level fixed badge (mobile + tablet-portrait only): one per active
   // deck, rendered as a direct child of the section below so it is not
   // trapped by the inner wrapper's slide-in transform. Wide branches keep
   // their per-card badges inside the cards.
-  const fixedTopicBadge = !isWide && isActiveTopic && activeSlideCard?.cardType !== 'summary'
+  const fixedTopicBadge = !isWide && isActiveTopic && !isSummarySlide
     ? topic.disputeLabel ? (
         <DisputeLabel label={topic.disputeLabel} variant="pill" />
       ) : (() => {
@@ -652,7 +638,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     : null;
 
   const innerWrapperStyle: React.CSSProperties | undefined =
-    hasTopBar && !activeSlideIsMediaMode
+    hasTopBar && isSummarySlide
       ? {
           ...transitionStyle,
           background: 'linear-gradient(155deg, #F3EEDF 0%, #F7F6F1 45%, #D8E6DA 100%)',
@@ -677,7 +663,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       )}
       <div
         className={`w-full h-full flex flex-col justify-between ${
-          hasTopBar && !activeSlideIsMediaMode ? '' : 'bg-[#F7F5EE]'
+          hasTopBar && isSummarySlide ? '' : 'bg-[#F7F5EE]'
         }`}
         style={innerWrapperStyle}
       >

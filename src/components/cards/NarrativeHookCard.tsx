@@ -2,10 +2,10 @@ import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react'
 import { ExternalLink } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { RiffleMediaViewer } from '../media/RiffleMediaViewer';
+import { TextOnlyMediaPanel } from '../media/TextOnlyMediaPanel';
 import { SaveButton } from '../SaveButton';
 import { CardMoreMenu } from '../CardMoreMenu';
 import { FEEDBACK_SYNC_EVENT } from '../FeedbackButtons';
-import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 import { ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 import { telemetryQueue } from '../../services/telemetryService';
@@ -272,55 +272,55 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     </span>
   ) : null;
 
-  const extractLength = displayExtract.length;
-  const isLongTextOnly = extractLength > 300;
-  // Text-only body size depends only on layout mode, never on extract length.
-  const textOnlyBodyClass = isDesktop
-    ? 'text-[22px] leading-[1.6]'
-    : isWide || isTabletPortrait
-      ? 'text-[20px] leading-[1.6]'
-      : 'text-[18px] leading-[1.6]';
-
-  // Inline title + Save + "…" action row (content warning hugs the title bottom).
-  const renderTitleActionRow = (titleClassName: string, wide: boolean) => (
-    <div className={wide ? 'flex items-start justify-between shrink-0 gap-4' : `flex flex-col shrink-0 ${contentNoteTag ? 'gap-1 mb-4' : 'mb-2.5'}`}>
-      <div className={wide ? 'contents' : 'flex items-start justify-between gap-2.5'}>
-        <div className={`min-w-0 flex-1 ${wide && contentNoteTag ? 'flex flex-col gap-1' : ''}`}>
-          {renderTitle(titleClassName, wide)}
-          {wide && contentNoteTag}
-        </div>
-
-        {topic && (
-          // story: e06s02 — the save/more pair's 44px hit boxes cannot coexist at a 6px gap: measured, the walk off
-          //    Save's right edge answered "More options", i.e. the two padded boxes overlapped. 16px is the least
-          //    gap that lets two 28px circles each own 44px.
-          <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2 pt-1' : 'gap-4 -mt-[3px] sm:-mt-[1px]'}`}>
-            <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size={wide ? 'wide' : 'compact'} />
-            <CardMoreMenu
-              card={card}
-              topic={topic}
-              cardId={effectiveCardId}
-              cardIndex={cardIndex}
-              feedPool={topic.feedPool}
-              isResurfaced={topic.isResurfaced}
-              features={{
-                score: card.score,
-                focusTag: card.focusTag || 'OVERVIEW',
-                labelSource: card.labelSource,
-                sourceLabel,
-                qualityVersion: topic.qualityVersion,
-                cardType: card.cardType,
-              }}
-              size={wide ? 'wide' : 'compact'}
-              feedReasonLabel={displayChipLabel ?? undefined}
-              onReasonViewed={handleReasonViewed}
-            />
+  // Inline title + Save + "…" action row (content warning hugs the title bottom on media cards).
+  const renderTitleActionRow = (titleClassName: string, wide: boolean, hideContentNote = false) => {
+    const note = hideContentNote ? null : contentNoteTag;
+    return (
+      <div
+        className={
+          wide
+            ? `flex ${hideContentNote ? 'items-center' : 'items-start'} justify-between shrink-0 gap-4`
+            : `flex flex-col shrink-0 ${note ? 'gap-1' : hideContentNote ? '' : 'mb-2.5'}`
+        }
+      >
+        <div className={wide ? 'contents' : `flex ${hideContentNote ? 'items-center' : 'items-start'} justify-between gap-2.5`}>
+          <div className={`min-w-0 flex-1 ${wide && note ? 'flex flex-col gap-1' : ''}`}>
+            {renderTitle(titleClassName, wide)}
+            {wide && note}
           </div>
-        )}
+
+          {topic && (
+            // story: e06s02 — the save/more pair's 44px hit boxes cannot coexist at a 6px gap: measured, the walk off
+            //    Save's right edge answered "More options", i.e. the two padded boxes overlapped. 16px is the least
+            //    gap that lets two 28px circles each own 44px.
+            <div className={`flex items-center shrink-0 ml-auto ${wide ? `gap-2 ${hideContentNote ? '' : 'pt-1'}` : `gap-4 ${hideContentNote ? '' : '-mt-[3px] sm:-mt-[1px]'}`}`}>
+              <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size={wide ? 'wide' : 'compact'} />
+              <CardMoreMenu
+                card={card}
+                topic={topic}
+                cardId={effectiveCardId}
+                cardIndex={cardIndex}
+                feedPool={topic.feedPool}
+                isResurfaced={topic.isResurfaced}
+                features={{
+                  score: card.score,
+                  focusTag: card.focusTag || 'OVERVIEW',
+                  labelSource: card.labelSource,
+                  sourceLabel,
+                  qualityVersion: topic.qualityVersion,
+                  cardType: card.cardType,
+                }}
+                size={wide ? 'wide' : 'compact'}
+                feedReasonLabel={displayChipLabel ?? undefined}
+                onReasonViewed={handleReasonViewed}
+              />
+            </div>
+          )}
+        </div>
+        {!wide && note}
       </div>
-      {!wide && contentNoteTag}
-    </div>
-  );
+    );
+  };
 
   const renderTitle = (className: string, wide: boolean) => (
     <h3 className={className} title={topicTitle}>
@@ -410,35 +410,35 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       );
     }
 
-    // WIDE MODE B: Text-Only Card
+    // WIDE MODE B: Text-Only Card (copy inside #0F231A media pane)
     return (
-      <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-8 pb-6 xl:px-12 xl:pb-10 min-h-0 select-none overflow-hidden">
-        {overlayTopicBadge && (
-          <div className="w-full max-w-[1360px] flex items-center justify-start shrink-0">
-            {overlayTopicBadge}
-          </div>
-        )}
+      <article className="w-full h-full max-w-[1440px] mx-auto px-8 pb-6 xl:px-12 xl:pb-10 grid grid-cols-2 xl:grid-cols-[1.3fr_1fr] gap-7 xl:gap-12 min-h-0 select-none overflow-hidden">
+        {/* Left Column: Text Media Pane */}
+        <div className="relative min-h-0 min-w-0 h-full rounded-[28px] overflow-hidden bg-[#0F231A]">
+          <TextOnlyMediaPanel
+            text={displayExtract}
+            layoutMode="wide"
+            isDesktop={isDesktop}
+            topLeftBadge={overlayTopicBadge}
+            contentNote={topic?.contentNote}
+          />
+        </div>
 
-        <div className="w-full max-w-[1360px] min-h-0 bg-white rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
+        {/* Right Column: Title, Actions & Footer */}
+        <div className="bg-white rounded-[28px] shadow-[0_2px_14px_rgba(16,35,26,0.10)] p-8 xl:p-12 flex flex-col min-h-0 min-w-0 overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
             <div className={`flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'} my-auto shrink-0 min-w-0`}>
               {kicker && !feedReason && (
-                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
+                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D] shrink-0">
                   {kicker}
                 </p>
               )}
+
               {renderTitleActionRow(
-                isDesktop
-                  ? 'font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.75rem)] text-balance break-words [overflow-wrap:anywhere]'
-                  : 'font-display font-semibold text-[#10231A] leading-[1.03] tracking-[-0.025em] text-[52px] text-balance',
+                'font-display font-semibold text-[#10231A] leading-[1.06] tracking-[-0.02em] text-[36px] xl:text-[clamp(2.25rem,3.2vw,3rem)] text-balance',
+                true,
                 true
               )}
-
-              <p
-                className={`font-sans font-normal text-[#10231A] select-text break-words w-full ${textOnlyBodyClass}`}
-              >
-                {displayExtract}
-              </p>
 
               {dislikeReasonBlock}
             </div>
@@ -518,36 +518,46 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       );
     }
 
-    // TABLET-PORTRAIT MODE B: Framed Text-Only Card
+    // TABLET-PORTRAIT MODE B: Text-Only Card (copy inside top #0F231A media pane)
     return (
-      <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-6 pb-6 min-h-0 select-none overflow-hidden">
-        <div className="w-full min-h-0 bg-white rounded-[28px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 flex flex-col overflow-hidden">
-          <div className={`min-h-0 overflow-y-auto no-scrollbar flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'}`}>
-            {kicker && !feedReason && (
-              <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
-                {kicker}
-              </p>
-            )}
-            {renderTitleActionRow(
-              'font-display font-semibold text-[#10231A] leading-[1.06] tracking-[-0.025em] text-[40px] text-balance',
-              true
-            )}
-
-            <p className={`font-sans font-normal text-[#10231A] select-text break-words w-full ${textOnlyBodyClass}`}>
-              {displayExtract}
-            </p>
-
-            {dislikeReasonBlock}
+      <article className="w-full h-full px-6 pb-6 flex flex-col min-h-0 select-none overflow-hidden">
+        <div className="w-full h-full min-h-0 bg-white rounded-[28px] shadow-[0_8px_28px_rgba(16,35,26,0.10)] flex flex-col overflow-hidden">
+          {/* Top Text Media Pane */}
+          <div className="relative flex-1 min-h-[55%] min-w-0 w-full bg-[#0F231A] overflow-hidden">
+            <TextOnlyMediaPanel
+              text={displayExtract}
+              layoutMode="tablet-portrait"
+              contentNote={topic?.contentNote}
+            />
           </div>
 
-          <WideCardFooter
-            currentIndex={cardIndex}
-            totalCards={totalCards}
-            onPrevFact={onPrevFact}
-            onNextFact={onNextFact}
-            onScrollNextTopic={onScrollNextTopic}
-            isLoadingNextTopic={isLoadingNextTopic}
-          />
+          {/* Bottom Content-Hugging Editorial Sheet */}
+          <div className="shrink-0 bg-white px-8 pt-6 pb-6 flex flex-col min-w-0 overflow-hidden">
+            <div className={`min-h-0 overflow-y-auto no-scrollbar flex flex-col ${contentNoteTag ? 'gap-3' : 'gap-2'}`}>
+              {kicker && !feedReason && (
+                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D] shrink-0">
+                  {kicker}
+                </p>
+              )}
+
+              {renderTitleActionRow(
+                'font-display font-semibold text-[#10231A] leading-[1.1] tracking-[-0.02em] text-[28px] text-balance',
+                true,
+                true
+              )}
+
+              {dislikeReasonBlock}
+            </div>
+
+            <WideCardFooter
+              currentIndex={cardIndex}
+              totalCards={totalCards}
+              onPrevFact={onPrevFact}
+              onNextFact={onNextFact}
+              onScrollNextTopic={onScrollNextTopic}
+              isLoadingNextTopic={isLoadingNextTopic}
+            />
+          </div>
         </div>
       </article>
     );
@@ -603,17 +613,21 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     );
   }
 
-  // MODE B: Framed Content-Hugging Card over Category Gradient Backdrop
+  // MODE B: Full-Bleed #0F231A Text Media Pane + Overlapping Bottom Sheet
   return (
-    <article
-      className={`relative w-full h-full ${getCategoryGradient(topic?.category)} flex flex-col items-center justify-center px-4 sm:px-8 pt-[4.25rem] sm:pt-[4.5rem] pb-4 sm:pb-8 select-none overflow-hidden`}
-    >
-      <div className="relative z-10 w-full max-w-xl max-h-full bg-white rounded-[24px] sm:rounded-[28px] shadow-[0_12px_32px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden">
-        <div
-          className={`min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-8 ${
-            isLongTextOnly ? 'py-5 sm:py-7' : 'py-6 sm:py-8'
-          } flex flex-col`}
-        >
+    <article className="relative w-full h-full bg-[#0F231A] flex flex-col justify-end select-none overflow-hidden">
+      {/* Background Text Media Layer (z-0): edge-to-edge, tucks 28px behind sheet corners */}
+      <div className="flex-1 min-h-[42%] w-full relative z-0 -mb-7 overflow-hidden">
+        <TextOnlyMediaPanel
+          text={displayExtract}
+          layoutMode="mobile"
+          contentNote={topic?.contentNote}
+        />
+      </div>
+
+      {/* Bottom Overlay Content Sheet (z-10) */}
+      <div className="relative z-10 shrink-0 w-full bg-white rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.12)] flex flex-col overflow-hidden">
+        <div className="min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-5 sm:pt-6 pb-3 sm:pb-4 flex flex-col">
           {kicker && !feedReason && (
             <p className="mb-1.5 shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
               {kicker}
@@ -621,31 +635,14 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           )}
           {/* Inline Topic Title + Save + More Actions */}
           {renderTitleActionRow(
-            'font-display font-semibold text-[#10231A] leading-[1.08] text-2xl sm:text-[28px] tracking-tight text-balance',
-            false
+            'font-display font-semibold text-[#10231A] leading-[1.1] text-xl sm:text-2xl tracking-tight line-clamp-2 text-balance',
+            false,
+            true
           )}
 
           {dislikeReasonBlock}
-
-          <hr
-            className={`border-0 border-t border-[#10231A]/10 ${
-              contentNoteTag
-                ? isLongTextOnly
-                  ? 'mb-3 sm:mb-4'
-                  : 'mb-4 sm:mb-5'
-                : isLongTextOnly
-                  ? 'my-3 sm:my-4'
-                  : 'my-4 sm:my-5'
-            } shrink-0`}
-          />
-
-          {/* Zone 3: Editorial Blurb Body */}
-          <p className={`w-full ${textOnlyBodyClass} font-sans font-normal text-[#10231A] select-text break-words`}>
-            "{displayExtract}"
-          </p>
         </div>
       </div>
-
     </article>
   );
 };

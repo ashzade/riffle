@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   curateArticleWithAi,
   validateArcOrder,
+  validateHookCandidate,
   validateNarrativeContext,
   isVerbatimMatch,
   isAiCurationInCooldown,
@@ -432,4 +433,124 @@ test('validateNarrativeContext catches cold event/situation references and repai
   assert.match(repair.calls.prompts[1], /\[candidate 5\]/);
   assert.equal(repair.res.usedLlm, false);
   assert.equal(repair.res.fallbackReason, 'unintroduced_context');
+});
+
+test('validateHookCandidate rejects mid-narrative outcome hooks and decontextualized fragments', () => {
+  // Real failure 1: Adele Spitzeder — subordinate "Because..." opener, eponym "Ponzi schemes"
+  // preceding unresolved "she", jumps straight to conviction/sentence without introducing subject.
+  const adeleBad =
+    "Because Ponzi schemes were not yet illegal, she was convicted instead of bad accounting and mishandling customers' money and sentenced to three years in prison.";
+  assert.equal(
+    validateHookCandidate(adeleBad, 'Adele Spitzeder', { sectionTitle: 'Trial and aftermath' }).passed,
+    false
+  );
+  // Even if placed in Lead, "Because..." opener must still be rejected.
+  assert.equal(
+    validateHookCandidate(adeleBad, 'Adele Spitzeder', { sectionTitle: 'Lead' }).rejectReason,
+    'mid_narrative_opener'
+  );
+  // Without "Because..." and in Lead, "she" after eponym "Ponzi schemes" is still unresolved.
+  assert.equal(
+    validateHookCandidate(
+      "Ponzi schemes were not yet illegal when she was convicted of bad accounting and sentenced to three years.",
+      'Adele Spitzeder',
+      { sectionTitle: 'Lead' }
+    ).rejectReason,
+    'unresolved_hook_pronoun'
+  );
+
+  // Real failure 2: Mary Celeste — short fragment, "The last..." opener, unanchored "10 days earlier", no topic intro.
+  const maryBad = 'The last entry in the log was dated 10 days earlier.';
+  assert.equal(
+    validateHookCandidate(maryBad, 'Mary Celeste', { sectionTitle: 'Discovery' }).rejectReason,
+    'too_short_hook'
+  );
+  // Longer variant still fails relative_time_reference when no explicit date anchors "10 days earlier".
+  assert.equal(
+    validateHookCandidate(
+      'Investigators discovered that the final entry in the logbook was dated 10 days earlier before the discovery.',
+      'Mary Celeste',
+      { sectionTitle: 'Lead' }
+    ).rejectReason,
+    'relative_time_reference'
+  );
+
+  // Non-Lead passage that never introduces the topic fails missing_topic_intro.
+  assert.equal(
+    validateHookCandidate(
+      'In 1873, a salvage hearing in Gibraltar questioned Captain David Morehouse for several days about the cargo.',
+      'Mary Celeste',
+      { sectionTitle: 'Salvage hearing' }
+    ).rejectReason,
+    'missing_topic_intro'
+  );
+
+  // Valid standalone hooks pass — including anchored relative time and topic-introduced pronouns.
+  assert.deepEqual(
+    validateHookCandidate(
+      'Mary Celeste was an American merchant brigantine discovered adrift and deserted in the Atlantic Ocean off the Azores in 1872.',
+      'Mary Celeste',
+      { sectionTitle: 'Lead' }
+    ),
+    { passed: true }
+  );
+  assert.deepEqual(
+    validateHookCandidate(
+      'In 1869, Adele Spitzeder opened a fraudulent bank in Munich that collapsed three years later.',
+      'Adele Spitzeder',
+      { sectionTitle: 'History' }
+    ),
+    { passed: true }
+  );
+  assert.deepEqual(
+    validateHookCandidate(
+      'Mary Celeste was discovered adrift in the Atlantic Ocean in 1872, and her crew was never seen again.',
+      'Mary Celeste',
+      { sectionTitle: 'Lead' }
+    ),
+    { passed: true }
+  );
+  assert.deepEqual(
+    validateHookCandidate(
+      'In 1943, British intelligence dressed a corpse as a Royal Marines officer carrying fake invasion plans to deceive Germany.',
+      'Operation Mincemeat',
+      { sectionTitle: 'Lead', sourceKind: 'wikipedia_summary' }
+    ),
+    { passed: true }
+  );
+});
+
+test('curateArticleWithAi rejects bad hook candidates and falls back to leadSummary', async () => {
+  const leadSummary =
+    'Mary Celeste was an American merchant brigantine discovered adrift and deserted in the Atlantic Ocean off the Azores in 1872.';
+  const badHook = 'The last entry in the log was dated 10 days earlier.';
+  const candidates: ScoredCandidate[] = [
+    badHook,
+    'Mary Celeste departed New York City for Genoa in November 1872 carrying raw alcohol cargo.',
+    'The merchant vessel was spotted sailing erratically near the Azores in December 1872.',
+    'A salvage crew boarded the ship in December 1872 and found the cargo and supplies intact.',
+    'Investigators at a salvage hearing in 1873 debated why the crew abandoned a seaworthy ship.',
+    'Maritime historians still regarded the abandoned brigantine in 2020 as an enduring ocean mystery.',
+  ].map((text, i) => ({
+    text, score: 10 + i, label: 'FACT', labelSource: 'default',
+    sectionTitle: i === 0 ? 'Discovery' : 'History',
+    sourceKind: 'wikipedia_html', features: FEATURES, sourceOrder: i,
+  }));
+
+  const { res, calls } = await run([JSON.stringify({
+    skip: false,
+    hook: { sourceCandidateIndex: 0 },
+    facts: [
+      { sourceCandidateIndex: 1, label: 'ORIGIN', arcStage: 'background' },
+      { sourceCandidateIndex: 2, label: 'MYSTERY', arcStage: 'event' },
+      { sourceCandidateIndex: 3, label: 'DISCOVERY', arcStage: 'event' },
+      { sourceCandidateIndex: 4, label: 'CONTROVERSY', arcStage: 'outcome' },
+      { sourceCandidateIndex: 5, label: 'LEGACY', arcStage: 'outcome' },
+    ],
+  })], { articleTitle: 'Mary Celeste', leadSummary, candidates });
+
+  assert.equal(calls.n, 1);
+  assert.equal(res.usedLlm, true);
+  assert.equal(res.hookText, undefined, 'bad hook falls back to Wikipedia leadSummary');
+  assert.ok(res.rejectedByGrounding.some((r) => r.reason === 'invalid_hook_gate:too_short_hook'));
 });

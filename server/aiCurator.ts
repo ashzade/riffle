@@ -214,7 +214,7 @@ const CURATION_SYSTEM_INSTRUCTION = [
   `From the provided Wikipedia candidate passages, select a compelling Hook (Card 0) and ${MIN_FACTS} to ${MAX_FACTS} body cards strictly by sourceCandidateIndex. NEVER write, paraphrase, shorten, or alter any Wikipedia wording — the server copies each selected candidate verbatim.`,
   'Rules:',
   '1. Return ONLY candidate indices (`sourceCandidateIndex`). Do NOT return a `text` field.',
-  '2. Card 0 (`hook`) must grab the reader\'s curiosity and name or clearly introduce the topic. Never reuse the hook index in `facts`.',
+  '2. Card 0 (`hook`) must be a standalone, context-complete introduction that names or clearly introduces the topic, gives the essential setup (who/what it is and why it is intriguing), and makes complete sense to a reader who knows nothing yet. NEVER pick a mid-story detail, conviction/outcome spoiler, short fragment (< 12 words / 70 chars), causal/subordinate opener ("Because...", "Instead...", "After that...", "The last..."), relative time phrase ("10 days earlier", "the next morning"), or unresolved pronoun ("he", "she", "they", "it") as `hook`. If no single candidate passage serves as a strong self-contained hook, OMIT `hook` so the server uses the Wikipedia lead summary. Never reuse the hook index in `facts`.',
   `3. Follow the 3-act storytelling rule across \`facts\` using as many cards as necessary per act (${MIN_FACTS}–${MAX_FACTS} total body cards):`,
   '   - Act I (`"arcStage": "background"`): Setup — origin, stakes, or baseline context. At least 1 card required.',
   '   - Act II (`"arcStage": "event"`): Confrontation / Turning Point — discovery, anomaly, conflict, or escalation. At least 1 card required.',
@@ -565,6 +565,109 @@ export function verifyFactGrounding(
   }
 
   return { grounded: true };
+}
+
+export interface HookValidationResult {
+  passed: boolean;
+  rejectReason?: string;
+}
+
+const MIN_HOOK_CHARS = 70;
+const MIN_HOOK_WORDS = 12;
+
+const HOOK_MID_NARRATIVE_OPENER_RE =
+  /^(?:because\b|since\s+(?!(?:\d{3,4}|the\s+\d{3,4}|early|late|mid-|ancient|medieval|modern)\b)|as\s+a\s+result\b|consequently\b|for\s+this\s+reason\b|in\s+response\b|in\s+return\b|instead(?:\s+of)?\b|by\s+then\b|after\s+(?:that|this|these|those|which)\b|afterwards?\b|eventually\b|ultimately\b|later\b|earlier\b|soon\s+after\b|following\s+(?:this|that|these|those)\b|meanwhile\b|on\s+the\s+other\s+hand\b|that\s+same\s+(?:day|night|morning|week|month|year|century)\b|the\s+(?:last|final|next|previous|prior|following|other|same)\b)/i;
+
+const HOOK_RELATIVE_TIME_RE =
+  /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|a\s+few)\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|decades?)\s+(?:earlier|later|beforehand|afterwards?|previously)\b|\bthe\s+(?:previous|following|next)\s+(?:day|morning|afternoon|evening|night|week|month|year)\b/i;
+
+const EXPLICIT_DATE_ANCHOR_RE =
+  /\b(?:1\d{3}|20\d{2}|[1-9]\d{1,2}\s*(?:BCE?|CE|AD))\b|\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b/;
+
+const HOOK_PERSON_PRONOUN_RE = /\b(he|she|him|himself|herself|his|her)\b/i;
+
+const EPONYM_FOLLOW_RE =
+  /^\s+(?:schemes?|tests?|effects?|laws?|theorems?|paradox(?:es)?|principles?|syndromes?|diseases?|viruses?|variants?|methods?|models?|machines?|numbers?|scales?|rules?|buttons?|boxes?|knots?|waves?|rays?)\b/i;
+
+function hasHookPersonAntecedent(prefix: string, titleTokens: string[]): boolean {
+  if (!prefix.trim()) return false;
+  if (titleTokens.some((tok) => hasTokenOrStem(prefix, tok))) return true;
+  if (PERSON_ROLE_RE.test(prefix)) return true;
+
+  const wordRe = /\b[A-Z][a-zA-Z'-]{1,}(?:['’]s)?\b/g;
+  for (const m of prefix.matchAll(wordRe)) {
+    const idx = m.index ?? 0;
+    if (idx === 0) continue;
+    const base = m[0].replace(/['’]s$/i, '');
+    if (ENTITY_STOPWORDS.has(base.toLowerCase())) continue;
+    const after = prefix.slice(idx + m[0].length);
+    if (EPONYM_FOLLOW_RE.test(after)) continue;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Stricter standalone gate for Card 0 (`hook`) candidates selected by the LLM.
+ * Body cards may resolve against Card 0 or `facts[i - 1]`, but Card 0 stands
+ * completely alone and must introduce the topic without mid-narrative openers,
+ * fragments, unanchored relative dates, or unresolved person pronouns.
+ */
+export function validateHookCandidate(
+  rawText: string,
+  articleTitle?: string,
+  meta?: { sectionTitle?: string; sourceKind?: string }
+): HookValidationResult {
+  const clean = normalizeWhitespace(rawText);
+  if (!clean) return { passed: false, rejectReason: 'too_short_hook' };
+
+  const gate = evaluateStructuralGate(clean, articleTitle);
+  if (!gate.passed) {
+    return { passed: false, rejectReason: gate.rejectReason };
+  }
+
+  const text = gate.text;
+  const words = text.split(/\s+/).filter(Boolean);
+  if (text.length < MIN_HOOK_CHARS || words.length < MIN_HOOK_WORDS) {
+    return { passed: false, rejectReason: 'too_short_hook' };
+  }
+
+  if (HOOK_MID_NARRATIVE_OPENER_RE.test(text)) {
+    return { passed: false, rejectReason: 'mid_narrative_opener' };
+  }
+
+  const relMatch = HOOK_RELATIVE_TIME_RE.exec(text);
+  if (relMatch) {
+    const beforeRel = text.slice(0, relMatch.index);
+    if (!EXPLICIT_DATE_ANCHOR_RE.test(beforeRel)) {
+      return { passed: false, rejectReason: 'relative_time_reference' };
+    }
+  }
+
+  const cleanTitle = stripDisambiguator(articleTitle || '');
+  const titleTokens = cleanTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !CONTENT_STOPWORDS.has(w));
+  const isLead =
+    (meta?.sectionTitle || '').toLowerCase() === 'lead' ||
+    meta?.sourceKind === 'wikipedia_summary';
+  const hasTitleToken =
+    titleTokens.length === 0 || titleTokens.some((tok) => hasTokenOrStem(text, tok));
+  if (!hasTitleToken && !isLead) {
+    return { passed: false, rejectReason: 'missing_topic_intro' };
+  }
+
+  const pronounMatch = HOOK_PERSON_PRONOUN_RE.exec(text);
+  if (pronounMatch) {
+    const beforePronoun = text.slice(0, pronounMatch.index);
+    if (!hasHookPersonAntecedent(beforePronoun, titleTokens)) {
+      return { passed: false, rejectReason: 'unresolved_hook_pronoun' };
+    }
+  }
+
+  return { passed: true };
 }
 
 const VALID_LLM_LABELS = new Set([
@@ -1094,14 +1197,18 @@ export async function curateArticleWithAi(
       } else {
         const hookSource = shortlisted[hIdx];
         const candidateHook = candidateText(hookSource);
-        const gate = evaluateStructuralGate(candidateHook, input.articleTitle);
+        const boundedHook = boundHookText(candidateHook, 45, 260, input.articleTitle);
+        const gate = validateHookCandidate(boundedHook, input.articleTitle, {
+          sectionTitle: hookSource.sectionTitle,
+          sourceKind: hookSource.sourceKind,
+        });
         if (!gate.passed) {
           // Recoverable: fall back to leadSummary instead of discarding a valid deck.
           violations.push(`invalid_hook_gate:${gate.rejectReason}`);
           rejectedByGrounding.push({ text: candidateHook, reason: `invalid_hook_gate:${gate.rejectReason}` });
         } else {
           hookCandidateIndex = hIdx;
-          hookText = candidateHook;
+          hookText = boundedHook;
           seenIndices.add(hIdx);
         }
       }
@@ -1328,9 +1435,12 @@ export async function curateArticleWithAi(
       };
     }
 
+    const hookHint = attempt.violations.some((v) => v.startsWith('invalid_hook_'))
+      ? ' Omit `hook` (to use the lead summary) or pick a self-contained hook candidate that introduces the topic with full context.'
+      : '';
     const repairPrompt = [
       basePrompt,
-      `Previous attempt was rejected for: ${attempt.violations.join('; ')}. Return ONLY valid unique candidate indices with NO \`text\` field, include all 3 acts (background -> event -> outcome) with ${MIN_FACTS}-${MAX_FACTS} body cards, ensure forward chronology, and ensure every card resolves against itself, the hook, or the immediately preceding card.`,
+      `Previous attempt was rejected for: ${attempt.violations.join('; ')}. Return ONLY valid unique candidate indices with NO \`text\` field, include all 3 acts (background -> event -> outcome) with ${MIN_FACTS}-${MAX_FACTS} body cards, ensure forward chronology, and ensure every card resolves against itself, the hook, or the immediately preceding card.${hookHint}`,
     ].join('\n\n');
 
     call = await invokeAdapterWithGuard(repairPrompt);
