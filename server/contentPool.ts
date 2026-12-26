@@ -132,6 +132,22 @@ export function shouldPersistSeedCards(): boolean {
   return !(isLlmOnlyPersistenceEnabled() && Boolean((process.env.SQL_HOST || '').trim()));
 }
 
+/**
+ * LLM-only persist gate (t_2c3857d1): when the flag is on, only cards
+ * curated by an LLM provider ('local' | 'gemini') may reach the database.
+ * Seed cards (no provider), pipeline decks (deckProvenance
+ * 'riffle-pipeline'), and provider-less cards are held back. Flag off →
+ * the input array is returned unchanged.
+ */
+export function filterLlmOnlyCards<T extends { metadata?: { curationProvider?: string; deckProvenance?: string } }>(cards: T[]): T[] {
+  if (!isLlmOnlyPersistenceEnabled()) return cards;
+  return cards.filter(
+    (card) =>
+      card.metadata?.deckProvenance !== 'riffle-pipeline' &&
+      (card.metadata?.curationProvider === 'local' || card.metadata?.curationProvider === 'gemini'),
+  );
+}
+
 // Upstream calls here have no timeout of their own; a stalled socket once froze
 // the whole harvest silently (2026-11-24, Render). Bound every request instead.
 const WIKI_FETCH_TIMEOUT_MS = 30_000;
@@ -1896,8 +1912,12 @@ export async function runAsyncPoolCleanup(options: {
  * slides (topic_cards), and the in-memory archive index. Idempotent.
  */
 export async function persistCardsToArchive(cardsToSync: RiffleCard[]): Promise<void> {
-  await syncCardsToDatabase(cardsToSync);
-  await getArchiveStore().upsertCards(cardsToSync);
+  const filtered = filterLlmOnlyCards(cardsToSync);
+  if (filtered.length !== cardsToSync.length) {
+    console.log(`[ContentPool] LLM-only persist gate held back ${cardsToSync.length - filtered.length} non-LLM card(s).`);
+  }
+  await syncCardsToDatabase(filtered);
+  await getArchiveStore().upsertCards(filtered);
   // The archive just grew — the serving index must see the new topics
   // (V1 gap F-01) instead of serving a stale candidate set for a TTL.
   invalidateServingIndex();
