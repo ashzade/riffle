@@ -673,6 +673,26 @@ export class ArchiveStore {
   async upsertCards(list: RiffleCard[], opts: { preserveDeck?: boolean } = {}): Promise<number> {
     if (list.length === 0) return 0;
 
+    // LLM-only gate (t_49c5b236): direct callers (e.g. SafetySweep) bypass
+    // persistCardsToArchive, so enforce the flag here too. Only LLM-curated
+    // cards may be archived; seed and pipeline-deck cards are held back.
+    // Flag off → input untouched.
+    if (isLlmOnlyPersistenceEnabled()) {
+      const allowed = list.filter(
+        (card) =>
+          card.metadata?.deckProvenance !== 'riffle-pipeline' &&
+          (card.metadata?.curationProvider === 'local' ||
+            card.metadata?.curationProvider === 'gemini'),
+      );
+      if (allowed.length < list.length) {
+        console.log(
+          `[Archive] LLM-only mode: held back ${list.length - allowed.length} non-LLM card(s) in upsertCards (${allowed.length} of ${list.length} kept).`
+        );
+      }
+      list = allowed;
+      if (list.length === 0) return 0;
+    }
+
     for (const card of list) {
       const row = cardToArchiveRow(card);
       // A re-sync must not resurrect or strip retirement state

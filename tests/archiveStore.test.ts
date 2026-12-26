@@ -415,6 +415,53 @@ test('archive: boot seed hydrate upserts when AI_CURATION_SKIP_ON_FAILURE is off
   }
 });
 
+test('archive: upsertCards writes only LLM-curated cards when AI_CURATION_SKIP_ON_FAILURE=true', async () => {
+  const prevFlag = process.env.AI_CURATION_SKIP_ON_FAILURE;
+  process.env.AI_CURATION_SKIP_ON_FAILURE = 'true';
+  try {
+    const store = new ArchiveStore(false);
+    const seed = makeCard('seed-1'); // no curationProvider
+    const pipeline = makeCard('pipe-1', {
+      metadata: { curationType: 'automatic', slotIndex: 0, narrativeGroup: 'HISTORICAL_MYSTERY', deckProvenance: 'riffle-pipeline' },
+    });
+    const local = makeCard('local-1', {
+      metadata: { curationType: 'automatic', slotIndex: 0, narrativeGroup: 'HISTORICAL_MYSTERY', curationProvider: 'local' },
+    });
+    const written = await store.upsertCards([seed, pipeline, local]);
+    assert.equal(written, 1);
+    assert.equal(store.size, 1);
+    assert.ok(store.getTopic('local-1'));
+    assert.equal(store.getTopic('seed-1'), undefined);
+    assert.equal(store.getTopic('pipe-1'), undefined);
+
+    // Nothing eligible → 0 without touching the store.
+    assert.equal(await store.upsertCards([makeCard('seed-2')]), 0);
+    assert.equal(store.size, 1);
+  } finally {
+    if (prevFlag === undefined) delete process.env.AI_CURATION_SKIP_ON_FAILURE;
+    else process.env.AI_CURATION_SKIP_ON_FAILURE = prevFlag;
+  }
+});
+
+test('archive: upsertCards writes all cards when AI_CURATION_SKIP_ON_FAILURE is off', async () => {
+  const prevFlag = process.env.AI_CURATION_SKIP_ON_FAILURE;
+  delete process.env.AI_CURATION_SKIP_ON_FAILURE;
+  try {
+    const store = new ArchiveStore(false);
+    const seed = makeCard('seed-1');
+    const pipeline = makeCard('pipe-1', {
+      metadata: { curationType: 'automatic', slotIndex: 0, narrativeGroup: 'HISTORICAL_MYSTERY', deckProvenance: 'riffle-pipeline' },
+    });
+    const local = makeCard('local-1', {
+      metadata: { curationType: 'automatic', slotIndex: 0, narrativeGroup: 'HISTORICAL_MYSTERY', curationProvider: 'local' },
+    });
+    assert.equal(await store.upsertCards([seed, pipeline, local]), 3);
+    assert.equal(store.size, 3);
+  } finally {
+    if (prevFlag !== undefined) process.env.AI_CURATION_SKIP_ON_FAILURE = prevFlag;
+  }
+});
+
 test('archive: currentUtcDateStr returns YYYY-MM-DD UTC', () => {
   const s = currentUtcDateStr(new Date('2026-11-17T23:59:59Z'));
   assert.equal(s, '2026-11-17');
