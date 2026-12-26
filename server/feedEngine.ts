@@ -46,6 +46,21 @@ import {
   getCachedLiveSnapshot,
   getLiveBoostMaxMultiplier,
 } from './liveEditBooster.js';
+import {
+  computeUnifiedTrendScore,
+  getCachedTrendAggregatorSnapshot,
+} from './trendAggregator.js';
+import {
+  allocateCategoryQuotas,
+  buildRankedCatalogNames,
+  computeHierarchyRollups,
+  computeVisualReadiness,
+  makeSubcategoryCompositeKey,
+  normalizeQualityPercentiles,
+  scoreUnifiedTopic,
+  type RankedCatalogOrder,
+  type UnifiedTopicScore,
+} from './unifiedRanking.js';
 
 /** Combined trend x live cap (Option B): both boosts together never exceed 2.0x. */
 export const COMBINED_BOOST_CAP = 2.0;
@@ -59,6 +74,7 @@ import {
   getEngagedCardIds,
   getSkippedCardIds,
   getSoftPenalizedCategoryAffinity,
+  getSubcategoryAffinity,
 } from './userSignals.js';
 import { logFeedDecisions } from './auditLog.js';
 import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
@@ -111,6 +127,14 @@ export function getCardCategoryKey(card: RiffleCard): string {
   );
 }
 
+export function getCardSubcategoryKey(card: RiffleCard): string {
+  const parent = card.metadata?.parentCategory?.trim();
+  if (parent) {
+    return parent.startsWith('Category:') ? parent : `Category:${parent}`;
+  }
+  return getCardCategoryKey(card);
+}
+
 interface ScoredCard {
   card: RiffleCard;
   categoryKey: string;
@@ -141,6 +165,13 @@ interface ScoredCard {
   // V1 feed ordering (docs/v2/phase_3 task 2): pinned slot-0/1 cards.
   isTodaysTopic?: boolean;
   isSharedPinned?: boolean;
+  // Unified internal ranking metadata (0–100 scale, server-side audit only).
+  unified?: UnifiedTopicScore;
+  subcategoryScore?: number;
+  groupScore?: number;
+  categoryQuota?: number;
+  sessionMultiplier?: number;
+  relatedOverlap?: number;
 }
 
 function formatCategoryLabel(card: RiffleCard): string {
@@ -798,14 +829,17 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   const skippedTitleSet = new Set(skippedTitles.map((t) => normalizeTopicKey(t)).filter(Boolean));
 
   const cardIdToGroup = new Map<string, string>();
+  const cardIdToSubcat = new Map<string, string>();
   const cardIdToTitle = new Map<string, string>();
   for (const card of uniquePool) {
     cardIdToGroup.set(card.id, getCardCategoryKey(card));
+    cardIdToSubcat.set(card.id, getCardSubcategoryKey(card));
     cardIdToTitle.set(card.id, card.title);
   }
 
+  const deviceSignalCount = deviceId ? countDeviceSignals(deviceId) : 0;
   const alphaEff = deviceId
-    ? effectivePersonalizationStrength(countDeviceSignals(deviceId), rankCfg)
+    ? effectivePersonalizationStrength(deviceSignalCount, rankCfg)
     : 0;
   const legacyAffinityMap = deviceId
     ? getCategoryAffinity(deviceId, (id) => cardIdToGroup.get(id))
@@ -813,6 +847,10 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   const softAffinityMap = deviceId
     ? getSoftPenalizedCategoryAffinity(deviceId, (id) => cardIdToGroup.get(id), now)
     : new Map<string, number>();
+  const subcatAffinityMap =
+    deviceId && (flags.unifiedRanking || flags.unifiedRankingShadowMode)
+      ? getSubcategoryAffinity(deviceId, (id) => cardIdToSubcat.get(id), now)
+      : new Map<string, number>();
   const sessionDampenings = deviceId ? getActiveSessionDampenings(deviceId) : [];
 
   const engagedTitles = new Set<string>();
@@ -880,13 +918,13 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
 
     const computePersonal = (affMap: Map<string, number>) => {
       let rel = 0;
+      let overlap = 0;
       let matchedCategoryLabel: string | null = null;
       let matchedRelatedTitle: string | null = null;
       const catAff = affMap.get(categoryKey) || 0;
       if (alphaEff > 0) {
         if (catAff > 0) matchedCategoryLabel = formatCategoryLabel(card);
         const related = card.relatedTopics || [];
-        let overlap = 0;
         if (related.length > 0 && engagedTitles.size > 0) {
           let hits = 0;
           for (const rt of related) {
@@ -899,7 +937,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
         }
         rel = calculatePersonalRelevance(catAff, overlap, rankCfg);
       }
-      return { rel, catAff, matchedCategoryLabel, matchedRelatedTitle };
+      return { rel, overlap, catAff, matchedCategoryLabel, matchedRelatedTitle };
     };
 
     const legacyPers = computePersonal(legacyAffinityMap);
@@ -966,8 +1004,61 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       matchedRelatedTitle: useNewScoring ? softPers.matchedRelatedTitle : legacyPers.matchedRelatedTitle,
       impressions: metric.impressions,
       userCategoryAffinity: useNewScoring ? softPers.catAff : legacyPers.catAff,
+      sessionMultiplier: useNewScoring ? sessionMultiplier : 1,
+      relatedOverlap: useNewScoring ? softPers.overlap : legacyPers.overlap,
     };
   });
+
+  // -------------------------------------------------------------------------
+  // Unified 0–100 Internal Ranking Engine (base+bonus trends, subcategory
+  // affinity, hierarchical rollups, softmax τ=30 category frequency).
+  // Runs in shadow mode (log-only) when unifiedRankingShadowMode is true.
+  // -------------------------------------------------------------------------
+  const unifiedActive = flags.unifiedRanking && !flags.unifiedRankingShadowMode;
+  const computeUnified = flags.unifiedRanking || flags.unifiedRankingShadowMode;
+  let unifiedGroupScores = new Map<string, number>();
+
+  if (computeUnified) {
+    const aggSnapshot = getCachedTrendAggregatorSnapshot(now);
+    const qualityPercentiles = normalizeQualityPercentiles(scoredCards.map((sc) => sc.globalQuality));
+    const unifiedTopics: UnifiedTopicScore[] = scoredCards.map((sc, idx) => {
+      const subcatKey = getCardSubcategoryKey(sc.card);
+      const hasSubcatSignal = subcatAffinityMap.has(subcatKey);
+      const trend = computeUnifiedTrendScore(sc.card, aggSnapshot, { now });
+      const uScore = scoreUnifiedTopic(
+        {
+          id: sc.card.id,
+          group: sc.categoryKey,
+          subcategory: subcatKey,
+          trend,
+          qualityNorm: qualityPercentiles[idx] ?? 0.5,
+          visualReadiness: computeVisualReadiness(sc.card),
+          subcategoryAffinity: subcatAffinityMap.get(subcatKey) ?? 0,
+          groupAffinity: softAffinityMap.get(sc.categoryKey) ?? 0,
+          relatedOverlap: sc.relatedOverlap ?? 0,
+          hasSubcategorySignal: hasSubcatSignal,
+          signalCount: deviceSignalCount,
+          disapprovalDampener: useNewScoring ? sc.dampener : 1,
+          sessionDampener: sc.sessionMultiplier ?? 1,
+        },
+        feedCfg
+      );
+      sc.unified = uScore;
+      return uScore;
+    });
+
+    const rollups = computeHierarchyRollups(unifiedTopics, feedCfg);
+    unifiedGroupScores = rollups.groupScores;
+    for (const sc of scoredCards) {
+      const subKey = makeSubcategoryCompositeKey(sc.categoryKey, getCardSubcategoryKey(sc.card));
+      sc.subcategoryScore = rollups.subcategoryScores.get(subKey);
+      sc.groupScore = rollups.groupScores.get(sc.categoryKey);
+      if (unifiedActive && sc.unified) {
+        sc.finalScore = sc.unified.rawScore / 100;
+        sc.calibratedFinalScore = sc.unified.rawScore / 100;
+      }
+    }
+  }
 
   // Soft-boost onboarding mode (FF_TOPIC_ONBOARDING_SOFT_BOOST): lifts cards
   // matching the reader's topic picks without hard-excluding the rest of the
@@ -981,12 +1072,9 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     }
   }
 
-  // Wikimedia trend + live-edit boosts (FF_WIKIMEDIA_TREND_BOOST /
-  // FF_WIKIMEDIA_LIVE_BOOST): gently lift up to `maxSlots` non-dampened
-  // matching evergreen topics per batch without overriding safety gates or
-  // thumbs-down dampening. Combined trend x live multiplier caps at 2.0x.
-  // Fail-open: a null snapshot simply contributes no boost.
-  if (flags.wikimediaTrendBoost || flags.wikimediaLiveBoost) {
+  // Legacy late multiplier boosts (only when unifiedRanking is NOT active, so
+  // Topviews / live-edit trends are never double-counted).
+  if (!unifiedActive && (flags.wikimediaTrendBoost || flags.wikimediaLiveBoost)) {
     const maxSlots = getTrendBoostMaxSlots();
     const trendSnapshot = flags.wikimediaTrendBoost ? getCachedTrendSnapshot(now) : null;
     const liveSnapshot = flags.wikimediaLiveBoost ? getCachedLiveSnapshot(now) : null;
@@ -1188,18 +1276,41 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     prioritizedNewCount = prioritizedNew.length;
     headCategoryKey = prioritizedNew[0]?.categoryKey;
   } else {
-    // 1b. Anchor (Slot 1 / index 0): Fresh, unseen, high quality, relevant, passes dislike exclusion
+    // 1b. Anchor (Slot 1 / index 0): Fresh, unseen, high quality, relevant, passes dislike exclusion.
+    // Unified engine absorbs legacy firstSessionCuration's video-first opening rule for s=0 visitors.
+    const isColdVisitor =
+      unifiedActive &&
+      !topicFilter &&
+      lastVisitAt == null &&
+      seenIds.length === 0 &&
+      seenTitles.length === 0 &&
+      skippedIds.length === 0 &&
+      tailCategories.length === 0 &&
+      deviceSignalCount === 0;
     const anchorPool = shuffleDeterministic(freshCandidates, rng)
       .filter((sc) => (useNewScoring ? !sc.anchorExcluded : true))
       .sort((a, b) => b.finalScore - a.finalScore);
     const anchorFallbackPool = shuffleDeterministic(freshCandidates, rng).sort(
       (a, b) => b.finalScore - a.finalScore
     );
-    const anchorPicks = takeFrom(
-      anchorPool.length > 0 ? anchorPool : anchorFallbackPool,
-      Math.min(feedCfg.poolAnchorCount, batchSlots.length),
-      'anchor'
-    );
+    const preferredAnchorSource = anchorPool.length > 0 ? anchorPool : anchorFallbackPool;
+    let anchorPicks: ScoredCard[];
+    if (isColdVisitor && !pinnedScs.some((p) => p.dominantMediaType === 'video')) {
+      const topVideo = preferredAnchorSource.find((sc) => sc.dominantMediaType === 'video');
+      if (topVideo && feedCfg.poolAnchorCount > 0 && batchSlots.length > 0) {
+        picked.add(topVideo.card.id);
+        topVideo.pool = 'anchor';
+        anchorPicks = [topVideo];
+      } else {
+        anchorPicks = takeFrom(preferredAnchorSource, Math.min(feedCfg.poolAnchorCount, batchSlots.length), 'anchor');
+      }
+    } else {
+      anchorPicks = takeFrom(
+        preferredAnchorSource,
+        Math.min(feedCfg.poolAnchorCount, batchSlots.length),
+        'anchor'
+      );
+    }
     if (anchorPicks[0]) {
       batchSlots[0] = anchorPicks[0];
       pinnedPositions.add(0);
@@ -1297,7 +1408,70 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     freshCandidates.filter((sc) => !picked.has(sc.card.id)),
     rng
   ).sort((a, b) => b.finalScore - a.finalScore);
-  const matchedPicks = takeFrom(matchedCandidates, remainingNeeded, 'matched');
+
+  let matchedPicks: ScoredCard[];
+  if (unifiedActive && !topicFilter && remainingNeeded > 0 && unifiedGroupScores.size > 0) {
+    // Proportional category frequency allocation via softmax τ = 30 (replaces supply skew)
+    const availCounts = new Map<string, number>();
+    for (const sc of matchedCandidates) {
+      availCounts.set(sc.categoryKey, (availCounts.get(sc.categoryKey) ?? 0) + 1);
+    }
+    const quotas = allocateCategoryQuotas({
+      groupScores: unifiedGroupScores,
+      availableCounts: availCounts,
+      batchSize: remainingNeeded,
+      temperature: feedCfg.rankCategoryTemperature,
+      maxPerGroup: feedCfg.rankCategoryMaxPerBatch,
+    });
+    for (const sc of scoredCards) {
+      sc.categoryQuota = quotas.get(sc.categoryKey) ?? 0;
+    }
+
+    const isColdDiversityWindow =
+      lastVisitAt == null &&
+      seenIds.length === 0 &&
+      seenTitles.length === 0 &&
+      skippedIds.length === 0 &&
+      tailCategories.length === 0 &&
+      deviceSignalCount === 0;
+    const diversitySlots = isColdDiversityWindow ? feedCfg.rankFirstSessionDiversitySlots : 0;
+    const usedGroupsEarly = new Set<string>(pinnedScs.map((sc) => sc.categoryKey));
+    if (headCategoryKey) usedGroupsEarly.add(headCategoryKey);
+
+    const quotaUsed = new Map<string, number>();
+    matchedPicks = [];
+    // Pass 1: honor absorbed s=0 one-per-group diversity window (first 6 cards)
+    if (diversitySlots > 0) {
+      for (const sc of matchedCandidates) {
+        if (matchedPicks.length >= remainingNeeded || matchedPicks.length >= diversitySlots) break;
+        if (picked.has(sc.card.id) || usedGroupsEarly.has(sc.categoryKey)) continue;
+        const q = quotas.get(sc.categoryKey) ?? 0;
+        if (q > 0 && (quotaUsed.get(sc.categoryKey) ?? 0) >= q) continue;
+        picked.add(sc.card.id);
+        sc.pool = 'matched';
+        matchedPicks.push(sc);
+        usedGroupsEarly.add(sc.categoryKey);
+        quotaUsed.set(sc.categoryKey, (quotaUsed.get(sc.categoryKey) ?? 0) + 1);
+      }
+    }
+    // Pass 2: fill remaining slots honoring softmax category quotas
+    for (const sc of matchedCandidates) {
+      if (matchedPicks.length >= remainingNeeded) break;
+      if (picked.has(sc.card.id)) continue;
+      const q = quotas.get(sc.categoryKey) ?? 0;
+      if ((quotaUsed.get(sc.categoryKey) ?? 0) >= q) continue;
+      picked.add(sc.card.id);
+      sc.pool = 'matched';
+      matchedPicks.push(sc);
+      quotaUsed.set(sc.categoryKey, (quotaUsed.get(sc.categoryKey) ?? 0) + 1);
+    }
+    // Pass 3: safety fallback if quotas left any gap
+    if (matchedPicks.length < remainingNeeded) {
+      matchedPicks.push(...takeFrom(matchedCandidates, remainingNeeded - matchedPicks.length, 'matched'));
+    }
+  } else {
+    matchedPicks = takeFrom(matchedCandidates, remainingNeeded, 'matched');
+  }
 
   // Interleave new arrivals, wildcards, probation, and matched into open slots
   const midPoolQueue: ScoredCard[] = [];
@@ -1491,6 +1665,25 @@ function finalizeFeedResponse(params: {
       record.shadowDampener = Number(sc.dampener.toFixed(4));
       record.relativeDislike = Number(sc.relativeDislike.toFixed(4));
     }
+    if (sc.unified) {
+      record.unifiedScore = Number(sc.unified.rawScore.toFixed(2));
+      record.unifiedTrendBase = Number(sc.unified.tBase.toFixed(4));
+      record.unifiedTrendBonus = Number(sc.unified.cappedBonus.toFixed(4));
+      record.unifiedTrendScore = Number(sc.unified.trendScore.toFixed(4));
+      record.unifiedQualityScore = Number(sc.unified.qualityNorm.toFixed(4));
+      record.unifiedPersonalScore = Number(sc.unified.personalScore.toFixed(4));
+      record.unifiedRampU = Number(sc.unified.rampU.toFixed(4));
+      record.unifiedActiveSources = sc.unified.activeSources;
+      if (sc.subcategoryScore !== undefined) {
+        record.unifiedSubcategoryScore = Number(sc.subcategoryScore.toFixed(2));
+      }
+      if (sc.groupScore !== undefined) {
+        record.unifiedGroupScore = Number(sc.groupScore.toFixed(2));
+      }
+      if (sc.categoryQuota !== undefined) {
+        record.unifiedCategoryQuota = sc.categoryQuota;
+      }
+    }
     decisions.push(record);
     return out;
   });
@@ -1511,4 +1704,115 @@ function finalizeFeedResponse(params: {
       returnedCount: selectedCards.length,
     },
   };
+}
+
+/**
+ * Returns strictly ordered narrative-group names and ordered subcategory names
+ * per group for the Topic Picker and Loading Slide — ZERO numeric rank scores
+ * are ever included in this public payload.
+ *
+ * Uses the exact same unified trend-led -> user-blended scoring pipeline as
+ * `generateFeed()`, failing open to canonical taxonomy order when empty.
+ */
+export function getRankedTopicCatalog(
+  deviceId?: string,
+  now: number = Date.now()
+): RankedCatalogOrder {
+  const poolCards = getCardsInPool();
+  const candidates = getServingCandidates(poolCards);
+  const servableGroups = getServableGroupsWithCards(poolCards);
+  if (candidates.length === 0 || servableGroups.length === 0) {
+    return { groups: servableGroups, categories: {} };
+  }
+
+  const feedCfg = getFeedConfig();
+  const rankCfg = getRankingConfig();
+  const aggSnapshot = getCachedTrendAggregatorSnapshot(now);
+  const catalogPriors = getCatalogMetricPriors();
+  const deviceDownRates = getAllDeviceDownvoteRates();
+  const { catalogDownRate, catalogMu, deviceDownRates: resolvedRates } = getCatalogDownvoteStats(
+    now,
+    deviceDownRates.size > 0 ? deviceDownRates : undefined
+  );
+
+  const cardIdToGroup = new Map<string, string>();
+  const cardIdToSubcat = new Map<string, string>();
+  const cardIdToTitle = new Map<string, string>();
+  for (const c of candidates) {
+    cardIdToGroup.set(c.id, getCardCategoryKey(c));
+    cardIdToSubcat.set(c.id, getCardSubcategoryKey(c));
+    cardIdToTitle.set(c.id, c.title);
+  }
+
+  const signalCount = deviceId ? countDeviceSignals(deviceId) : 0;
+  const groupAff = deviceId
+    ? getSoftPenalizedCategoryAffinity(deviceId, (id) => cardIdToGroup.get(id), now)
+    : new Map<string, number>();
+  const subcatAff = deviceId
+    ? getSubcategoryAffinity(deviceId, (id) => cardIdToSubcat.get(id), now)
+    : new Map<string, number>();
+  const sessionDampenings = deviceId ? getActiveSessionDampenings(deviceId) : [];
+
+  const engagedTitles = new Set<string>();
+  if (deviceId) {
+    for (const id of getEngagedCardIds(deviceId)) {
+      const t = cardIdToTitle.get(id);
+      if (t) engagedTitles.add(t);
+    }
+  }
+
+  const rawQualities = candidates.map((card) => {
+    const metric = getMetricRecord(card.id);
+    const evalDis = evaluateCardDisapproval({
+      record: metric,
+      deviceDownRates: resolvedRates,
+      catalogDownRate,
+      catalogMu,
+      now,
+      cfg: feedCfg,
+    });
+    return {
+      dampener: evalDis.dampener,
+      quality: feedCfg.flags.evergreenDcrRanking
+        ? calculateEvergreenDcrQuality(metric, card, evalDis.dampener, rankCfg, now, catalogPriors?.evergreenDcr)
+        : calculateCalibratedGlobalQuality(metric, evalDis.dampener, rankCfg, now, catalogPriors),
+    };
+  });
+  const qNorms = normalizeQualityPercentiles(rawQualities.map((r) => r.quality));
+
+  const unifiedTopics = candidates.map((card, idx) => {
+    const group = getCardCategoryKey(card);
+    const subcat = getCardSubcategoryKey(card);
+    const related = card.relatedTopics || [];
+    let overlap = 0;
+    if (related.length > 0 && engagedTitles.size > 0) {
+      let hits = 0;
+      for (const rt of related) {
+        if (engagedTitles.has(rt)) hits += 1;
+      }
+      overlap = hits / related.length;
+    }
+    const trend = computeUnifiedTrendScore(card, aggSnapshot, { now });
+    return scoreUnifiedTopic(
+      {
+        id: card.id,
+        group,
+        subcategory: subcat,
+        trend,
+        qualityNorm: qNorms[idx] ?? 0.5,
+        visualReadiness: computeVisualReadiness(card),
+        subcategoryAffinity: subcatAff.get(subcat) ?? 0,
+        groupAffinity: groupAff.get(group) ?? 0,
+        relatedOverlap: overlap,
+        hasSubcategorySignal: subcatAff.has(subcat),
+        signalCount,
+        disapprovalDampener: rawQualities[idx].dampener,
+        sessionDampener: getSessionDampenMultiplier(extractTopicTags(card), sessionDampenings, feedCfg),
+      },
+      feedCfg
+    );
+  });
+
+  const rollups = computeHierarchyRollups(unifiedTopics, feedCfg);
+  return buildRankedCatalogNames(rollups, servableGroups);
 }

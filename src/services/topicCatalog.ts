@@ -14,8 +14,14 @@
  * showing nothing is not.
  */
 
-import { NARRATIVE_GROUPS } from '../data/curationConfig';
+import { DISCOVERY_CATEGORIES, NARRATIVE_GROUPS } from '../data/curationConfig';
 import type { NarrativeGroup } from '../data/curationConfig';
+import { getDeviceToken } from './telemetryService';
+
+export interface RankedTopicCatalog {
+  groups: NarrativeGroup[];
+  categories: Partial<Record<NarrativeGroup, string[]>>;
+}
 
 const isNarrativeGroup = (value: unknown): value is NarrativeGroup =>
   typeof value === 'string' &&
@@ -44,6 +50,62 @@ export async function fetchServingGroups(): Promise<NarrativeGroup[] | null> {
       (group) => raw.some((entry) => isNarrativeGroup(entry) && entry === group)
     );
     return known.length > 0 ? known : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Fetch the ranked group & subcategory catalog from `/api/topics/ranked-catalog`.
+ * Strictly validates every group/category against local allowlists and preserves
+ * the server's ranked order without exposing any numeric scores. Fails open
+ * to `null` on any error or empty result.
+ */
+export async function fetchRankedCatalog(): Promise<RankedTopicCatalog | null> {
+  try {
+    const token = getDeviceToken();
+    const res = await fetch('/api/topics/ranked-catalog', {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!res.ok) return null;
+    const data: unknown = await res.json();
+    if (typeof data !== 'object' || data === null) return null;
+
+    const rawGroups = (data as { groups?: unknown }).groups;
+    if (!Array.isArray(rawGroups)) return null;
+
+    const seenGroups = new Set<NarrativeGroup>();
+    const groups: NarrativeGroup[] = [];
+    for (const entry of rawGroups) {
+      if (isNarrativeGroup(entry) && !seenGroups.has(entry)) {
+        seenGroups.add(entry);
+        groups.push(entry);
+      }
+    }
+    if (groups.length === 0) return null;
+
+    const rawCategories = (data as { categories?: unknown }).categories;
+    const categories: Partial<Record<NarrativeGroup, string[]>> = {};
+    if (typeof rawCategories === 'object' && rawCategories !== null) {
+      for (const group of groups) {
+        const list = (rawCategories as Record<string, unknown>)[group];
+        if (!Array.isArray(list)) continue;
+        const allowed = new Set<string>(DISCOVERY_CATEGORIES[group]);
+        const seenCats = new Set<string>();
+        const ordered: string[] = [];
+        for (const cat of list) {
+          if (typeof cat === 'string' && allowed.has(cat) && !seenCats.has(cat)) {
+            seenCats.add(cat);
+            ordered.push(cat);
+          }
+        }
+        if (ordered.length > 0) {
+          categories[group] = ordered;
+        }
+      }
+    }
+
+    return { groups, categories };
   } catch {
     return null;
   }

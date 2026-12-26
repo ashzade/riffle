@@ -524,7 +524,7 @@ test('inline accordion contract (source pin): one in-grid expansion path at EVER
   // "ALL N SUBTOPICS" read as everything excluded. Partial selections keep the
   // struck-through not-picked style; chips are never disabled, always real
   // aria-pressed toggles.
-  const trayStart = src.indexOf('DISCOVERY_CATEGORIES[group].map');
+  const trayStart = src.indexOf('orderSubcategoriesByRank(group, orderSnapshot).map');
   assert.ok(trayStart !== -1, 'inline chip tray maps the group categories');
   const tray = src.slice(trayStart, src.indexOf('</article>', trayStart));
   assert.ok(src.includes('allState = currentPicks.length === 0'), 'ALL-state derivation (zero explicit picks)');

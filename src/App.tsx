@@ -22,7 +22,8 @@ import {
   isTopicOverlayOpen,
 } from './services/topicPrefs';
 import type { TopicFilter } from './services/topicPrefs';
-import { fetchServingGroups } from './services/topicCatalog';
+import { fetchRankedCatalog, fetchServingGroups } from './services/topicCatalog';
+import type { RankedTopicCatalog } from './services/topicCatalog';
 import { deriveTelemetryPayload } from './services/topicPickerState';
 import {
   upsertSavedMeta,
@@ -148,6 +149,7 @@ export default function App() {
   // e12s04 (ADR-0013 §5.5): first-run topic picker overlay state.
   const [topicPickerOpen, setTopicPickerOpen] = useState(false);
   const [topicServingGroups, setTopicServingGroups] = useState<NarrativeGroup[] | null>(null);
+  const [topicRankedOrder, setTopicRankedOrder] = useState<RankedTopicCatalog | null>(null);
   // e12s05: topic editor overlay (reuses the e12s04 picker in edit mode), the
   // server's exhaustion fact for the end-of-picks surface, and the live topic
   // filter mirrored from topicPrefs (the Saved drawer "Your topics" section and
@@ -207,12 +209,20 @@ export default function App() {
     return initGlobalMediaSuppression();
   }, []);
 
-  // Load the live servable groups catalog on boot so LoadingSlide shows
-  // accurate "Coming up" chips before the picker/editor is ever opened.
+  // Load the live ranked/servable groups catalog on boot so LoadingSlide
+  // shows accurate, ranked "Coming up" chips before the picker/editor opens.
   useEffect(() => {
     let cancelled = false;
-    void fetchServingGroups().then((groups) => {
-      if (!cancelled) setTopicServingGroups(groups);
+    void fetchRankedCatalog().then((ranked) => {
+      if (cancelled) return;
+      if (ranked) {
+        setTopicRankedOrder(ranked);
+        setTopicServingGroups(ranked.groups);
+      } else {
+        void fetchServingGroups().then((groups) => {
+          if (!cancelled) setTopicServingGroups(groups);
+        });
+      }
     });
     return () => {
       cancelled = true;
@@ -1281,7 +1291,14 @@ export default function App() {
     telemetryQueue.recordTopicPickerShown('onboarding');
     // D11: data-driven grid — only groups the serving set can deliver are
     // offered; fail open to the full taxonomy on error/empty (decision D-b).
-    void fetchServingGroups().then((groups) => setTopicServingGroups(groups));
+    void fetchRankedCatalog().then((ranked) => {
+      if (ranked) {
+        setTopicRankedOrder(ranked);
+        setTopicServingGroups(ranked.groups);
+      } else {
+        void fetchServingGroups().then((groups) => setTopicServingGroups(groups));
+      }
+    });
   }, []);
 
   const handleTopicPickerDone = useCallback((filter: TopicFilter) => {
@@ -1315,7 +1332,14 @@ export default function App() {
     // ADR-0013's "FEED_PREFS_OPENED" moment — carried by TOPIC_PICKER_SHOWN
     // source 'editor' (the e12s04 source union), not a separate event name.
     telemetryQueue.recordTopicPickerShown('editor');
-    void fetchServingGroups().then((groups) => setTopicServingGroups(groups));
+    void fetchRankedCatalog().then((ranked) => {
+      if (ranked) {
+        setTopicRankedOrder(ranked);
+        setTopicServingGroups(ranked.groups);
+      } else {
+        void fetchServingGroups().then((groups) => setTopicServingGroups(groups));
+      }
+    });
   }, []);
 
   const handleTopicEditorDone = useCallback((filter: TopicFilter) => {
@@ -1450,6 +1474,7 @@ export default function App() {
             feedExhaustion={getFeedConfig().flags.topicOnboarding ? feedExhaustion : null}
             selectedTopicGroups={getFeedConfig().flags.topicOnboarding ? currentTopicGroups : NO_TOPIC_GROUPS}
             servingTopicGroups={topicServingGroups}
+            rankedTopicGroups={topicRankedOrder?.groups ?? null}
             onAddTopic={handleAddTopic}
             onEditTopics={handleOpenTopicEditor}
             onShowEverything={handleShowEverything}
@@ -1519,6 +1544,7 @@ export default function App() {
         mode="onboarding"
         initialFilter={EMPTY_TOPIC_PICKER_FILTER}
         servingGroups={topicServingGroups}
+        rankedOrder={topicRankedOrder}
         onDone={handleTopicPickerDone}
       />
 
@@ -1531,6 +1557,7 @@ export default function App() {
         mode="edit"
         initialFilter={topicEditorInitialFilter}
         servingGroups={topicServingGroups}
+        rankedOrder={topicRankedOrder}
         onDone={handleTopicEditorDone}
         onCancel={handleTopicEditorCancel}
       />

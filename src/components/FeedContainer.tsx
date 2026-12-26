@@ -69,6 +69,9 @@ interface FeedContainerProps {
   /** Live servable groups from `/api/topics/serving-groups` for accurate
    *  "Coming up" chips on LoadingSlide (null while pending or unavailable). */
   servingTopicGroups?: readonly NarrativeGroup[] | null;
+  /** Optional ranked group order from `/api/topics/ranked-catalog` for
+   *  "Coming up" chips on LoadingSlide. */
+  rankedTopicGroups?: readonly NarrativeGroup[] | null;
   /** e12s05: quick-add one group + refetch (EndOfPicksSlide chip tap). */
   onAddTopic?: (group: NarrativeGroup) => void;
   /** e12s05: open the topic editor (EndOfPicksSlide "Edit topics"). */
@@ -194,6 +197,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   feedExhaustion = null,
   selectedTopicGroups,
   servingTopicGroups = null,
+  rankedTopicGroups = null,
   onAddTopic,
   onEditTopics,
   onShowEverything,
@@ -994,6 +998,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             canRevisitLastTopic={topics.length > 0}
             selectedTopicGroups={selectedTopicGroups}
             servingTopicGroups={servingTopicGroups}
+            rankedTopicGroups={rankedTopicGroups}
             onRevisitLastTopic={() => {
               pendingAutoAdvanceRef.current = false;
               isWaitingForNextTopicRef.current = false;
@@ -1041,6 +1046,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             completing={true}
             selectedTopicGroups={selectedTopicGroups}
             servingTopicGroups={servingTopicGroups}
+            rankedTopicGroups={rankedTopicGroups}
             onRevisitLastTopic={() => {}}
             onRetryLoadMoreTopics={() => {}}
           />

@@ -521,6 +521,18 @@ export interface FeedDecisionRecord {
   shadowFinalScore?: number;
   shadowDampener?: number;
   relativeDislike?: number;
+  // Unified internal ranking audit fields (0–100 scale, server-side only)
+  unifiedScore?: number;
+  unifiedTrendBase?: number;
+  unifiedTrendBonus?: number;
+  unifiedTrendScore?: number;
+  unifiedQualityScore?: number;
+  unifiedPersonalScore?: number;
+  unifiedRampU?: number;
+  unifiedSubcategoryScore?: number;
+  unifiedGroupScore?: number;
+  unifiedCategoryQuota?: number;
+  unifiedActiveSources?: string[];
   createdAt: string; // ISO 8601
 }
 

@@ -48,6 +48,7 @@ import {
   TOPIC_PICKER_SHORT_LABELS,
 } from '../data/curationConfig';
 import type { NarrativeGroup } from '../data/curationConfig';
+import type { RankedTopicCatalog } from '../services/topicCatalog';
 import type { TopicFilter } from '../services/topicPrefs';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -82,6 +83,9 @@ export interface TopicPickerProps {
   /** Serving catalog (decision D11): groups with ≥1 servable card. Null or
    *  empty fails open to the full taxonomy (decision D-b). */
   servingGroups: NarrativeGroup[] | null;
+  /** Optional score-free ranked ordering for groups and subcategories.
+   *  Snapshotted on each open transition so cards/chips never jump mid-edit. */
+  rankedOrder?: RankedTopicCatalog | null;
   /** The single exit — CONTINUE/APPLY mints the filter here; SKIP (or, in
    *  edit mode, an empty selection) routes through the SAME builder. The
    *  caller persists it (saveTopicFilter) and closes the overlay. */
@@ -95,6 +99,60 @@ export interface TopicPickerProps {
    *  user interaction only. Routing goes through openRefine, so the seeded
    *  group carries the machine's normal ALL-first selection. */
   initialRefiningGroup?: NarrativeGroup | null;
+}
+
+/** Order visible groups by a ranked snapshot, appending any visible groups
+ *  missing from the snapshot in their existing canonical order. */
+function orderGroupsByRank(
+  visibleGroups: readonly NarrativeGroup[],
+  rankedOrder: RankedTopicCatalog | null | undefined
+): NarrativeGroup[] {
+  if (!rankedOrder || rankedOrder.groups.length === 0) {
+    return [...visibleGroups];
+  }
+  const visibleSet = new Set<NarrativeGroup>(visibleGroups);
+  const placed = new Set<NarrativeGroup>();
+  const result: NarrativeGroup[] = [];
+  for (const group of rankedOrder.groups) {
+    if (visibleSet.has(group) && !placed.has(group)) {
+      placed.add(group);
+      result.push(group);
+    }
+  }
+  for (const group of visibleGroups) {
+    if (!placed.has(group)) {
+      result.push(group);
+    }
+  }
+  return result;
+}
+
+/** Order a group's subcategories by a ranked snapshot, appending any canonical
+ *  subcategories missing from the snapshot in their original catalog order. */
+function orderSubcategoriesByRank(
+  group: NarrativeGroup,
+  rankedOrder: RankedTopicCatalog | null | undefined
+): readonly string[] {
+  const canonical = DISCOVERY_CATEGORIES[group];
+  const ranked = rankedOrder?.categories[group];
+  if (!ranked || ranked.length === 0) {
+    return canonical;
+  }
+  const allowed = new Set<string>(canonical);
+  const placed = new Set<string>();
+  const result: string[] = [];
+  for (const cat of ranked) {
+    if (allowed.has(cat) && !placed.has(cat)) {
+      placed.add(cat);
+      result.push(cat);
+    }
+  }
+  for (const cat of canonical) {
+    if (!placed.has(cat)) {
+      result.push(cat);
+    }
+  }
+  return result;
 }
 
 /** Strip the raw Wikipedia "Category:" prefix so chips read cleanly
@@ -120,6 +178,7 @@ export function TopicPicker({
   mode,
   initialFilter,
   servingGroups,
+  rankedOrder = null,
   onDone,
   onCancel,
   initialRefiningGroup,
@@ -129,6 +188,11 @@ export function TopicPicker({
       createTopicPickerState(servingGroups, initialFilter),
       initialRefiningGroup
     )
+  );
+  // Snapshot ranked display order on each open transition so cards and
+  // subcategory chips never reorder while the user is interacting.
+  const [orderSnapshot, setOrderSnapshot] = useState<RankedTopicCatalog | null>(
+    () => rankedOrder
   );
   const overlayRef = useRef<HTMLDivElement>(null);
   const wasOpenRef = useRef(false);
@@ -148,6 +212,7 @@ export function TopicPicker({
   useEffect(() => {
     if (open && !wasOpenRef.current) {
       wasOpenRef.current = true;
+      setOrderSnapshot(rankedOrder);
       setState(
         withSeededRefining(
           createTopicPickerState(servingGroups, initialFilter),
@@ -157,9 +222,10 @@ export function TopicPicker({
     } else if (!open) {
       wasOpenRef.current = false;
     }
-    // servingGroups/initialFilter are intentionally not dependencies: the
-    // re-init fires on the open transition only; a late catalog arrival is
-    // handled by the pruning effect below.
+    // servingGroups/initialFilter/rankedOrder are intentionally not dependencies:
+    // the re-init & rank snapshot fire on the open transition only so items never
+    // jump mid-interaction; late serving catalog arrivals are handled by the
+    // pruning effect below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -345,7 +411,7 @@ export function TopicPicker({
             aria-label={`Refine ${label} subtopics`}
             className="flex flex-wrap gap-2 px-4 pb-4 pt-1"
           >
-            {DISCOVERY_CATEGORIES[group].map((category) => {
+            {orderSubcategoriesByRank(group, orderSnapshot).map((category) => {
               const isPicked = currentPicks.includes(category);
               // ALL state renders every chip included; partial selections
               // strike only genuine non-picks (owner ruling, ADR-0015).
@@ -486,7 +552,7 @@ export function TopicPicker({
 
       <main className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-3xl grid-cols-1 gap-3 px-5 pb-6 md:px-8">
-          {state.visibleGroups.map(renderCard)}
+          {orderGroupsByRank(state.visibleGroups, orderSnapshot).map(renderCard)}
         </div>
       </main>
 

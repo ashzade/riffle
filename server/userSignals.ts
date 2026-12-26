@@ -626,6 +626,40 @@ export function getSoftPenalizedCategoryAffinity(
 }
 
 /**
+ * Subcategory-level (parentCategory) user affinity in [0, 1], with the same
+ * 30-day soft-downvote decay, 0.3x floor, and repeated quick-skip penalties
+ * as narrative-group affinity. Normalized per card's canonical parent category
+ * so likes on "Ghost ships" lift maritime mysteries without lifting unrelated
+ * subcategories inside the same broad narrative group.
+ */
+export function getSubcategoryAffinity(
+  deviceId: string,
+  subcatOfCard: (cardId: string) => string | undefined,
+  now: number = Date.now()
+): Map<string, number> {
+  const inner = signalsMap.get(deviceId);
+  if (!inner) return new Map();
+  const normalWeights = getPositiveCategoryWeights(deviceId, subcatOfCard);
+  if (normalWeights.size === 0) return new Map();
+
+  const cfg = getFeedConfig();
+  const quickSkipPenalties = getQuickSkipCategoryPenalties(deviceId, subcatOfCard, cfg);
+  // Project downvote history onto each card's canonical subcategory key so
+  // thumbs-down decays target the matching subcategory cleanly.
+  const subcatDownvotes: DownvoteHistoryEntry[] = getDeviceDownvoteHistory(deviceId).map((dv) => {
+    const subcat = subcatOfCard(dv.cardId);
+    return subcat ? { ...dv, category: subcat } : dv;
+  });
+  return computeSoftPenalizedAffinities(
+    normalWeights,
+    subcatDownvotes,
+    now,
+    cfg,
+    quickSkipPenalties
+  );
+}
+
+/**
  * Layer B #2 fitFactor check: true if the user's affinity for `category` is
  * strictly below their median positive category affinity (or 0 when they have
  * positive affinities elsewhere).

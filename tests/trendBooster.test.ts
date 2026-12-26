@@ -243,7 +243,7 @@ test('generateFeed boosts matching evergreen card when wikimediaTrendBoost is en
   recordMetricEvent(trendCard.id, 'impression');
   recordMetricEvent(trendCard.id, 'impression');
 
-  configureFeedConfig({ videoQuotaPerBatch: 0, flags: { wikimediaTrendBoost: false } });
+  configureFeedConfig({ videoQuotaPerBatch: 0, flags: { wikimediaTrendBoost: false, unifiedRanking: false } });
   const baseline = generateFeed({
     deviceId: 'trend_off',
     seenIds: [],
@@ -253,7 +253,7 @@ test('generateFeed boosts matching evergreen card when wikimediaTrendBoost is en
   });
   assert.equal(baseline.cards[0].id, 'strong-plain');
 
-  configureFeedConfig({ videoQuotaPerBatch: 0, flags: { wikimediaTrendBoost: true } });
+  configureFeedConfig({ videoQuotaPerBatch: 0, flags: { wikimediaTrendBoost: true, unifiedRanking: false } });
   const boosted = generateFeed({
     deviceId: 'trend_on',
     seenIds: [],

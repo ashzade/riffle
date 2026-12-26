@@ -82,6 +82,24 @@ export const RESURFACE_MIN_SAMPLE_VIEWS = 30;
 export const RESURFACE_GO_DEEPER_LAG_RATIO = 0.8;
 
 // ---------------------------------------------------------------------------
+// Unified Internal Ranking Engine (0–100 scale, never exposed in UI)
+// ---------------------------------------------------------------------------
+export const RANK_PERSONALIZATION_RAMP_K = 12;
+export const RANK_TREND_BASE_WEIGHT = 0.75;
+export const RANK_TREND_BONUS_CAP = 0.25;
+export const RANK_CATEGORY_TEMPERATURE = 30;
+export const RANK_CATEGORY_MAX_PER_BATCH = 3;
+export const RANK_FIRST_SESSION_DIVERSITY_SLOTS = 6;
+export const RANK_SUBCATEGORY_SHRINKAGE_MIN = 3;
+export const RANK_SUBCATEGORY_TOP_K = 5;
+export const RANK_NEW_VISITOR_TREND_WEIGHT = 0.55;
+export const RANK_NEW_VISITOR_QUALITY_WEIGHT = 0.35;
+export const RANK_NEW_VISITOR_VISUAL_WEIGHT = 0.1;
+export const RANK_REPEAT_VISITOR_TREND_WEIGHT = 0.25;
+export const RANK_REPEAT_VISITOR_QUALITY_WEIGHT = 0.35;
+export const RANK_REPEAT_VISITOR_PERSONAL_WEIGHT = 0.4;
+
+// ---------------------------------------------------------------------------
 // Section 7: Help Gesture
 // ---------------------------------------------------------------------------
 export const HELP_SWIPE_MIN_DX = 45;
@@ -124,10 +142,18 @@ export interface FeedFeatureFlags {
   wikimediaTrendBoost: boolean;
   /** Default ON (FF_WIKIMEDIA_LIVE_BOOST): live Wikimedia recentchange edit-activity boost, combined cap 2.0x with trend. */
   wikimediaLiveBoost: boolean;
-  /** Opt-in, default off (FF_FIRST_SESSION_CURATION): first-session curated
-   * opening batch of ≤6 cards — video-first, then group-diverse. See
-   * docs/feed-architecture.md (Step B/C). */
+  /** Opt-in, default off (FF_FIRST_SESSION_CURATION): legacy standalone
+   * first-session curated opening batch. Superseded by the unified ranker's
+   * absorbed s=0 rules (video-first Slot 0 + 6-card group diversity). */
   firstSessionCuration: boolean;
+  /** Unified 0–100 internal ranking engine (FF_UNIFIED_RANKING): base+bonus
+   * multi-source trend score, subcategory affinity, hierarchical rollups,
+   * softmax τ=30 category frequency allocation, and ranked catalog ordering. */
+  unifiedRanking: boolean;
+  /** Shadow logging toggle (FF_UNIFIED_RANKING_SHADOW_MODE): when true,
+   * computes & logs unified 0–100 scores to the server audit trail without
+   * altering live feed ordering. */
+  unifiedRankingShadowMode: boolean;
 }
 
 export interface FeedConfig {
@@ -183,6 +209,20 @@ export interface FeedConfig {
   resurfaceGoDeeperLagRatio: number;
   helpSwipeMinDx: number;
   helpSwipeDominanceRatio: number;
+  rankPersonalizationRampK: number;
+  rankTrendBaseWeight: number;
+  rankTrendBonusCap: number;
+  rankCategoryTemperature: number;
+  rankCategoryMaxPerBatch: number;
+  rankFirstSessionDiversitySlots: number;
+  rankSubcategoryShrinkageMin: number;
+  rankSubcategoryTopK: number;
+  rankNewVisitorTrendWeight: number;
+  rankNewVisitorQualityWeight: number;
+  rankNewVisitorVisualWeight: number;
+  rankRepeatVisitorTrendWeight: number;
+  rankRepeatVisitorQualityWeight: number;
+  rankRepeatVisitorPersonalWeight: number;
   flags: FeedFeatureFlags;
 }
 
@@ -239,6 +279,20 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
   resurfaceGoDeeperLagRatio: RESURFACE_GO_DEEPER_LAG_RATIO,
   helpSwipeMinDx: HELP_SWIPE_MIN_DX,
   helpSwipeDominanceRatio: HELP_SWIPE_DOMINANCE_RATIO,
+  rankPersonalizationRampK: RANK_PERSONALIZATION_RAMP_K,
+  rankTrendBaseWeight: RANK_TREND_BASE_WEIGHT,
+  rankTrendBonusCap: RANK_TREND_BONUS_CAP,
+  rankCategoryTemperature: RANK_CATEGORY_TEMPERATURE,
+  rankCategoryMaxPerBatch: RANK_CATEGORY_MAX_PER_BATCH,
+  rankFirstSessionDiversitySlots: RANK_FIRST_SESSION_DIVERSITY_SLOTS,
+  rankSubcategoryShrinkageMin: RANK_SUBCATEGORY_SHRINKAGE_MIN,
+  rankSubcategoryTopK: RANK_SUBCATEGORY_TOP_K,
+  rankNewVisitorTrendWeight: RANK_NEW_VISITOR_TREND_WEIGHT,
+  rankNewVisitorQualityWeight: RANK_NEW_VISITOR_QUALITY_WEIGHT,
+  rankNewVisitorVisualWeight: RANK_NEW_VISITOR_VISUAL_WEIGHT,
+  rankRepeatVisitorTrendWeight: RANK_REPEAT_VISITOR_TREND_WEIGHT,
+  rankRepeatVisitorQualityWeight: RANK_REPEAT_VISITOR_QUALITY_WEIGHT,
+  rankRepeatVisitorPersonalWeight: RANK_REPEAT_VISITOR_PERSONAL_WEIGHT,
   // Rollout flags (docs/feed-improvements.md §6 + Riffle V1 audit, Decision 2):
   // the validated V1 rollouts ship ON by default. The server can still
   // override them via FF_* env vars (applyFeedConfigEnvOverrides) and serves
@@ -265,6 +319,10 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
     wikimediaTrendBoost: true,
     wikimediaLiveBoost: true,
     firstSessionCuration: false,
+    // Unified 0–100 internal ranking engine: ON by default (FF_UNIFIED_RANKING=false
+    // rolls back immediately; FF_UNIFIED_RANKING_SHADOW_MODE=true logs only).
+    unifiedRanking: true,
+    unifiedRankingShadowMode: false,
   },
 };
 
@@ -372,6 +430,31 @@ export function applyFeedConfigEnvOverrides(env: Record<string, string | undefin
   if (ffLiveBoost !== undefined) flagOverrides.wikimediaLiveBoost = ffLiveBoost;
   const ffFirstSession = parseBoolEnv(env.FF_FIRST_SESSION_CURATION);
   if (ffFirstSession !== undefined) flagOverrides.firstSessionCuration = ffFirstSession;
+  const ffUnifiedRanking = parseBoolEnv(env.FF_UNIFIED_RANKING);
+  if (ffUnifiedRanking !== undefined) flagOverrides.unifiedRanking = ffUnifiedRanking;
+  const ffUnifiedShadow = parseBoolEnv(env.FF_UNIFIED_RANKING_SHADOW_MODE);
+  if (ffUnifiedShadow !== undefined) flagOverrides.unifiedRankingShadowMode = ffUnifiedShadow;
+
+  const rampK = parseNumEnv(env.RANK_PERSONALIZATION_RAMP_K);
+  if (rampK !== undefined && rampK >= 1) numOverrides.rankPersonalizationRampK = rampK;
+  const trendBaseW = parseNumEnv(env.RANK_TREND_BASE_WEIGHT);
+  if (trendBaseW !== undefined && trendBaseW >= 0 && trendBaseW <= 1) {
+    numOverrides.rankTrendBaseWeight = trendBaseW;
+  }
+  const trendBonusCap = parseNumEnv(env.RANK_TREND_BONUS_CAP);
+  if (trendBonusCap !== undefined && trendBonusCap >= 0 && trendBonusCap <= 1) {
+    numOverrides.rankTrendBonusCap = trendBonusCap;
+  }
+  const catTemp = parseNumEnv(env.RANK_CATEGORY_TEMPERATURE);
+  if (catTemp !== undefined && catTemp > 0) numOverrides.rankCategoryTemperature = catTemp;
+  const catMax = parseNumEnv(env.RANK_CATEGORY_MAX_PER_BATCH);
+  if (catMax !== undefined && catMax >= 1) {
+    numOverrides.rankCategoryMaxPerBatch = Math.round(catMax);
+  }
+  const firstDiv = parseNumEnv(env.RANK_FIRST_SESSION_DIVERSITY_SLOTS);
+  if (firstDiv !== undefined && firstDiv >= 0) {
+    numOverrides.rankFirstSessionDiversitySlots = Math.round(firstDiv);
+  }
 
   configureFeedConfig({ ...numOverrides, flags: flagOverrides });
 }

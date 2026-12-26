@@ -31,3 +31,17 @@ export function requireDeviceAuth(req: Request, res: Response, next: NextFunctio
   req.deviceId = decoded.deviceId;
   next();
 }
+
+/**
+ * Optionally resolves `req.deviceId` from a valid Bearer JWT. Anonymous or
+ * invalid-token requests proceed cleanly with `req.deviceId` unset.
+ */
+export function optionalDeviceAuth(req: Request, _res: Response, next: NextFunction): void {
+  const header = req.headers.authorization;
+  const token = header?.startsWith('Bearer ') ? header.slice(7).trim() : '';
+  if (token) {
+    const decoded = verifyDeviceToken(token);
+    if (decoded?.deviceId) req.deviceId = decoded.deviceId;
+  }
+  next();
+}

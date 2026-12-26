@@ -14,9 +14,15 @@
  * reconnects are live-only: edits during downtime are missed, not replayed.
  */
 
+import fs from 'fs';
+import path from 'path';
 import { WIKIMEDIA_USER_AGENT } from './wikimediaShared.js';
 import { normalizeTopicKey } from './textUtils.js';
 import { tokenizeTrendText } from './trendBooster.js';
+import { DATA_DIR } from './paths.js';
+
+const LIVE_CACHE_FILE = path.resolve(DATA_DIR, 'liveEditsCache.json');
+
 
 const STREAM_URL = 'https://stream.wikimedia.org/v2/stream/recentchange';
 export const LIVE_EDIT_WINDOW_MS = 60 * 60 * 1000;
@@ -31,6 +37,7 @@ export interface LiveEditEvent {
   title?: string;
   user?: string;
   bot?: boolean;
+  comment?: string;
   /** Event time in epoch seconds (Wikimedia `timestamp`). */
   timestamp?: number;
 }
@@ -68,6 +75,42 @@ let connected = false;
 let lastEventAt: number | null = null;
 let listenerAbort: AbortController | null = null;
 let listenerRunning = false;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
+const REVERT_COMMENT_RE = /\b(reverted|undid|rv\b|undo|rollback)\b/i;
+
+function schedulePersistLiveEdits(): void {
+  if (process.env.NODE_TEST_CONTEXT || persistTimer) return;
+  persistTimer = setTimeout(async () => {
+    persistTimer = null;
+    try {
+      const cutoff = Date.now() - LIVE_EDIT_WINDOW_MS;
+      const fresh = recorded.filter(({ at, event }) => eventTimeMs(event, at) > cutoff).slice(-2000);
+      const tmp = `${LIVE_CACHE_FILE}.tmp.${Date.now()}`;
+      await fs.promises.writeFile(tmp, JSON.stringify({ savedAt: Date.now(), recorded: fresh }), 'utf-8');
+      await fs.promises.rename(tmp, LIVE_CACHE_FILE);
+    } catch {
+      // Fail-open: live edits cache is best-effort
+    }
+  }, 5000);
+  persistTimer.unref?.();
+}
+
+export function loadLiveEditsFromDisk(now = Date.now()): void {
+  try {
+    if (!fs.existsSync(LIVE_CACHE_FILE)) return;
+    const raw = JSON.parse(fs.readFileSync(LIVE_CACHE_FILE, 'utf-8')) as {
+      recorded?: Array<{ event: LiveEditEvent; at: number }>;
+    };
+    if (!Array.isArray(raw?.recorded)) return;
+    const cutoff = now - LIVE_EDIT_WINDOW_MS;
+    recorded = raw.recorded.filter(
+      (item) => item?.event && isEligibleLiveEdit(item.event) && eventTimeMs(item.event, item.at) > cutoff
+    );
+  } catch {
+    // Ignore corrupt cache and start empty
+  }
+}
 
 /** Max live multiplier (clamped to [1.0, 2.0]); combined trend×live caps at 2.0 in feedEngine. */
 export function getLiveBoostMaxMultiplier(): number {
@@ -141,8 +184,18 @@ export function buildLiveEditSnapshot(
     // Final prune relative to `now` (events may have aged out since last event).
     const liveSeen = state.seen.filter((s) => now - s.at <= LIVE_EDIT_WINDOW_MS);
     const editors = new Set(liveSeen.map((s) => s.user));
-    const news = newsFor(editors.size);
-    if (news === 0) continue;
+    const baseNews = newsFor(editors.size);
+    if (baseNews === 0) continue;
+    // Revert-churn dampening: if a large share of edits in the window look like
+    // reverts/rollbacks, dampen the news signal so edit wars do not masquerade
+    // as genuine curiosity spikes.
+    const revertCount = inWindow.filter(
+      ({ event }) => normalizeTopicKey(event.title || '') === key && REVERT_COMMENT_RE.test(event.comment || '')
+    ).length;
+    const totalKeyEdits = Math.max(1, liveSeen.length);
+    const revertRatio = revertCount / totalKeyEdits;
+    const news = revertRatio >= 0.4 ? baseNews * Math.max(0.25, 1 - revertRatio) : baseNews;
+    if (news <= 0) continue;
     const entry: LiveEntry = {
       title: state.title,
       editors,
@@ -164,6 +217,7 @@ export function recordLiveEdit(event: LiveEditEvent, now = Date.now()): void {
   recorded.push({ event, at: now });
   const cutoff = now - LIVE_EDIT_WINDOW_MS;
   recorded = recorded.filter(({ at, event: e }) => eventTimeMs(e, at) > cutoff);
+  schedulePersistLiveEdits();
 }
 
 /** Synchronous, zero-I/O accessor for the hot /api/feed path. Null when no topic qualifies. */
@@ -264,6 +318,7 @@ async function consumeStream(signal: AbortSignal): Promise<void> {
 /** Starts the SSE listener with exponential backoff reconnect. Non-blocking; never throws. */
 export function startLiveEditListener(): void {
   if (listenerRunning) return;
+  loadLiveEditsFromDisk();
   listenerRunning = true;
   listenerAbort = new AbortController();
   const signal = listenerAbort.signal;

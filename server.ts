@@ -28,6 +28,7 @@ import { applyEnvOverrides } from './server/qualityScore.js';
 import { applyFeedConfigEnvOverrides, getFeedConfig } from './src/config/feedConfig.js';
 import { startTrendRefresh, getCachedTrendSnapshot } from './server/trendBooster.js';
 import { startLiveEditListener, getLiveEditStatus } from './server/liveEditBooster.js';
+import { startTrendAggregatorRefresh } from './server/trendAggregator.js';
 import {
   initContentPool,
   refreshContentPool,
@@ -94,11 +95,12 @@ import {
   getReportedMediaKeys,
   stripReportedMediaFromCard,
 } from './server/reportedMediaStore.js';
-import { generateFeed, parseTopicFilter } from './server/feedEngine.js';
+import { generateFeed, getRankedTopicCatalog, parseTopicFilter } from './server/feedEngine.js';
 import {
   hydrateServingCards,
   getServableTopicIds,
   getServableGroupsWithCards,
+  getServingCandidates,
   describeServingSet,
 } from './server/servingIndex.js';
 import { gateLiveTopics } from './server/wikiSafety.js';
@@ -116,7 +118,7 @@ import {
   getOrCreateDeviceUser,
   assertAuthConfig,
 } from './server/auth.js';
-import { requireDeviceAuth } from './server/authMiddleware.js';
+import { optionalDeviceAuth, requireDeviceAuth } from './server/authMiddleware.js';
 import { requireAdminAuth } from './server/adminMiddleware.js';
 import { assertPublicMediaUrl, fetchGuardedChain } from './server/ssrfGuard.js';
 import { installGracefulShutdown } from './server/shutdown.js';
@@ -330,6 +332,9 @@ async function startServer() {
   }
   if (getFeedConfig().flags.wikimediaLiveBoost) {
     startLiveEditListener();
+  }
+  if (getFeedConfig().flags.unifiedRanking || getFeedConfig().flags.unifiedRankingShadowMode) {
+    startTrendAggregatorRefresh(() => getServingCandidates(getCardsInPool()).map((c) => c.title));
   }
 
   // Archive JSON snapshot (docs/v2/phase_1): export the permanent archive to
@@ -1610,6 +1615,18 @@ async function startServer() {
   // them). Read-only and additive; same class as /api/flags (no auth).
   app.get('/api/topics/serving-groups', readLimiter, (_req, res) => {
     res.json({ groupsWithCards: getServableGroupsWithCards(getCardsInPool()) });
+  });
+
+  // API Route: Score-free ranked topic catalog for Topic Picker & LoadingSlide.
+  // Returns strictly ordered group and subcategory names (ZERO numeric scores
+  // are ever exposed). Uses verified device JWT when present; anonymous/new
+  // visitors receive the global trend-led order.
+  app.get('/api/topics/ranked-catalog', readLimiter, optionalDeviceAuth, (req, res) => {
+    if (!getFeedConfig().flags.unifiedRanking) {
+      res.json({ groups: getServableGroupsWithCards(getCardsInPool()), categories: {} });
+      return;
+    }
+    res.json(getRankedTopicCatalog(req.deviceId));
   });
 
   // API Route: Editorial review queue (Section 4 Layer B: high relativeDislike topics)

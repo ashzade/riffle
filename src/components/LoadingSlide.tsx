@@ -29,10 +29,12 @@ export interface UpcomingGroupsResult {
 export function resolveUpcomingGroups({
   selectedGroups,
   servingGroups,
+  rankedGroups,
   limit = MAX_UPCOMING_CHIPS,
 }: {
   selectedGroups?: readonly NarrativeGroup[];
   servingGroups?: readonly NarrativeGroup[] | null;
+  rankedGroups?: readonly NarrativeGroup[] | null;
   limit?: number;
 }): UpcomingGroupsResult {
   const validSelected = selectedGroups?.length
@@ -43,11 +45,43 @@ export function resolveUpcomingGroups({
       ? NARRATIVE_GROUPS.filter((group) => servingGroups.includes(group))
       : null;
 
+  const validRanked: NarrativeGroup[] = [];
+  if (rankedGroups && rankedGroups.length > 0) {
+    const seen = new Set<NarrativeGroup>();
+    for (const group of rankedGroups) {
+      if (
+        (NARRATIVE_GROUPS as readonly string[]).includes(group) &&
+        !seen.has(group)
+      ) {
+        seen.add(group);
+        validRanked.push(group);
+      }
+    }
+  }
+
   let pool: NarrativeGroup[];
   if (validSelected.length > 0) {
-    pool = validServing
+    const filtered = validServing
       ? validSelected.filter((group) => validServing.includes(group))
       : validSelected;
+    if (validRanked.length > 0) {
+      const rankIdx = new Map(validRanked.map((g, i) => [g, i]));
+      pool = [...filtered].sort(
+        (a, b) => (rankIdx.get(a) ?? Number.MAX_SAFE_INTEGER) - (rankIdx.get(b) ?? Number.MAX_SAFE_INTEGER)
+      );
+    } else {
+      pool = filtered;
+    }
+  } else if (validRanked.length > 0) {
+    const servingSet = validServing ? new Set<NarrativeGroup>(validServing) : null;
+    const rankedOrdered = servingSet
+      ? validRanked.filter((group) => servingSet.has(group))
+      : validRanked;
+    const placed = new Set<NarrativeGroup>(rankedOrdered);
+    const remainder = validServing
+      ? validServing.filter((group) => !placed.has(group))
+      : [];
+    pool = [...rankedOrdered, ...remainder];
   } else {
     pool = validServing ?? [];
   }
@@ -75,6 +109,8 @@ interface LoadingSlideProps {
   selectedTopicGroups?: readonly NarrativeGroup[];
   /** Live servable topic groups from `/api/topics/serving-groups` (null while pending/unavailable). */
   servingTopicGroups?: readonly NarrativeGroup[] | null;
+  /** Optional score-free ranked group order from `/api/topics/ranked-catalog`. */
+  rankedTopicGroups?: readonly NarrativeGroup[] | null;
   onRevisitLastTopic: () => void;
   onRetryLoadMoreTopics: () => void;
 }
@@ -89,6 +125,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
   booting = false,
   selectedTopicGroups,
   servingTopicGroups = null,
+  rankedTopicGroups = null,
   onRevisitLastTopic,
   onRetryLoadMoreTopics,
 }) => {
@@ -123,6 +160,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
   const upcoming = resolveUpcomingGroups({
     selectedGroups: selectedTopicGroups,
     servingGroups: servingTopicGroups,
+    rankedGroups: rankedTopicGroups,
   });
 
   const showErrorState = loadMoreFailed && !isLoadingMoreTopics;
