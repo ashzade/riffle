@@ -87,7 +87,7 @@ interface FeedContainerProps {
    * Related-topics graph (docs/riffle-improvements.md §3) + V1 rabbit hole
    * (docs/v2/phase_5 task 1): `id` present = server-resolved related topic.
    */
-  onRelatedTopicClick?: (title: string, id?: string) => void;
+  onRelatedTopicClick?: (title: string, id?: string) => void | Promise<boolean | void>;
   /** V1 device-only Save toggle (docs/v2/phase_5 task 2): saved topic ids. */
   savedTopicIds?: ReadonlySet<string>;
   onToggleSave?: (topicId: string) => void;
@@ -484,17 +484,17 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   useEffect(() => {
     if (!jumpToTopicRequest) return;
     if (jumpToTopicRequest.nonce === prevJumpNonceRef.current) return;
-    prevJumpNonceRef.current = jumpToTopicRequest.nonce;
     const { topicId, resetToFirst } = jumpToTopicRequest;
     const idx = topics.findIndex((t) => t.id === topicId);
-    if (idx < 0) return; // topic not in the feed yet (App inserts first)
+    if (idx < 0) return; // topic not in the feed yet (wait for App insert commit)
+    prevJumpNonceRef.current = jumpToTopicRequest.nonce;
     scrollToTopic(idx);
     if (resetToFirst) {
       const firstSlideId = topics[idx].cards?.[0]?.id ?? topics[idx].cardId ?? topics[idx].id;
       jumpSlideTargetRef.current = { topicId, cardId: firstSlideId, nonce: jumpToTopicRequest.nonce };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jumpToTopicRequest?.nonce]);
+  }, [jumpToTopicRequest?.nonce, topics]);
 
   // Automatically advance from the loading slide to the newly fetched topic
   // with an upward swipe-like transition. Disabling scroll-snap across layout

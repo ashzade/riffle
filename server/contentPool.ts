@@ -402,17 +402,42 @@ export function galleryToSeedCandidates(items: ArticleMediaItem[]): MediaCandida
     }));
 }
 
-export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): RiffleFact[] {
+export interface AssignFactMediaOptions {
+  /** Rendered media identifier of the preceding hook card (videoUrl | yt:<id> | imageUrl). */
+  hookMediaId?: string;
+  /** Fallback image (typically the topic's verified lead/hook image) used only non-adjacently. */
+  leadImage?: {
+    url: string;
+    attribution?: string;
+    caption?: string;
+    tier?: RiffleFact['mediaTier'];
+    source?: string;
+  };
+}
+
+export function assignFactMedia(
+  facts: RiffleFact[],
+  gallery: GalleryImage[],
+  opts: AssignFactMediaOptions = {}
+): RiffleFact[] {
+  const keysOf = (id?: string): Set<string> => (id ? new Set(extractMediaKeys(id)) : new Set());
+  const conflictsWithPrev = (url: string, prev: Set<string>): boolean =>
+    prev.size > 0 && extractMediaKeys(url).some((k) => prev.has(k));
+
   const used = new Set<number>();
+  const useCounts = new Map<number, number>();
+  let prevKeys = keysOf(opts.hookMediaId);
+
   const assigned = facts.map((fact) => {
     const factTokens = tokenizeForMatching(`${fact.title} ${fact.text}`);
 
-    // 1. Section match (Phase 3.4): prefer an image in the section the fact is
-    //    about — the strongest relevance signal for per-fact media.
+    // 1. Section match (Phase 3.4): prefer an unused item in the section the
+    //    fact is about — the strongest relevance signal for per-fact media.
     let bestIdx = -1;
     let bestScore = 0;
     gallery.forEach((img, gi) => {
       if (used.has(gi) || !img.section) return;
+      if (conflictsWithPrev(img.url, prevKeys)) return;
       const sectionTokens = tokenizeForMatching(img.section);
       const overlap = [...factTokens].filter((t) => sectionTokens.has(t)).length;
       if (overlap > bestScore) {
@@ -421,42 +446,79 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
       }
     });
 
-    let img: GalleryImage | undefined;
-    if (bestIdx >= 0 && bestScore >= 2) {
-      img = gallery[bestIdx];
-    } else {
-      // 2. Keyword-relevant image: score unused gallery images against the fact text.
+    let pickIdx = bestIdx >= 0 && bestScore >= 2 ? bestIdx : -1;
+
+    // 2. Keyword-relevant match against unused gallery items.
+    if (pickIdx < 0) {
       let kwIdx = -1;
       let kwScore = 0;
-      gallery.forEach((img2, gi) => {
+      gallery.forEach((img, gi) => {
         if (used.has(gi)) return;
-        const imgTokens = tokenizeForMatching(`${img2.filename || ''} ${img2.caption || ''}`);
+        if (conflictsWithPrev(img.url, prevKeys)) return;
+        const imgTokens = tokenizeForMatching(`${img.filename || ''} ${img.caption || ''}`);
         const overlap = [...factTokens].filter((t) => imgTokens.has(t)).length;
         if (overlap > kwScore) {
           kwScore = overlap;
           kwIdx = gi;
         }
       });
-      if (kwIdx >= 0 && kwScore >= 2) img = gallery[kwIdx];
-      // No verified media for this fact → honest Text Card (docs/v2/phase_2).
-      // (No round-robin fallback — the second pass was removed.)
+      if (kwIdx >= 0 && kwScore >= 2) pickIdx = kwIdx;
     }
 
-    if (!img) {
-      return { ...fact, mediaType: 'text_dominant' as const };
+    // 3. Non-adjacent gallery fallback (images only): prefer unused images
+    //    first (count 0), then least-used images, never repeating the
+    //    immediately preceding card's media (TopicRow suppresses consecutive
+    //    duplicates to text-only). Videos are never cycled.
+    if (pickIdx < 0) {
+      let bestCount = Infinity;
+      gallery.forEach((img, gi) => {
+        if (img.kind === 'video') return;
+        if (conflictsWithPrev(img.url, prevKeys)) return;
+        const count = useCounts.get(gi) ?? 0;
+        if (count < bestCount) {
+          bestCount = count;
+          pickIdx = gi;
+        }
+      });
     }
-    used.add(gallery.indexOf(img));
-    const isVideo = img.kind === 'video';
-    return {
-      ...fact,
-      mediaUrl: img.url,
-      videoUrl: isVideo ? img.url : fact.videoUrl,
-      mediaType: (isVideo ? 'video' : 'image') as RiffleFact['mediaType'],
-      mediaTier: 4 as const,
-      mediaSource: 'Wikimedia Commons',
-      mediaAttribution: img.attribution,
-      mediaCaption: img.caption,
-    };
+
+    if (pickIdx >= 0) {
+      const img = gallery[pickIdx];
+      used.add(pickIdx);
+      useCounts.set(pickIdx, (useCounts.get(pickIdx) ?? 0) + 1);
+      prevKeys = keysOf(img.url);
+      const isVideo = img.kind === 'video';
+      return {
+        ...fact,
+        mediaUrl: img.url,
+        videoUrl: isVideo ? img.url : fact.videoUrl,
+        mediaType: (isVideo ? 'video' : 'image') as RiffleFact['mediaType'],
+        mediaTier: 4 as const,
+        mediaSource: 'Wikimedia Commons',
+        mediaAttribution: img.attribution,
+        mediaCaption: img.caption,
+      };
+    }
+
+    // 4. Final non-adjacent fallback: reuse the topic's lead/hook image when
+    //    the gallery could not supply a non-adjacent image.
+    const lead = opts.leadImage;
+    if (lead?.url && !isMediaReported(lead.url) && !conflictsWithPrev(lead.url, prevKeys)) {
+      prevKeys = keysOf(lead.url);
+      return {
+        ...fact,
+        mediaUrl: lead.url,
+        mediaType: 'image' as const,
+        mediaTier: lead.tier ?? 4,
+        mediaSource: lead.source ?? 'Wikimedia Commons',
+        mediaAttribution: lead.attribution,
+        mediaCaption: lead.caption,
+      };
+    }
+
+    // No non-adjacent media available — honest Text Card (resets adjacency run).
+    prevKeys = new Set<string>();
+    return { ...fact, mediaType: 'text_dominant' as const };
   });
 
   return applyTextOnlyFallback(assigned);
@@ -1274,15 +1336,14 @@ export async function fetchWikipediaCard(
     // Hard 5-fact floor: never pad with weak sentences
     if (finalFacts.length < MIN_FACTS) return null;
 
-    // Pair per-fact archival media (section-aware, keyword-verified —
-    // Phase 2: no round-robin fallback; unverified facts stay text-only).
+    // Fetch expanded article-embedded media first so both the hook resolver and
+    // per-fact media assignment share a larger pool of distinct assets.
     const sensitiveSubject = Boolean(eligibility.contentNote);
-    const articleMedia = await fetchArticleMedia(canonicalTitle, { limit: 12 });
+    const articleMedia = await fetchArticleMedia(canonicalTitle, { limit: 24 });
     const gallery = galleryFromArticleMedia(articleMedia, imageUrl, {
       topicTitle: canonicalTitle,
       sensitiveSubject,
     });
-    const factsWithMedia = assignFactMedia(finalFacts, gallery);
 
     const relatedTopicsPromise = fetchRelatedTopics(canonicalTitle, canonicalTitle);
     const cardId = generateCardId(canonicalTitle, 1);
@@ -1301,6 +1362,28 @@ export async function fetchWikipediaCard(
       rawSummaryText,
       { mode: 'ingest', sensitiveSubject, seedCandidates: galleryToSeedCandidates(articleMedia) }
     );
+
+    // Assign per-fact archival media (section/keyword match first, then
+    // non-adjacent gallery cycling, then non-adjacent verified hook image
+    // fallback) using the exact resolved hook identity so fact 0 never repeats
+    // the hook card.
+    const hookMediaId =
+      resolvedMedia.videoUrl ||
+      (resolvedMedia.youtubeVideoId ? `yt:${resolvedMedia.youtubeVideoId}` : '') ||
+      resolvedMedia.mediaUrl ||
+      '';
+    const factsWithMedia = assignFactMedia(finalFacts, gallery, {
+      hookMediaId: hookMediaId || undefined,
+      leadImage:
+        resolvedMedia.mediaType === 'image' && resolvedMedia.mediaUrl
+          ? {
+              url: resolvedMedia.mediaUrl,
+              attribution: resolvedMedia.attribution,
+              tier: resolvedMedia.mediaTier,
+              source: resolvedMedia.mediaSource,
+            }
+          : undefined,
+    });
 
     const card: RiffleCard = {
       id: cardId,
@@ -3017,7 +3100,7 @@ export async function backfillFactMedia(
 
     for (const card of candidates) {
       const cardCategory = card.metadata?.parentCategory || '';
-      const articleMedia = await fetchArticleMedia(card.title, { limit: 12 });
+      const articleMedia = await fetchArticleMedia(card.title, { limit: 24 });
       const gallery = galleryFromArticleMedia(articleMedia, card.imageUrl, {
         topicTitle: card.title,
         sensitiveSubject: Boolean(card.contentNote ?? card.metadata?.contentNote),
@@ -3074,11 +3157,13 @@ export async function backfillFactMedia(
           pick = -1;
         }
 
-        // 3) Cycle the gallery: least-used image, never the previous card's
-        //    asset (TopicRow suppresses consecutive duplicates to text-only).
+        // 3) Cycle the gallery (images only): least-used image, never the
+        //    previous card's asset (TopicRow suppresses consecutive duplicates
+        //    to text-only). Videos are never repeated across slides.
         if (pick < 0) {
           let bestCount = Infinity;
           gallery.forEach((img, gi) => {
+            if (img.kind === 'video') return;
             if (extractMediaKeys(img.url).some((k) => prevKeys.has(k))) return;
             const n = uses.get(gi) ?? 0;
             if (n < bestCount) {
@@ -3164,6 +3249,40 @@ export async function backfillFactMedia(
             `[FactMediaBackfill] candidate search failed for "${card.title}":`,
             (err as Error)?.message
           );
+        }
+      }
+
+      // Final non-adjacent fallback: after distinct gallery images and the
+      // multi-source candidate search, reuse the card's own hook/lead image on
+      // non-adjacent empty slides so image-poor topics avoid long text-only runs.
+      const fallbackLeadUrl =
+        card.mediaType !== 'video' && card.imageUrl && !isMediaReported(card.imageUrl)
+          ? card.imageUrl
+          : undefined;
+      if (fallbackLeadUrl) {
+        let fbPrevKeys = keysOf(
+          card.imageUrl || card.videoThumbnailUrl,
+          card.videoUrl,
+          card.youtubeVideoId
+        );
+        const leadKeys = extractMediaKeys(fallbackLeadUrl);
+        for (const fact of facts) {
+          if (fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId) {
+            fbPrevKeys = keysOf(fact.mediaUrl, fact.videoUrl, fact.youtubeVideoId);
+            continue;
+          }
+          if (!leadKeys.some((k) => fbPrevKeys.has(k))) {
+            fact.mediaUrl = fallbackLeadUrl;
+            fact.mediaType = 'image';
+            fact.mediaTier = card.mediaTier ?? 4;
+            fact.mediaSource = card.mediaSource || 'Wikimedia Commons';
+            fact.mediaAttribution = card.leadAttribution;
+            imagedFacts++;
+            changed = true;
+            fbPrevKeys = new Set(leadKeys);
+          } else {
+            fbPrevKeys = new Set<string>();
+          }
         }
       }
 

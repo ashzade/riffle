@@ -242,6 +242,37 @@ test('resolveRelatedTopics: narrativeGroup category drives same-category top-up 
   );
 });
 
+test('resolveRelatedTopics: minFacts excludes unservable stub decks', () => {
+  const mkWithFacts = (id: string, title: string, factCount: number): RiffleCard =>
+    ({
+      ...card(id, title, 'SCIENTIFIC_PHENOMENON', ['space']),
+      facts: Array.from({ length: factCount }, (_, i) => ({
+        id: `${id}-f${i}`,
+        title: `Fact ${i}`,
+        text: `Fact ${i} has enough text to count toward the deck floor.`,
+      })),
+    }) as unknown as RiffleCard;
+
+  const store = new ArchiveStore(false);
+  store.hydrateFromCards([
+    mkWithFacts('src', 'Mechanical Turk', 6),
+    mkWithFacts('apod-stub', '10 Days of Venus and Jupiter', 2),
+    mkWithFacts('ok-1', 'Antikythera Mechanism', 5),
+    mkWithFacts('ok-2', 'Mystery Eruption', 6),
+  ]);
+
+  const out = resolveRelatedTopics(
+    { id: 'src', title: 'Mechanical Turk', category: 'SCIENTIFIC_PHENOMENON', tags: ['space'] },
+    store,
+    { minFacts: 5 }
+  );
+  assert.deepEqual(
+    out.map((r) => r.id).sort(),
+    ['ok-1', 'ok-2'],
+    'sub-5-fact archive rows must never be emitted as related links'
+  );
+});
+
 test('computeRelatedTopicIds: retired rows are still scored into the graph (graph ≠ links)', () => {
   // Sanity: the Phase-2 graph intentionally includes all rows; the related
   // LINK list is where retirement is enforced (getActiveTopics filter).

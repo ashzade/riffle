@@ -24,7 +24,7 @@ interface SummaryCardProps {
    * Related-topics graph: resolves a related title into a scrollable live
    * topic. When absent, the related rows are not rendered.
    */
-  onRelatedTopicClick?: (title: string, id?: string) => void;
+  onRelatedTopicClick?: (title: string, id?: string) => void | Promise<boolean | void>;
   /**
    * Canonical feed card id (the deck's hook card) — the key the ranking engine
    * scores. The summary card's own id is a synthetic `…::summary` id, so the
@@ -152,6 +152,8 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   const hasPrevFact = cardIndex > 0 && Boolean(onPrevFact);
   const [candidateIndex, setCandidateIndex] = useState(0);
   const [resolvedFallbackUrl, setResolvedFallbackUrl] = useState<string | null>(null);
+  const [loadingRelatedKey, setLoadingRelatedKey] = useState<string | null>(null);
+  const [relatedError, setRelatedError] = useState<string | null>(null);
 
   const localCandidates = useMemo(
     () => collectNextTopicImageCandidates(nextTopic),
@@ -245,6 +247,22 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     const fallback = (topic.relatedTopics ?? []).filter(Boolean).slice(0, 2);
     return fallback.map((title) => ({ key: title, title }));
   }, [topic.relatedResolved, topic.relatedTopics]);
+
+  const handleRelatedClick = async (item: RelatedListItem) => {
+    if (!onRelatedTopicClick || loadingRelatedKey) return;
+    setRelatedError(null);
+    setLoadingRelatedKey(item.key);
+    try {
+      const ok = await onRelatedTopicClick(item.title, item.id);
+      if (ok === false) {
+        setRelatedError(`Couldn't open "${item.title}" right now.`);
+      }
+    } catch {
+      setRelatedError(`Couldn't open "${item.title}" right now.`);
+    } finally {
+      setLoadingRelatedKey(null);
+    }
+  };
 
   const shownUpNextReasonRef = useRef<string | null>(null);
   const sourceLabel = topic.sourceLabel || 'Wiki';
@@ -464,70 +482,52 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     if (relatedList.length === 0) return null;
     return (
       <div className={`w-full shrink-0 flex flex-col ${wide ? 'justify-center' : 'mt-3 sm:mt-4'}`}>
-        {relatedList.map((item, idx) => (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => onRelatedTopicClick?.(item.title, item.id)}
-            className={`group w-full flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-[#10231A]/[0.02] transition-colors focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-[-2px] ${
-              wide ? 'min-h-[64px] py-5' : 'min-h-[54px] py-4'
-            } ${idx < relatedList.length - 1 ? 'border-b border-[#10231A]/10' : ''}`}
-          >
-            <span
-              className={`font-display font-semibold text-[#10231A] leading-snug min-w-0 truncate ${
-                wide ? 'text-[18px] xl:text-[20px]' : 'text-[16px] sm:text-[17px]'
-              }`}
+        {relatedList.map((item, idx) => {
+          const isLoading = loadingRelatedKey === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              disabled={Boolean(loadingRelatedKey)}
+              onClick={() => void handleRelatedClick(item)}
+              className={`group w-full flex items-center justify-between gap-4 text-left cursor-pointer disabled:cursor-wait disabled:opacity-70 hover:bg-[#10231A]/[0.02] transition-colors focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-[-2px] ${
+                wide ? 'min-h-[64px] py-5' : 'min-h-[54px] py-4'
+              } ${idx < relatedList.length - 1 ? 'border-b border-[#10231A]/10' : ''}`}
             >
-              {item.title}
-            </span>
-            <ChevronRight
-              className="w-4 h-4 text-[#5B6B61] group-hover:text-[#10231A] transition-transform duration-150 group-hover:translate-x-0.5 shrink-0"
-              strokeWidth={2}
-            />
-          </button>
-        ))}
+              <span
+                className={`font-display font-semibold text-[#10231A] leading-snug min-w-0 truncate ${
+                  wide ? 'text-[18px] xl:text-[20px]' : 'text-[16px] sm:text-[17px]'
+                }`}
+              >
+                {item.title}
+              </span>
+              {isLoading ? (
+                <span
+                  className="w-4 h-4 rounded-full border-[1.5px] border-[#18623D]/30 border-t-[#18623D] animate-spin riffle-motion shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ChevronRight
+                  className="w-4 h-4 text-[#5B6B61] group-hover:text-[#10231A] transition-transform duration-150 group-hover:translate-x-0.5 shrink-0"
+                  strokeWidth={2}
+                />
+              )}
+            </button>
+          );
+        })}
+        {relatedError && (
+          <p className="pt-2 text-[12px] font-sans text-[#8A6420]" role="status">
+            {relatedError}
+          </p>
+        )}
       </div>
     );
   };
 
-  if (isWide) {
-    return (
-      <article className="w-full h-full flex flex-col items-center justify-stretch px-8 pb-6 xl:px-12 xl:pb-10 min-h-0 overflow-hidden">
-        <div className="w-full max-w-[1360px] flex-1 min-h-0 bg-white rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden select-none">
-          {renderHeaderRow(true)}
-
-          <div
-            className={`flex-1 min-h-0 overflow-y-auto no-scrollbar ${
-              relatedList.length > 0
-                ? 'grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-8 xl:gap-10 items-stretch'
-                : 'flex flex-col'
-            }`}
-          >
-            <div className="min-h-0 flex flex-col flex-1">{renderNextTopicHero(true)}</div>
-            {renderRelatedTopicsList(true)}
-          </div>
-
-          <div className="shrink-0 mt-5 border-t border-[#E1E3DC] pt-4 flex items-center justify-between gap-4">
-            <WideBackButton currentIndex={cardIndex} onPrevFact={onPrevFact} />
-            {/* story: e01s02 — the shared bare dispute chip belongs on every card that carries the
-                datum; 3b88a9f's summary redesign dropped the third call site, and the disclosure
-                regression is what tests/legibilityFloor.test.ts caught. It returns to the footer
-                metadata row, where the bare treatment shares a row with quiet metadata. */}
-            {topic.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant="bare" />}
-            <p className="text-[11px] font-mono tracking-[0.06em] text-[#5B6B61]">
-              ← → flip cards · ↑ ↓ next topic
-            </p>
-          </div>
-          {keepReadingBlock}
-        </div>
-      </article>
-    );
-  }
-
-  if (isTabletPortrait) {
+  if (isWide || isTabletPortrait) {
     return (
       <article className="w-full h-full flex flex-col items-center justify-stretch px-6 pb-6 min-h-0 overflow-hidden">
-        <div className="w-full flex-1 min-h-0 bg-white rounded-[28px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-8 flex flex-col overflow-hidden select-none">
+        <div className="w-full max-w-[760px] flex-1 min-h-0 bg-white rounded-[28px] shadow-[0_8px_28px_rgba(16,35,26,0.10)] p-8 flex flex-col overflow-hidden select-none">
           {renderHeaderRow(true)}
 
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">

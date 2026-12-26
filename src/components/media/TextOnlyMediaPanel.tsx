@@ -53,7 +53,7 @@ export const TextOnlyMediaPanel: React.FC<TextOnlyMediaPanelProps> = ({
     layoutMode === 'wide'
       ? 'px-8 pt-20 pb-10 xl:px-14 xl:pt-24 xl:pb-12'
       : layoutMode === 'tablet-portrait'
-        ? 'px-10 pt-20 pb-10'
+        ? 'px-8 pt-20 pb-10'
         : 'px-6 sm:px-8 pt-20 pb-14';
 
   return (
@@ -61,7 +61,7 @@ export const TextOnlyMediaPanel: React.FC<TextOnlyMediaPanelProps> = ({
       {topLeftBadge && (
         <div
           className={`absolute ${
-            layoutMode === 'wide'
+            layoutMode === 'wide' || layoutMode === 'tablet-portrait'
               ? 'top-5 left-5 max-w-[calc(100%-2.5rem)] min-h-9'
               : 'top-3 left-3 md:top-4 md:left-4 max-w-[calc(100%-4.75rem)] min-h-11 md:min-h-9'
           } z-20 flex items-center pointer-events-none select-none`}

@@ -74,7 +74,7 @@ export const wikipediaAdapter: MediaSourceAdapter = {
     // 2. Article-embedded media (Phase 3.3): on-topic by construction, so a
     //    high relevance prior. Videos from the article are tier 1.
     try {
-      const items = await fetchArticleMedia(title, { limit: 8, signal: ctx.signal });
+      const items = await fetchArticleMedia(title, { limit: 16, signal: ctx.signal });
       for (const item of items) {
         if (item.type === 'audio') continue;
         const c: MediaCandidate = {

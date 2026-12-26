@@ -184,7 +184,7 @@ test('assignFactMedia: section-matched image is attached with attribution', () =
   assert.equal(out[0].mediaAttribution, 'NASA · Public Domain');
 });
 
-test('assignFactMedia: unmatched fact stays text_dominant (no round-robin fallback)', () => {
+test('assignFactMedia: unmatched fact falls back to non-adjacent gallery image cycling', () => {
   const gallery: GalleryImage[] = [
     {
       url: 'https://x/unrelated.jpg',
@@ -194,11 +194,83 @@ test('assignFactMedia: unmatched fact stays text_dominant (no round-robin fallba
     },
   ];
   const out = assignFactMedia(
-    [fact('f1', 'The launch vehicle reached orbit forty minutes after the countdown ended.')],
+    [
+      fact('f1', 'The launch vehicle reached orbit forty minutes after the countdown ended.'),
+      fact('f2', 'Ground control tracked telemetry signals through the upper atmosphere.'),
+      fact('f3', 'Recovery crews awaited splashdown inside the Pacific landing zone.'),
+    ],
+    gallery
+  );
+  // Fact 0 gets the gallery image; fact 1 cannot repeat it consecutively so stays
+  // text_dominant; fact 2 is non-adjacent so can reuse it.
+  assert.equal(out[0].mediaUrl, 'https://x/unrelated.jpg');
+  assert.equal(out[0].mediaType, 'image');
+  assert.equal(out[1].mediaUrl, undefined);
+  assert.equal(out[1].mediaType, 'text_dominant');
+  assert.equal(out[2].mediaUrl, 'https://x/unrelated.jpg');
+  assert.equal(out[2].mediaType, 'image');
+});
+
+test('assignFactMedia: uses leadImage non-adjacently when gallery is empty', () => {
+  const out = assignFactMedia(
+    [
+      fact('f1', 'First fact follows the hook card directly.'),
+      fact('f2', 'Second fact is separated from the hook card.'),
+      fact('f3', 'Third fact follows the second fact directly.'),
+    ],
+    [],
+    {
+      hookMediaId: 'https://x/hook.jpg',
+      leadImage: { url: 'https://x/hook.jpg', attribution: 'Archive · PD' },
+    }
+  );
+  assert.equal(out[0].mediaUrl, undefined);
+  assert.equal(out[0].mediaType, 'text_dominant');
+  assert.equal(out[1].mediaUrl, 'https://x/hook.jpg');
+  assert.equal(out[1].mediaType, 'image');
+  assert.equal(out[2].mediaUrl, undefined);
+  assert.equal(out[2].mediaType, 'text_dominant');
+});
+
+test('assignFactMedia: unmatched video items are never repeated in fallback cycling', () => {
+  const gallery: GalleryImage[] = [
+    {
+      url: 'https://x/clip.webm',
+      attribution: 'Space Agency · CC0',
+      caption: 'Launch clip',
+      section: 'Archive',
+      kind: 'video',
+    },
+  ];
+  const out = assignFactMedia(
+    [
+      fact('f1', 'Unrelated economics paragraph describing trade tariffs and imports.'),
+      fact('f2', 'Another unrelated sentence about diplomatic negotiations.'),
+    ],
     gallery
   );
   assert.equal(out[0].mediaUrl, undefined);
   assert.equal(out[0].mediaType, 'text_dominant');
+  assert.equal(out[1].mediaUrl, undefined);
+  assert.equal(out[1].mediaType, 'text_dominant');
+});
+
+test('assignFactMedia: prefers distinct unused gallery images before repeating', () => {
+  const gallery: GalleryImage[] = [
+    { url: 'https://x/a.jpg', attribution: 'A', caption: 'Alpha', section: 'One' },
+    { url: 'https://x/b.jpg', attribution: 'B', caption: 'Beta', section: 'Two' },
+  ];
+  const out = assignFactMedia(
+    [
+      fact('f1', 'Unrelated sentence number one with plenty of characters.'),
+      fact('f2', 'Unrelated sentence number two with plenty of characters.'),
+      fact('f3', 'Unrelated sentence number three with plenty of characters.'),
+    ],
+    gallery
+  );
+  assert.equal(out[0].mediaUrl, 'https://x/a.jpg');
+  assert.equal(out[1].mediaUrl, 'https://x/b.jpg');
+  assert.equal(out[2].mediaUrl, 'https://x/a.jpg');
 });
 
 test('assignFactMedia: open-licensed video item embeds as a video card', () => {

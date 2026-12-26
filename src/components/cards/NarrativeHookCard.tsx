@@ -63,7 +63,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   onToggleSave,
   hasMoreChapters: _hasMoreChapters,
 }) => {
-  const { isWide, isDesktop, isTabletPortrait } = useLayoutMode();
+  const { isWide, isTabletPortrait } = useLayoutMode();
   const saveTopicId = canonicalCardId ?? topic?.cardId ?? topic?.id;
   const [mediaFailed, setMediaFailed] = useState(false);
   // Media this hook has already failed on. The fallback chain has to move PAST
@@ -349,138 +349,32 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   );
 
   // ============================================================================
-  // WIDE-SCREEN LAYOUTS (Tablet Landscape 768–1199px + Desktop 1200px+)
+  // DESKTOP & TABLET LAYOUT (>=768px)
+  // Unified centered single-column magazine card capped at 760px.
   // ============================================================================
-  if (isWide) {
+  if (isWide || isTabletPortrait) {
     if (isMediaMode) {
       return (
-        <article className="w-full h-full max-w-[1440px] mx-auto px-8 pb-6 xl:px-12 xl:pb-10 grid grid-cols-2 xl:grid-cols-[1.3fr_1fr] gap-7 xl:gap-12 min-h-0 select-none overflow-hidden">
-          {/* Left Column: Media Pane */}
-          <div className="relative min-h-0 min-w-0 h-full rounded-[28px] overflow-hidden bg-[#C8D2D8]">
-            <RiffleMediaViewer
-              card={mediaCard}
-              isActive={isActive}
-              category={topic?.category}
-              topicId={topic?.id}
-              sourceUrl={sourceUrl}
-              onMediaFailed={handleMediaFailed}
-              onMediaReported={onMediaReported}
-              onMediaReplaced={onMediaReplaced}
-              topicLeadImage={topic?.leadImage}
-              topicLeadAttribution={topic?.leadAttribution}
-              wideLayout={true}
-              topLeftBadge={overlayTopicBadge}
-            />
-          </div>
-
-          {/* Right Column: Info Card */}
-          <div className="bg-white rounded-[28px] shadow-[0_2px_14px_rgba(16,35,26,0.10)] p-8 xl:p-12 flex flex-col min-h-0 min-w-0 overflow-hidden">
-            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
-              <div className={`flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'} my-auto shrink-0 min-w-0`}>
-              {kicker && !feedReason && (
-                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D] shrink-0">
-                  {kicker}
-                </p>
-              )}
-
-              {renderTitleActionRow(
-                'font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] xl:text-[clamp(2.5rem,3.6vw,3.5rem)] text-balance',
-                true
-              )}
-
-              <p className="w-full font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] select-text break-words">
-                {displayExtract}
-              </p>
-
-              {dislikeReasonBlock}
-              </div>
-            </div>
-
-            {/* Footer pinned at bottom */}
-            <WideCardFooter
-              currentIndex={cardIndex}
-              totalCards={totalCards}
-              onPrevFact={onPrevFact}
-              onNextFact={onNextFact}
-              onScrollNextTopic={onScrollNextTopic}
-              isLoadingNextTopic={isLoadingNextTopic}
-            />
-          </div>
-        </article>
-      );
-    }
-
-    // WIDE MODE B: Text-Only Card (copy inside #0F231A media pane)
-    return (
-      <article className="w-full h-full max-w-[1440px] mx-auto px-8 pb-6 xl:px-12 xl:pb-10 grid grid-cols-2 xl:grid-cols-[1.3fr_1fr] gap-7 xl:gap-12 min-h-0 select-none overflow-hidden">
-        {/* Left Column: Text Media Pane */}
-        <div className="relative min-h-0 min-w-0 h-full rounded-[28px] overflow-hidden bg-[#0F231A]">
-          <TextOnlyMediaPanel
-            text={displayExtract}
-            layoutMode="wide"
-            isDesktop={isDesktop}
-            topLeftBadge={overlayTopicBadge}
-            contentNote={topic?.contentNote}
-          />
-        </div>
-
-        {/* Right Column: Title, Actions & Footer */}
-        <div className="bg-white rounded-[28px] shadow-[0_2px_14px_rgba(16,35,26,0.10)] p-8 xl:p-12 flex flex-col min-h-0 min-w-0 overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
-            <div className={`flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-5'} my-auto shrink-0 min-w-0`}>
-              {kicker && !feedReason && (
-                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D] shrink-0">
-                  {kicker}
-                </p>
-              )}
-
-              {renderTitleActionRow(
-                'font-display font-semibold text-[#10231A] leading-[1.06] tracking-[-0.02em] text-[36px] xl:text-[clamp(2.25rem,3.2vw,3rem)] text-balance',
-                true,
-                true
-              )}
-
-              {dislikeReasonBlock}
-            </div>
-          </div>
-
-          <WideCardFooter
-            currentIndex={cardIndex}
-            totalCards={totalCards}
-            onPrevFact={onPrevFact}
-            onNextFact={onNextFact}
-            onScrollNextTopic={onScrollNextTopic}
-            isLoadingNextTopic={isLoadingNextTopic}
-          />
-        </div>
-      </article>
-    );
-  }
-
-  // ============================================================================
-  // TABLET-PORTRAIT LAYOUT (768–1199px portrait)
-  // Full-width inset magazine card with content-hugging sheet & full-width text.
-  // ============================================================================
-  if (isTabletPortrait) {
-    if (isMediaMode) {
-      return (
-        <article className="w-full h-full px-6 pb-6 flex flex-col min-h-0 select-none overflow-hidden">
-          <div className="w-full h-full min-h-0 bg-white rounded-[28px] shadow-[0_8px_28px_rgba(16,35,26,0.10)] flex flex-col overflow-hidden">
+        <article className="w-full h-full px-6 pb-6 flex flex-col items-center min-h-0 select-none overflow-hidden">
+          <div className="w-full max-w-[760px] h-full min-h-0 bg-white rounded-[28px] shadow-[0_8px_28px_rgba(16,35,26,0.10)] flex flex-col overflow-hidden">
             {/* Top Artwork Pane */}
-            <div className="relative flex-1 min-h-[48%] min-w-0 w-full bg-[#C8D2D8] overflow-hidden">
-              <RiffleMediaViewer
-                card={mediaCard}
-                isActive={isActive}
-                category={topic?.category}
-                topicId={topic?.id}
-                sourceUrl={sourceUrl}
-                onMediaFailed={handleMediaFailed}
-                onMediaReported={onMediaReported}
-                onMediaReplaced={onMediaReplaced}
-                topicLeadImage={topic?.leadImage}
-                topicLeadAttribution={topic?.leadAttribution}
-                wideLayout={true}
-              />
+            <div className="px-3 pt-3 flex-1 min-h-[48%] flex flex-col min-w-0">
+              <div className="relative flex-1 min-h-0 w-full rounded-[20px] bg-[#C8D2D8] overflow-hidden">
+                <RiffleMediaViewer
+                  card={mediaCard}
+                  isActive={isActive}
+                  category={topic?.category}
+                  topicId={topic?.id}
+                  sourceUrl={sourceUrl}
+                  onMediaFailed={handleMediaFailed}
+                  onMediaReported={onMediaReported}
+                  onMediaReplaced={onMediaReplaced}
+                  topicLeadImage={topic?.leadImage}
+                  topicLeadAttribution={topic?.leadAttribution}
+                  wideLayout={true}
+                  topLeftBadge={overlayTopicBadge}
+                />
+              </div>
             </div>
 
             {/* Bottom Content-Hugging Editorial Sheet */}
@@ -518,17 +412,20 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       );
     }
 
-    // TABLET-PORTRAIT MODE B: Text-Only Card (copy inside top #0F231A media pane)
+    // DESKTOP & TABLET MODE B: Text-Only Card (copy inside inset #0F231A media pane)
     return (
-      <article className="w-full h-full px-6 pb-6 flex flex-col min-h-0 select-none overflow-hidden">
-        <div className="w-full h-full min-h-0 bg-white rounded-[28px] shadow-[0_8px_28px_rgba(16,35,26,0.10)] flex flex-col overflow-hidden">
+      <article className="w-full h-full px-6 pb-6 flex flex-col items-center min-h-0 select-none overflow-hidden">
+        <div className="w-full max-w-[760px] h-full min-h-0 bg-white rounded-[28px] shadow-[0_8px_28px_rgba(16,35,26,0.10)] flex flex-col overflow-hidden">
           {/* Top Text Media Pane */}
-          <div className="relative flex-1 min-h-[55%] min-w-0 w-full bg-[#0F231A] overflow-hidden">
-            <TextOnlyMediaPanel
-              text={displayExtract}
-              layoutMode="tablet-portrait"
-              contentNote={topic?.contentNote}
-            />
+          <div className="px-3 pt-3 flex-1 min-h-[55%] flex flex-col min-w-0">
+            <div className="relative flex-1 min-h-0 w-full rounded-[20px] bg-[#0F231A] overflow-hidden">
+              <TextOnlyMediaPanel
+                text={displayExtract}
+                layoutMode="tablet-portrait"
+                topLeftBadge={overlayTopicBadge}
+                contentNote={topic?.contentNote}
+              />
+            </div>
           </div>
 
           {/* Bottom Content-Hugging Editorial Sheet */}

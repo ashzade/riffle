@@ -10,6 +10,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 # Copy sources and build the Vite SPA into /app/dist.
+ARG VITE_GA_MEASUREMENT_ID
+ENV VITE_GA_MEASUREMENT_ID=$VITE_GA_MEASUREMENT_ID
 COPY . .
 RUN npm run build
 

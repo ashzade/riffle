@@ -1193,8 +1193,9 @@ export default function App() {
         if (shared && shared.kind === "topic") related = shared.topic;
       }
       if (!related) related = await fetchRelatedTopic(title);
-      if (!related) return;
+      if (!related) return false;
       descendIntoTopic(src, related);
+      return true;
     },
     [descendIntoTopic]
   );
@@ -1460,17 +1461,15 @@ export default function App() {
       {!deepLinkLoading && !isSummaryCardActive && !isIntroVisible && (
         <div
           className={
-            mode === 'tablet-portrait'
-              ? 'fixed top-0 right-6 h-16 z-[70] flex items-center gap-2'
-              : isWide
-                ? 'fixed top-0 inset-x-0 z-[70] pointer-events-none'
-                : 'fixed top-3 right-3 z-[70] flex items-center gap-2'
+            isWide || mode === 'tablet-portrait'
+              ? 'fixed top-0 inset-x-0 z-[70] pointer-events-none px-6 flex justify-center'
+              : 'fixed top-3 right-3 z-[70] flex items-center gap-2'
           }
         >
           <div
             className={
-              isWide
-                ? 'w-full max-w-[1440px] mx-auto h-[72px] px-8 xl:px-12 flex items-center justify-end gap-2'
+              isWide || mode === 'tablet-portrait'
+                ? 'w-full max-w-[760px] h-16 flex items-center justify-end gap-2'
                 : 'contents'
             }
           >

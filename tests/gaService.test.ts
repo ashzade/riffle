@@ -90,11 +90,15 @@ function fakeGa(measurementId?: string): FakeGa {
   return { globals, injected, service };
 }
 
+function isArgumentsObject(value: unknown): value is IArguments {
+  return Object.prototype.toString.call(value) === '[object Arguments]';
+}
+
 /** The dataLayer entries that are gtag('event', …) calls, in fire order. */
 function firedEvents(globals: GaGlobals): unknown[][] {
-  return (globals.dataLayer ?? []).filter(
-    (entry): entry is unknown[] => Array.isArray(entry) && entry[0] === 'event'
-  );
+  return (globals.dataLayer ?? [])
+    .filter((entry): entry is IArguments => isArgumentsObject(entry) && entry[0] === 'event')
+    .map((entry) => Array.from(entry));
 }
 
 /** The six recorders, in funnel order — the ADR-0014 contract surface. */
@@ -148,15 +152,21 @@ test('with an ID: gtag.js loads once, configures, and fires exactly one page_vie
   // js + config + exactly one page_view; the config disables GA4's automatic
   // page_view so the explicit event below is the only one per load.
   assert.equal(dataLayer.length, 3, 'js + config + exactly one page_view');
-  assert.equal((dataLayer[0] as unknown[])[0], 'js');
-  assert.equal((dataLayer[1] as unknown[])[0], 'config');
-  assert.equal((dataLayer[1] as unknown[])[1], 'G-TESTID1');
+  for (const entry of dataLayer) {
+    assert.ok(
+      isArgumentsObject(entry),
+      'gtag.js ignores plain arrays — every dataLayer entry must be an Arguments object'
+    );
+  }
+  assert.equal((dataLayer[0] as IArguments)[0], 'js');
+  assert.equal((dataLayer[1] as IArguments)[0], 'config');
+  assert.equal((dataLayer[1] as IArguments)[1], 'G-TESTID1');
   assert.deepEqual(
-    (dataLayer[1] as unknown[])[2],
+    (dataLayer[1] as IArguments)[2],
     { send_page_view: false },
     'GA4 auto page_view must stay off — the module fires it explicitly'
   );
-  assert.deepEqual(dataLayer[2], ['event', 'page_view']);
+  assert.deepEqual(Array.from(dataLayer[2] as IArguments), ['event', 'page_view']);
 });
 
 // ============================================================================

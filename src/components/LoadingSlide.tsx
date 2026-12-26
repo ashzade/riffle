@@ -92,7 +92,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
   onRevisitLastTopic,
   onRetryLoadMoreTopics,
 }) => {
-  const { isWide } = useLayoutMode();
+  const { isWide, isTabletPortrait } = useLayoutMode();
   const isActivelyLoading = isLoadingMoreTopics || isWaitingForNextTopic || !loadMoreFailed;
   const [progress, setProgress] = useState(completing ? 1 : 0.24);
 
@@ -133,17 +133,17 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
       ? 'Fresh stories are picked and ready in a moment.'
       : 'Next card is ready in a few seconds.';
 
-  if (isWide) {
+  if (isWide || isTabletPortrait) {
     const skeletonCard = (
       <div
-        className="w-full flex-[1.15] max-w-[540px] xl:max-w-[640px] bg-white rounded-[24px] p-5 xl:p-6 flex flex-col gap-[16px] xl:gap-[18px] shadow-[0_8px_28px_rgba(16,35,26,0.06)] min-w-0"
+        className="w-full bg-white rounded-[28px] p-5 flex flex-col gap-4 shadow-[0_8px_28px_rgba(16,35,26,0.06)] min-w-0"
         aria-hidden="true"
       >
-        <div className="w-full h-[190px] lg:h-[250px] xl:h-[300px] rounded-[14px] riffle-skeleton-shimmer" />
+        <div className="w-full h-[220px] rounded-[16px] riffle-skeleton-shimmer" />
         <div className="h-[14px] w-[110px] rounded-[7px] riffle-skeleton-shimmer" />
         <div className="flex flex-col gap-2.5">
-          <div className="h-[24px] xl:h-[26px] w-full rounded-[6px] riffle-skeleton-shimmer" />
-          <div className="h-[24px] xl:h-[26px] w-[70%] rounded-[6px] riffle-skeleton-shimmer" />
+          <div className="h-[24px] w-full rounded-[6px] riffle-skeleton-shimmer" />
+          <div className="h-[24px] w-[70%] rounded-[6px] riffle-skeleton-shimmer" />
         </div>
         <div className="flex flex-col gap-2">
           <div className="h-[14px] w-full rounded-[7px] riffle-skeleton-shimmer" />
@@ -160,10 +160,10 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
       >
         <TopBar />
 
-        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar max-w-[1440px] mx-auto w-full flex flex-row items-center justify-center gap-8 lg:gap-12 xl:gap-20 px-8 lg:px-12 xl:px-24 pb-8 xl:pb-12">
-          {/* Left Column: Progress & Copy */}
-          <div className="flex-1 min-w-0 max-w-[440px] xl:max-w-[520px] flex flex-col text-left gap-4 xl:gap-5">
-            <p className="text-[14px] lg:text-[15px] font-sans font-normal text-[#4F5F55] tabular-nums">
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar max-w-[760px] mx-auto w-full flex flex-col items-stretch justify-center gap-6 px-6 pb-8">
+          {/* Progress & Copy */}
+          <div className="w-full flex flex-col text-left gap-4">
+            <p className="text-[14px] font-sans font-normal text-[#4F5F55] tabular-nums">
               {readTodayCount} read today
             </p>
 

@@ -180,7 +180,7 @@ export async function fetchArticleMedia(
   pageTitle: string,
   opts: { limit?: number; signal?: AbortSignal } = {}
 ): Promise<ArticleMediaItem[]> {
-  const limit = opts.limit ?? 12;
+  const limit = opts.limit ?? 24;
   try {
     // 1. Full page HTML + ordered File: links and section headings.
     // NOTE: action=parse takes `page`, not `titles` — with `titles` the API
@@ -221,7 +221,7 @@ export async function fetchArticleMedia(
     // The imageinfo lookup needs the CANONICAL title (extension included) —
     // `File:Aromatas` is missing while `File:Aromatas.JPG` resolves.
     const requestedTitles = fileSections
-      .slice(0, limit * 2)
+      .slice(0, Math.min(limit * 2, 50))
       .map((f) => `File:${f.queryName}`);
     const titles = requestedTitles.join('|');
     const infoUrl =

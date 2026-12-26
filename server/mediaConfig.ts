@@ -169,7 +169,7 @@ export function getMaxTopicsPerPass(): number {
 
 /** How many slots one topic may take from a single pass. */
 export function getMediaSlotsPerTopic(): number {
-  return Math.max(1, Math.round(readNumEnv('MEDIA_GAP_SLOTS_PER_TOPIC', 3)));
+  return Math.max(1, Math.round(readNumEnv('MEDIA_GAP_SLOTS_PER_TOPIC', 6)));
 }
 
 export function getMediaGapConcurrency(): number {
@@ -189,7 +189,7 @@ export function getMediaGapQueueCap(): number {
 
 /** How many media-less facts of a served deck to queue per card (MEDIA_GAP_FACT_SLOTS). */
 export function getMediaGapFactSlots(): number {
-  return Math.max(0, Math.round(readNumEnv('MEDIA_GAP_FACT_SLOTS', 3)));
+  return Math.max(0, Math.round(readNumEnv('MEDIA_GAP_FACT_SLOTS', 6)));
 }
 
 /**

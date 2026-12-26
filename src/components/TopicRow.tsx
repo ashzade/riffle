@@ -58,7 +58,7 @@ interface TopicRowProps {
    * (docs/v2/phase_5 task 1): forwarded to the summary card's related list.
    * `id` present = server-resolved related topic (fetch by id).
    */
-  onRelatedTopicClick?: (title: string, id?: string) => void;
+  onRelatedTopicClick?: (title: string, id?: string) => void | Promise<boolean | void>;
   /** V1 device-only Save toggle (docs/v2/phase_5 task 2): saved topic ids. */
   savedTopicIds?: ReadonlySet<string>;
   onToggleSave?: (topicId: string) => void;
@@ -574,11 +574,11 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
   const activeSlideCard = slides[activeFactIndex];
   const isSummarySlide = activeSlideCard?.cardType === 'summary';
-  // Deck-level fixed badge (mobile + tablet-portrait only): one per active
-  // deck, rendered as a direct child of the section below so it is not
-  // trapped by the inner wrapper's slide-in transform. Wide branches keep
-  // their per-card badges inside the cards.
-  const fixedTopicBadge = !isWide && isActiveTopic && !isSummarySlide
+  // Deck-level fixed badge (mobile only): one per active deck, rendered as a
+  // direct child of the section below so it is not trapped by the inner
+  // wrapper's slide-in transform. Desktop and tablet render their per-card
+  // badges inside the rounded media pane so they never overhang the card edge.
+  const fixedTopicBadge = !hasTopBar && isActiveTopic && !isSummarySlide
     ? topic.disputeLabel ? (
         <DisputeLabel label={topic.disputeLabel} variant="pill" />
       ) : (() => {
@@ -614,7 +614,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         {topic.displayName}
       </h2>
       {fixedTopicBadge && (
-        <div className="fixed top-3 left-3 md:top-[72px] md:left-4 z-[60] max-w-[calc(100%-4.75rem)] min-h-11 md:min-h-9 flex items-center pointer-events-none select-none">
+        <div className="fixed top-3 left-3 z-[60] max-w-[calc(100%-4.75rem)] min-h-11 flex items-center pointer-events-none select-none">
           {fixedTopicBadge}
         </div>
       )}

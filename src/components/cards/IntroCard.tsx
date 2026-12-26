@@ -45,16 +45,12 @@ export const IntroCard: React.FC<IntroCardProps> = ({
 }) => {
   const swipeDirectionWord = NEXT_TOPIC_SWIPE === 'up' ? 'up' : 'down';
   const isHelpMode = mode === 'help';
-  const { isWide, isStackedWide, isCoarsePointer } = useLayoutMode();
+  const { isWide, isTabletPortrait, isCoarsePointer } = useLayoutMode();
 
-  if (isWide) {
+  if (isWide || isTabletPortrait) {
     const fanCards = (
       <div
-        className={`relative shrink-0 ${
-          isStackedWide
-            ? 'w-[360px] h-[250px]'
-            : 'flex-1 w-full max-w-[560px] aspect-[560/520] max-h-[520px]'
-        }`}
+        className="relative shrink-0 w-[360px] h-[250px]"
         aria-hidden="true"
       >
         {/* Card 1: Sage */}
@@ -103,22 +99,12 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           backgroundImage: 'radial-gradient(ellipse at 70% 40%, #CFE8D5 0%, #F7F5EE 60%)',
         }}
       >
-        <div
-          className={`flex-1 min-h-0 overflow-y-auto no-scrollbar max-w-[1440px] mx-auto w-full flex ${
-            isStackedWide
-              ? 'flex-col items-center justify-center gap-6 px-8 py-6'
-              : 'flex-row items-center justify-center gap-12 xl:gap-16 px-12 xl:px-24'
-          }`}
-        >
-          {isStackedWide && fanCards}
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar max-w-[760px] mx-auto w-full flex flex-col items-center justify-center gap-6 px-6 py-8">
+          {fanCards}
 
-          {/* Left Column: Wordmark, Definition, Gestures, CTA */}
-          <div className={`w-full max-w-[560px] flex flex-col ${isStackedWide ? 'gap-3.5' : 'flex-1 gap-5'}`}>
-            <h1
-              className={`font-display font-semibold tracking-[-0.03em] leading-none text-[#10231A] ${
-                isStackedWide ? 'text-[64px]' : 'text-[88px] xl:text-[120px]'
-              }`}
-            >
+          {/* Wordmark, Definition, Gestures, CTA */}
+          <div className="w-full flex flex-col gap-3.5">
+            <h1 className="font-display font-semibold tracking-[-0.03em] leading-none text-[#10231A] text-[64px]">
               Riffle
             </h1>
 
@@ -126,20 +112,12 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               verb &middot; /&apos;r&#618;f.&#601;l/
             </p>
 
-            <p
-              className={`font-sans font-normal text-[#10231A] leading-[1.5] ${
-                isStackedWide ? 'text-[18px]' : 'text-[20px] xl:text-[22px]'
-              }`}
-            >
+            <p className="font-sans font-normal text-[#10231A] leading-[1.5] text-[18px]">
               To turn over pages or cards quickly and casually.
             </p>
 
-            <div
-              className={`rounded-[20px] sm:rounded-[24px] bg-white/75 border border-[#10231A]/12 shadow-[0_8px_24px_rgba(16,35,26,0.06)] px-5 sm:px-6 ${
-                isStackedWide ? 'py-4 mt-1' : 'py-5 mt-2'
-              }`}
-            >
-              <ul className={`flex flex-col ${isStackedWide ? 'gap-3' : 'gap-4'}`}>
+            <div className="rounded-[20px] sm:rounded-[24px] bg-white/75 border border-[#10231A]/12 shadow-[0_8px_24px_rgba(16,35,26,0.06)] px-5 sm:px-6 py-4 mt-1">
+              <ul className="flex flex-col gap-3">
                 <li className="flex items-center gap-4">
                   <span
                     className="w-11 h-11 rounded-full bg-[#1F7A4D] text-white flex items-center justify-center shrink-0"
@@ -220,7 +198,6 @@ export const IntroCard: React.FC<IntroCardProps> = ({
             </div>
           </div>
 
-          {!isStackedWide && fanCards}
         </div>
       </section>
     );

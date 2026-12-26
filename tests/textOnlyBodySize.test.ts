@@ -58,8 +58,8 @@ function renderAt(width: number, height: number, Component: typeof NarrativeHook
 const VIEWPORTS: [string, number, number, string, string][] = [
   ['mobile 390×844', 390, 844, 'text-[36px] leading-[1.12]', 'text-[20px] leading-[1.28]'],
   ['tablet portrait 820×1180', 820, 1180, 'text-[48px] leading-[1.12]', 'text-[24px] leading-[1.3]'],
-  ['tablet landscape 1024×768', 1024, 768, 'text-[clamp(2rem,3.5vw,2.75rem)] leading-[1.14]', 'text-[21px] leading-[1.32]'],
-  ['desktop 1440×900', 1440, 900, 'text-[clamp(2.5rem,3.6vw,3.5rem)] leading-[1.12]', 'text-[26px] leading-[1.3]'],
+  ['tablet landscape 1024×768', 1024, 768, 'text-[48px] leading-[1.12]', 'text-[24px] leading-[1.3]'],
+  ['desktop 1440×900', 1440, 900, 'text-[48px] leading-[1.12]', 'text-[24px] leading-[1.3]'],
 ];
 
 for (const [Component, name] of [[NarrativeHookCard, 'NarrativeHookCard'], [StatementTwistCard, 'StatementTwistCard']] as const) {

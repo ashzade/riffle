@@ -21,6 +21,9 @@ services:
       # no Gemini, no quota cost.
       - key: MEDIA_FLAG_SEMANTIC_JUDGE
         value: "true"
+      # Google Analytics 4 measurement ID (build-time Vite var, ADR-0014).
+      - key: VITE_GA_MEASUREMENT_ID
+        value: G-MZD7P31MS9
       # Secrets / environment-specific values — set these in the Render
       # dashboard (Environment tab), NOT here. Listed for documentation.
       # - key: JWT_SECRET        # required (openssl rand -hex 32)

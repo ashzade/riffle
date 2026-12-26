@@ -103,8 +103,11 @@ export function createGaService(options: GaServiceOptions): GaService {
       if (!enabled || gtag) return;
       const dataLayer = globals.dataLayer ?? [];
       globals.dataLayer = dataLayer;
-      gtag = (...args: unknown[]) => {
-        dataLayer.push(args);
+      // Google's gtag.js silently ignores plain arrays in dataLayer; it
+      // requires real Arguments objects, matching the official snippet.
+      gtag = function () {
+        // eslint-disable-next-line prefer-rest-params
+        dataLayer.push(arguments);
       };
       globals.gtag = gtag;
       injectScript(`${GTAG_JS_URL}?id=${encodeURIComponent(measurementId)}`);
@@ -132,11 +135,17 @@ export function createGaService(options: GaServiceOptions): GaService {
 
 let singleton: GaService | null = null;
 
+/** Default GA4 measurement ID for Riffle; overridable via VITE_GA_MEASUREMENT_ID. */
+export const DEFAULT_GA_MEASUREMENT_ID = 'G-MZD7P31MS9';
+
 function readMeasurementIdFromEnv(): string | undefined {
   // import.meta.env exists in Vite builds; under node (tests) it is undefined
   // and the optional chain keeps the read inert — the service ships disabled.
   const env = import.meta.env as ImportMetaEnv | undefined;
-  return env?.VITE_GA_MEASUREMENT_ID;
+  const fromEnv = env?.VITE_GA_MEASUREMENT_ID?.trim();
+  if (fromEnv) return fromEnv;
+  // Fall back to the Riffle GA4 property in browser builds when no env override is set.
+  return typeof window !== 'undefined' ? DEFAULT_GA_MEASUREMENT_ID : undefined;
 }
 
 function getGaService(): GaService {

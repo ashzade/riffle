@@ -1,5 +1,6 @@
 import { RiffleCard } from './types';
 import { ArchiveStore, ArchiveTopicRow, getArchiveStore } from './archiveStore';
+import { MIN_FACTS } from './textUtils.js';
 
 /**
  * V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): a resolved related
@@ -76,11 +77,20 @@ interface RelatedSourceCard {
   tags?: string[];
 }
 
+export interface ResolveRelatedOptions {
+  /** When set, skip archive rows with fewer than `minFacts` stored facts (unservable via /api/share/topic). */
+  minFacts?: number;
+}
+
 export function resolveRelatedTopics(
   card: RelatedSourceCard,
-  archive: ArchiveStore
+  archive: ArchiveStore,
+  opts: ResolveRelatedOptions = {}
 ): RelatedTopicRef[] {
-  const active = archive.getActiveTopics().filter((r) => r.id !== card.id);
+  const minFacts = opts.minFacts ?? 0;
+  const active = archive
+    .getActiveTopics()
+    .filter((r) => r.id !== card.id && (minFacts <= 0 || (r.factCount ?? 0) >= minFacts));
   const selfSlug = slugOf(card.title);
   // A fresh content-pool card (sha id) may share its article with an
   // App-harvested slug row — that twin must never become its own "related" link.
@@ -171,7 +181,8 @@ export function withRelatedTopics(card: RiffleCard): RiffleCard {
         category: card.metadata?.narrativeGroup ?? card.metadata?.parentCategory ?? null,
         tags: [],
       },
-      archive
+      archive,
+      { minFacts: MIN_FACTS }
     );
     if (related.length === 0) return card;
     const metadata = { ...(card.metadata || {}), relatedResolved: related };
