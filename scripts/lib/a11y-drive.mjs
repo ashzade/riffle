@@ -147,6 +147,10 @@ const driveAxis = async (mod, cdp, axis, targetSpecs, onProgress) => {
   // what it grades; driving from wherever it left the page meant a run that reported "the column did not
   // move" at the bottom of a feed with forty topics still above it.
   await mod.evaluate(cdp, RESET_SCROLL).catch(() => 0);
+  // The reset scrolls back to the intro row, which re-triggers the onboarding overlay. driveFeed's
+  // dismissal ran before this reset, so without re-dismissing here the first presses land on the
+  // overlay, the deck never moves, and the axis reads "stopped advancing" against a deck that is fine.
+  await dismissOnboarding(mod, cdp);
   const focused = await mod.evaluate(cdp, `${FOCUS_AXIS}(${JSON.stringify(axis)})`).catch(() => false);
   await sleep(200);
   const settleMs = Number(process.env.A11Y_AUDIT_SETTLE_MS || 260);
@@ -189,14 +193,27 @@ const driveAxis = async (mod, cdp, axis, targetSpecs, onProgress) => {
     // bottom on the very first iteration, so the drive read "the column stopped advancing" against a feed
     // with forty topics above it. The traversal itself mounts the lazy cards; named surfaces get their scroll
     // into view once the axis has been exhausted, in the landing pass below.
+    // The overlay can re-trigger mid-traversal (a virtualised remount can land on the intro row);
+    // dismiss before every press so a swallowed key is never read as the app refusing to move. This is
+    // one evaluate when the overlay is absent and a click plus settle only when it is present.
+    await dismissOnboarding(mod, cdp);
     await pressKey(cdp, key[0], key[1]);
     presses += 1;
     await waitForSettle();
-    const now = await read();
+    let now = await read();
     if (!now) { stoppedBecause = axis + " left the DOM"; break; }
+    // A press that did not move the scroller may have been swallowed by an overlay that re-triggered
+    // during the settle. Re-dismiss and re-verify once before counting it as a stall: the drive should
+    // only stop on a press that provably reached the app and was refused.
+    if (offsetOf(now) === last && await dismissOnboarding(mod, cdp)) {
+      await waitForSettle();
+      const again = await read();
+      if (again) now = again;
+    }
     // The carousel smooth-scrolls, so a read taken straight after a key can still see the old offset. One
-    // non-move is a race; two in a row is the app saying there is nothing further to go to.
-    if (offsetOf(now) <= last) {
+    // non-move is a race; two in a row is the app saying there is nothing further to go to. A decrease is
+    // movement, not a stall: mounting a fresh slide can hand the scroll back to offset 0 mid-traversal.
+    if (offsetOf(now) === last) {
       stalled += 1;
       if (stalled >= 2) { stoppedBecause = "the " + axis + " stopped advancing"; break; }
     } else {
