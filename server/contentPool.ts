@@ -89,7 +89,14 @@ import {
   DEFAULT_MIN_FACT_SCORE,
   CandidateExtraction,
 } from '../src/utils/snippetPipeline.js';
-import { curateArticleWithAi, isAiCurationEnabled, getLocalLlmBaseUrl } from './aiCurator.js';
+import {
+  curateArticleWithAi,
+  evaluateCuratedTopic,
+  evaluateCuratedTopicWithAi,
+  isAiCurationEnabled,
+  getLocalLlmBaseUrl,
+  type AiGenerateAdapter,
+} from './aiCurator.js';
 
 import { DATA_DIR } from './paths.js';
 
@@ -1094,6 +1101,10 @@ export interface FetchWikipediaCardOptions {
    * card extraction, avoiding a duplicate `fetchArticleHtml` request.
    */
   onChaptersBuilt?: (chapters: BuiltChapter[]) => void;
+  /** Optional LLM adapter seam for testing curation without external API calls. */
+  aiAdapter?: AiGenerateAdapter;
+  /** Optional LLM adapter seam for testing the post-curation evaluation gate. */
+  evalAdapter?: AiGenerateAdapter;
 }
 
 export async function fetchWikipediaCard(
@@ -1235,13 +1246,18 @@ export async function fetchWikipediaCard(
     let usedLlmForCard = false;
     let curationProvider: 'local' | 'gemini' | 'deterministic' = 'deterministic';
     let curationFallbackReason: string | undefined;
+    let usedLlmHook = false;
     const skipOnAiFailure = isLlmOnlyPersistenceEnabled();
-    if (isAiCurationEnabled() && pipeline.shortlisted.length >= MIN_FACTS) {
-      const aiResult = await curateArticleWithAi({
-        articleTitle: canonicalTitle,
-        leadSummary: hookSnippet,
-        candidates: pipeline.shortlisted,
-      });
+    const aiEnabled = isAiCurationEnabled() || Boolean(options.aiAdapter);
+    if (aiEnabled && pipeline.shortlisted.length >= MIN_FACTS) {
+      const aiResult = await curateArticleWithAi(
+        {
+          articleTitle: canonicalTitle,
+          leadSummary: hookSnippet,
+          candidates: pipeline.shortlisted,
+        },
+        options.aiAdapter ? { adapter: options.aiAdapter, forceEnable: true, maxRpm: 300 } : undefined
+      );
       if (aiResult.skippedByLlm) {
         console.log(`[AiCurator] Skipped "${canonicalTitle}": ${aiResult.skipReason}`);
         return null;
@@ -1267,6 +1283,7 @@ export async function fetchWikipediaCard(
         if (validated.facts.length >= MIN_FACTS) {
           usedLlmForCard = true;
           if (aiResult.hookText) {
+            usedLlmHook = true;
             finalHookText = boundHookText(aiResult.hookText, 45, 260, canonicalTitle);
           }
           curationProvider = getLocalLlmBaseUrl() ? 'local' : 'gemini';
@@ -1307,7 +1324,7 @@ export async function fetchWikipediaCard(
     // fallback. Applies only when the flag is on and AI curation is enabled.
     if (
       skipOnAiFailure &&
-      isAiCurationEnabled() &&
+      aiEnabled &&
       !usedLlmForCard
     ) {
       console.log(
@@ -1456,6 +1473,33 @@ export async function fetchWikipediaCard(
       takeaways: buildTakeaways(finalHookText, standardized.facts),
       estimatedReadSeconds: estimateReadSeconds(finalHookText, standardized.facts),
     };
+
+    // Mandatory save gate: whenever AI curation is enabled (or an eval adapter
+    // is passed), every topic must pass Rule 1 (hook), Rule 2 (3-act narrative
+    // arc), and Rule 3 (local context continuity) before chapters or the card
+    // may be saved.
+    if (aiEnabled || options.evalAdapter) {
+      const evalInput = {
+        articleTitle: canonicalTitle,
+        hookText: finishedCard.hookSection.rawText,
+        facts: finishedCard.facts,
+        hookMeta: usedLlmHook
+          ? undefined
+          : { sectionTitle: 'Lead', sourceKind: 'wikipedia_summary' },
+      };
+      const topicEval = (usedLlmForCard && isAiCurationEnabled()) || options.evalAdapter
+        ? await evaluateCuratedTopicWithAi(evalInput, {
+            adapter: options.evalAdapter,
+            failClosed: true,
+          })
+        : evaluateCuratedTopic(evalInput);
+      if (!topicEval.passed) {
+        console.log(
+          `[AiCurator] Evaluation rejected "${canonicalTitle}" (by=${topicEval.evaluatedBy}, reason=${topicEval.fallbackReason ?? 'unknown'}): ${topicEval.violations.join('; ')}`
+        );
+        return null;
+      }
+    }
 
     // v2 Single Pipeline: Python `riffle-pipeline` is the only deck builder.
     // The TypeScript app consumes published pipeline decks render-only.

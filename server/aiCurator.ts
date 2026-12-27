@@ -338,16 +338,32 @@ const ANAPHORIC_STORY_NOUNS = new Set([
   'betrayal', 'confession', 'accusation', 'verdict', 'legend', 'curse',
   'prophecy', 'vision', 'dream', 'message', 'letter', 'note', 'diary',
   'map', 'formula', 'cure', 'vaccine', 'poison', 'weapon', 'lantern',
-  'hoax', 'forgery', 'mechanism', 'fragments',
+  'hoax', 'forgery', 'mechanism', 'fragment',
   'battle', 'situation', 'siege', 'conflict', 'incident', 'crisis',
   'attack', 'trial', 'explosion', 'outbreak', 'epidemic', 'rebellion',
   'raid', 'crash', 'fire', 'storm',
+  'hearing', 'inquiry', 'investigation', 'inquest', 'tribunal', 'ruling',
+  'settlement', 'affair', 'scandal', 'dispute', 'debate', 'negotiation',
+  'summit', 'conference', 'wreck', 'sinking', 'disappearance', 'collapse',
+  'arrest', 'conviction', 'appeal', 'lawsuit', 'indictment', 'allegation',
+  'conspiracy', 'plot', 'coup', 'uprising', 'revolt', 'protest', 'strike',
+  'riot', 'boycott', 'bombing', 'shooting', 'murder', 'assassination',
+  'robbery', 'heist', 'theft', 'fraud', 'leak', 'purge', 'mutiny',
+  'standoff', 'ordeal', 'controversy', 'catastrophe', 'accident',
+  'evacuation', 'takeover', 'resignation', 'dismissal', 'defection',
+  'surrender', 'withdrawal', 'invasion', 'blockade', 'embargo', 'breakup',
+  'finding',
 ]);
 
 const LOCALLY_DEFINED_FOLLOW_RE = /^(?:of|called|named|who|which|that|whose|known|titled|labeled|describing|showing)\b/i;
+const TEMPORAL_BACKREF_RE =
+  /(?:^|[.!?]\s+)(?:[Aa]fter|[Ff]ollowing|[Ss]ince|[Bb]efore|[Dd]espite|[Dd]uring)\s+the\s+((?:[A-Z][a-zA-Z'-]*\s+){1,2})([a-z][a-z'-]{2,})\b(?:\s+([a-z]+))?/g;
 
 function stemSimple(word: string): string {
   const lower = word.toLowerCase();
+  if (lower.length > 4 && lower.endsWith('ies')) {
+    return `${lower.slice(0, -3)}y`;
+  }
   if (lower.length > 4 && lower.endsWith('s') && !lower.endsWith('ss')) {
     return lower.slice(0, -1);
   }
@@ -517,16 +533,59 @@ export function validateNarrativeContext(
         }
       }
 
-      // D. Unintroduced definite anaphoric nouns (e.g. "the signal", "the secret", "the plant")
-      const defNounRe = /\bthe\s+([a-z]{4,})\b(?:\s+([a-z]+))?/gi;
-      for (const m of probe.matchAll(defNounRe)) {
-        const noun = m[1].toLowerCase();
-        const follower = (m[2] || '').toLowerCase();
-        if (!ANAPHORIC_STORY_NOUNS.has(noun)) continue;
-        // Skip if defined locally right after ("the secret of...", "the plant called...").
-        if (follower && LOCALLY_DEFINED_FOLLOW_RE.test(follower)) continue;
-        if (!hasAnaphoricMatch(localContext, noun)) {
-          return { cardIndex: i, reason: 'unintroduced_context', detail: `the ${noun}` };
+      // D. Unintroduced definite anaphoric nouns (including plural forms and 0–2 modifiers
+      // such as proper nouns: "the signal", "the inquiries", "the Gibraltar hearings").
+      const defPhraseRe = /\b[Tt]he\s+((?:[A-Za-z][A-Za-z'-]*)(?:\s+[A-Za-z][A-Za-z'-]*){0,2})(?:\s+([a-z]+))?/g;
+      for (const m of probe.matchAll(defPhraseRe)) {
+        const tokens = m[1].split(/\s+/).filter(Boolean);
+        const trailing = (m[2] || '').toLowerCase();
+        for (let t = 0; t < tokens.length; t += 1) {
+          const tok = tokens[t];
+          if (!/^[a-z]{4,}$/.test(tok)) continue;
+          const noun = stemSimple(tok);
+          if (!ANAPHORIC_STORY_NOUNS.has(noun)) continue;
+          // Skip if defined locally right after ("the secret of...", "the plant called...").
+          const follower = t + 1 < tokens.length ? tokens[t + 1].toLowerCase() : trailing;
+          if (follower && LOCALLY_DEFINED_FOLLOW_RE.test(follower)) continue;
+          const modifiers = tokens.slice(0, t);
+          const properModifiers = modifiers.filter(
+            (w) => /^[A-Z][a-zA-Z'-]{1,}$/.test(w) && !ENTITY_STOPWORDS.has(w.toLowerCase())
+          );
+          const headKnown = hasAnaphoricMatch(localContext, noun);
+          const modifiersKnown = properModifiers.every((mod) => hasTokenOrStem(localContext, mod));
+          if (!headKnown || !modifiersKnown) {
+            const phrase = [...modifiers, tok].join(' ').toLowerCase();
+            return { cardIndex: i, reason: 'unintroduced_context', detail: `the ${phrase}` };
+          }
+        }
+      }
+
+      // E. Temporal/causal back-reference with proper-noun modifier + lowercase head noun
+      // (e.g. "After the Gibraltar hearings, ...", "Following the Watergate break-in, ...").
+      for (const m of probe.matchAll(TEMPORAL_BACKREF_RE)) {
+        const rawModifiers = (m[1] || '').trim();
+        const rawNoun = m[2].toLowerCase();
+        const follower = (m[3] || '').toLowerCase();
+        if (follower && (LOCALLY_DEFINED_FOLLOW_RE.test(follower) || /^(?:in|at|on)$/i.test(follower))) continue;
+        const noun = stemSimple(rawNoun);
+        const properModifiers = rawModifiers
+          .split(/\s+/)
+          .filter((w) => /^[A-Z][a-zA-Z'-]{1,}$/.test(w) && !ENTITY_STOPWORDS.has(w.toLowerCase()));
+        const headKnown = hasAnaphoricMatch(localContext, noun);
+        const modifiersKnown = properModifiers.every((mod) => hasTokenOrStem(localContext, mod));
+        if (!headKnown || !modifiersKnown) {
+          const phrase = [rawModifiers, rawNoun].filter(Boolean).join(' ').toLowerCase();
+          return { cardIndex: i, reason: 'unintroduced_context', detail: `the ${phrase}` };
+        }
+      }
+
+      // F. Unanchored relative time phrase on a body card with no explicit date anchor
+      // in the hook, immediately preceding card, or earlier sentence of the same card.
+      const relMatch = HOOK_RELATIVE_TIME_RE.exec(probe);
+      if (relMatch) {
+        const beforeRel = probe.slice(0, relMatch.index);
+        if (!EXPLICIT_DATE_ANCHOR_RE.test(`${localContext} ${beforeRel}`)) {
+          return { cardIndex: i, reason: 'unintroduced_context', detail: relMatch[0].toLowerCase() };
         }
       }
     }
@@ -1501,5 +1560,279 @@ export async function judgeDeckQualityWithAi(
     return { winner, reasoning: String(parsed?.reasoning || '') };
   } catch {
     return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Curated Topic Save Gate — Rules 1 (Hook), 2 (3-Act Arc), 3 (Local Context)
+// ---------------------------------------------------------------------------
+
+export type TopicRuleName = 'hook' | 'three_act_arc' | 'local_context';
+
+export interface TopicRuleResult {
+  rule: TopicRuleName;
+  passed: boolean;
+  reason?: string;
+}
+
+export interface TopicEvaluationResult {
+  passed: boolean;
+  evaluatedBy: 'deterministic' | 'llm';
+  rules: {
+    hook: TopicRuleResult;
+    threeActArc: TopicRuleResult;
+    localContext: TopicRuleResult;
+  };
+  violations: string[];
+  failedRule?: TopicRuleName;
+  failingCardIndex?: number;
+  fallbackReason?: string;
+}
+
+export const CURATION_EVAL_RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    hookPass: {
+      type: Type.BOOLEAN,
+      description: 'True only if Card 0 is a standalone, intriguing hook that introduces the topic and makes a reader curious.',
+    },
+    hookReason: {
+      type: Type.STRING,
+      description: 'Brief explanation for hookPass.',
+    },
+    threeActPass: {
+      type: Type.BOOLEAN,
+      description: 'True only if cards after Card 0 follow a coherent 3-act narrative arc (Act I setup -> Act II event/turn -> Act III resolution/outcome).',
+    },
+    threeActReason: {
+      type: Type.STRING,
+      description: 'Brief explanation for threeActPass.',
+    },
+    contextPass: {
+      type: Type.BOOLEAN,
+      description: 'True only if every non-hook card has enough context on its own or every relative reference appears in Card 0 (hook) or the immediately preceding card.',
+    },
+    contextReason: {
+      type: Type.STRING,
+      description: 'Brief explanation for contextPass, naming the exact unintroduced phrase if false.',
+    },
+    failingCardIndex: {
+      type: Type.INTEGER,
+      description: '0-based index into body cards (after the hook) for the first failing card, or -1 if none.',
+    },
+  },
+  required: ['hookPass', 'hookReason', 'threeActPass', 'threeActReason', 'contextPass', 'contextReason'],
+};
+
+const EVALUATION_SYSTEM_INSTRUCTION = [
+  'You are a strict editorial quality gate for Riffle.',
+  'Evaluate whether a curated topic deck satisfies ALL THREE rules before it may be saved:',
+  'Rule 1 (hookPass): Card 0 (the intro card) must be a compelling, standalone hook that gets a reader interested in the topic. Fail if it is dry metadata, a fragment, a mid-story spoiler, or assumes unstated prior knowledge.',
+  'Rule 2 (threeActPass): Every card after Card 0 must follow a coherent 3-act narrative arc — Act I (background/setup), Act II (event/turning point), Act III (outcome/resolution/legacy) — in forward chronological order with all three acts clearly present.',
+  'Rule 3 (contextPass): Every non-hook card must have enough context on its own, OR any relative reference (pronoun, definite event phrase, proper noun back-reference, or relative date) must explicitly appear in Card 0 (hook) or the immediately preceding card (card i-1). Cards i-2 and earlier do NOT count. For example, if Card 2 says "After the Gibraltar hearings, Mary Celeste continued in service..." and Card 1 never mentioned Gibraltar hearings (and neither did the hook), contextPass MUST be false and failingCardIndex must be 1.',
+  'Be strict: if ANY rule fails, set that rule boolean to false and explain the exact phrase or card at fault.',
+].join('\n');
+
+/**
+ * Deterministic evaluator checking all three publication rules:
+ *   1. Hook: standalone, engaging-length intro via `validateHookCandidate`.
+ *   2. 3-act narrative arc: bounds + `validateArcOrder`.
+ *   3. Local context: `validateNarrativeContext` (card itself, hook, or card i-1).
+ */
+export function evaluateCuratedTopic(
+  input: {
+    articleTitle: string;
+    hookText: string;
+    facts: Array<{ text: string; arcStage?: unknown }>;
+    hookMeta?: { sectionTitle?: string; sourceKind?: string };
+  },
+  options: { enforceDeckBounds?: boolean } = {}
+): TopicEvaluationResult {
+  const enforceBounds = options.enforceDeckBounds ?? true;
+  const violations: string[] = [];
+
+  const hookCheck = validateHookCandidate(input.hookText, input.articleTitle, input.hookMeta);
+  const hook: TopicRuleResult = hookCheck.passed
+    ? { rule: 'hook', passed: true }
+    : { rule: 'hook', passed: false, reason: hookCheck.rejectReason || 'invalid_hook' };
+  if (!hook.passed) {
+    violations.push(`hook:${hook.reason}`);
+  }
+
+  let arcReason: string | null = null;
+  if (input.facts.length === 0) {
+    arcReason = 'no_body_facts';
+  } else if (enforceBounds && input.facts.length < MIN_FACTS) {
+    arcReason = `too_few_facts:${input.facts.length}<${MIN_FACTS}`;
+  } else if (enforceBounds && input.facts.length > MAX_FACTS) {
+    arcReason = `too_many_facts:${input.facts.length}>${MAX_FACTS}`;
+  } else {
+    arcReason = validateArcOrder(input.facts);
+  }
+  const threeActArc: TopicRuleResult = arcReason === null
+    ? { rule: 'three_act_arc', passed: true }
+    : { rule: 'three_act_arc', passed: false, reason: arcReason };
+  if (!threeActArc.passed) {
+    violations.push(`three_act_arc:${threeActArc.reason}`);
+  }
+
+  const contextViolation = validateNarrativeContext(input.hookText, input.facts, input.articleTitle);
+  const localContext: TopicRuleResult = contextViolation === null
+    ? { rule: 'local_context', passed: true }
+    : {
+        rule: 'local_context',
+        passed: false,
+        reason: `card ${contextViolation.cardIndex} ${contextViolation.reason}:${contextViolation.detail}`,
+      };
+  if (!localContext.passed) {
+    violations.push(`local_context:${localContext.reason}`);
+  }
+
+  const failedRule: TopicRuleName | undefined = !hook.passed
+    ? 'hook'
+    : !threeActArc.passed
+      ? 'three_act_arc'
+      : !localContext.passed
+        ? 'local_context'
+        : undefined;
+
+  return {
+    passed: failedRule === undefined,
+    evaluatedBy: 'deterministic',
+    rules: { hook, threeActArc, localContext },
+    violations,
+    ...(failedRule ? { failedRule, fallbackReason: `eval_failed:${failedRule}` } : {}),
+    ...(contextViolation ? { failingCardIndex: contextViolation.cardIndex } : {}),
+  };
+}
+
+/**
+ * Full topic evaluation gate for saving curated topics:
+ *  1. Runs deterministic `evaluateCuratedTopic` first (zero LLM cost on obvious failures).
+ *  2. Runs an LLM judge across all 3 rules (hook interest, 3-act narrative coherence,
+ *     and semantic local-context continuity against hook + immediately preceding card).
+ *
+ * Defaults to `failClosed: true` so a topic is not saved when evaluation cannot complete.
+ */
+export async function evaluateCuratedTopicWithAi(
+  input: {
+    articleTitle: string;
+    hookText: string;
+    facts: Array<{ text: string; arcStage?: unknown }>;
+    hookMeta?: { sectionTitle?: string; sourceKind?: string };
+  },
+  options: {
+    adapter?: AiGenerateAdapter;
+    enforceDeckBounds?: boolean;
+    failClosed?: boolean;
+    maxRpm?: number;
+  } = {}
+): Promise<TopicEvaluationResult> {
+  const deterministic = evaluateCuratedTopic(input, { enforceDeckBounds: options.enforceDeckBounds });
+  if (!deterministic.passed) return deterministic;
+
+  const failClosed = options.failClosed ?? true;
+  if (!options.adapter && isAiCurationInCooldown()) {
+    if (!failClosed) return deterministic;
+    return {
+      ...deterministic,
+      passed: false,
+      violations: ['eval_unavailable:llm_cooldown'],
+      fallbackReason: 'eval_unavailable:llm_cooldown',
+    };
+  }
+
+  const defaultTarget = options.adapter ? null : resolveDefaultAdapterAndModel();
+  const runner = options.adapter ?? defaultTarget?.adapter ?? null;
+  if (!runner) {
+    if (!failClosed) return deterministic;
+    return {
+      ...deterministic,
+      passed: false,
+      violations: ['eval_unavailable:no_client'],
+      fallbackReason: 'eval_unavailable:no_client',
+    };
+  }
+
+  const model = defaultTarget ? defaultTarget.model : getAiCurationModel();
+  const maxRpm = options.maxRpm ?? getAiMaxRpm();
+  const prompt = [
+    `Article Title: ${input.articleTitle}`,
+    `Card 0 (Intro / Hook): ${input.hookText}`,
+    'Body Cards (after Card 0):',
+    ...input.facts.map((f, i) => `  [${i}] (${String(f.arcStage ?? 'unspecified')}) ${f.text}`),
+    'Evaluate Rule 1 (hookPass), Rule 2 (threeActPass), and Rule 3 (contextPass).',
+  ].join('\n');
+
+  try {
+    await waitForRateLimitSlot(maxRpm);
+    const raw = await runner.generateJson({
+      model,
+      systemInstruction: EVALUATION_SYSTEM_INSTRUCTION,
+      prompt,
+      responseSchema: CURATION_EVAL_RESPONSE_SCHEMA,
+    });
+    const parsed = JSON.parse(extractJsonObject(raw)) as {
+      hookPass?: unknown;
+      hookReason?: unknown;
+      threeActPass?: unknown;
+      threeActReason?: unknown;
+      contextPass?: unknown;
+      contextReason?: unknown;
+      failingCardIndex?: unknown;
+    };
+    const hookPass = parsed?.hookPass === true;
+    const threeActPass = parsed?.threeActPass === true;
+    const contextPass = parsed?.contextPass === true;
+
+    const hook: TopicRuleResult = hookPass
+      ? { rule: 'hook', passed: true }
+      : { rule: 'hook', passed: false, reason: String(parsed?.hookReason || 'weak_or_incomplete_hook') };
+    const threeActArc: TopicRuleResult = threeActPass
+      ? { rule: 'three_act_arc', passed: true }
+      : { rule: 'three_act_arc', passed: false, reason: String(parsed?.threeActReason || 'invalid_three_act_arc') };
+    const localContext: TopicRuleResult = contextPass
+      ? { rule: 'local_context', passed: true }
+      : { rule: 'local_context', passed: false, reason: String(parsed?.contextReason || 'unintroduced_context') };
+
+    const violations: string[] = [];
+    if (!hook.passed) violations.push(`hook:${hook.reason}`);
+    if (!threeActArc.passed) violations.push(`three_act_arc:${threeActArc.reason}`);
+    if (!localContext.passed) violations.push(`local_context:${localContext.reason}`);
+
+    const failedRule: TopicRuleName | undefined = !hook.passed
+      ? 'hook'
+      : !threeActArc.passed
+        ? 'three_act_arc'
+        : !localContext.passed
+          ? 'local_context'
+          : undefined;
+    const failingCardIndex =
+      typeof parsed?.failingCardIndex === 'number' &&
+      Number.isInteger(parsed.failingCardIndex) &&
+      parsed.failingCardIndex >= 0
+        ? parsed.failingCardIndex
+        : undefined;
+
+    return {
+      passed: failedRule === undefined,
+      evaluatedBy: 'llm',
+      rules: { hook, threeActArc, localContext },
+      violations,
+      ...(failedRule ? { failedRule, fallbackReason: `eval_failed:${failedRule}` } : {}),
+      ...(failingCardIndex !== undefined ? { failingCardIndex } : {}),
+    };
+  } catch (err) {
+    if (isQuotaError(err)) {
+      quotaCooldownUntilMs = Math.max(quotaCooldownUntilMs, Date.now() + getQuotaCooldownMs());
+    }
+    if (!failClosed) return deterministic;
+    const msg = (err as Error)?.message || String(err);
+    return {
+      ...deterministic,
+      passed: false,
+      violations: [`eval_error:${msg}`],
+      fallbackReason: `eval_error:${msg}`,
+    };
   }
 }
