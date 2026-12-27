@@ -187,8 +187,15 @@ const driveAxis = async (mod, cdp, axis, targetSpecs, onProgress) => {
   let peak = last;
   let presses = 0;
   let stalled = 0;
+  let allProbed = false;
   let stoppedBecause = "the press budget ran out";
-  while (presses < maxPresses) {
+  // The press budget is a soft cap, not the stop signal for a traversal that still owes the run a
+  // required surface: a column that resets to 0 on every remount burns presses without ever stalling,
+  // and exhausting the budget there left surfaces ungraded while the report claimed a driven run.
+  // Keep pressing past the budget until the caller reports every target probed, two verified stalls
+  // fire, or the hard cap makes an endless loop impossible.
+  const hardCap = Math.max(maxPresses * 4, 160);
+  while (presses < hardCap && (presses < maxPresses || !allProbed)) {
     // No reveal here. Scrolling a named surface into view before every press pinned the phone column at its
     // bottom on the very first iteration, so the drive read "the column stopped advancing" against a feed
     // with forty topics above it. The traversal itself mounts the lazy cards; named surfaces get their scroll
@@ -225,7 +232,7 @@ const driveAxis = async (mod, cdp, axis, targetSpecs, onProgress) => {
     // worth grading may exist for two presses out of sixty. The callback is the caller's chance to snapshot
     // while the surface is still there. It does not end the traversal: stopping where the last named surface
     // happened to appear would leave every lazy card after it ungraded and still report a driven run.
-    if (onProgress) await onProgress().catch(() => false);
+    if (onProgress) allProbed = await onProgress().catch(() => false);
     if (process.env.A11Y_AUDIT_TRACE) {
       report("press " + presses + " " + axis + " offset=" + offsetOf(now) + "/" + now.max);
     }
@@ -256,7 +263,9 @@ export const driveFeed = async (mod, cdp, targetSpecs, onProgress, resolveTarget
   const runs = [];
   let snapshots = 0;
   const progress = onProgress ? async () => {
-    if (await onProgress().catch(() => false)) snapshots += 1;
+    const probed = await onProgress().catch(() => false);
+    if (probed) snapshots += 1;
+    return probed;
   } : null;
   for (const axis of axes) runs.push(await driveAxis(mod, cdp, axis, targetSpecs, progress));
 

@@ -240,7 +240,17 @@
       // Read here, not in hide(): the ink shot is taken after show() and before hide(), and grade() runs
       // after restore() has already put the element back. This is the only point at which the element is
       // settled, painted, and still carrying the colour it declares.
-      declared.set(target, resolvePaint(getComputedStyle(el).color));
+      // The matched node need not carry the ink's colour either: the "Up next" surface matches the
+      // whole hero button, which inherits the body colour (#10231A) while every glyph lives in nested
+      // spans declaring text-white / text-white/90. Grading against the button's inherited colour
+      // rejected every changed pixel as off-ink and reported the pair unisolated on mobile. So when
+      // text-bearing descendants exist, declare the colour of the largest one — the title span; the
+      // white/90 kicker blends within INK_DECLARED_MAX of it over the same ground, so one declaration
+      // grades both. Fall back to the element itself when it carries the text directly.
+      const carriers = [el, ...el.querySelectorAll('*')].filter((n) =>
+        [...n.childNodes].some((c) => c.nodeType === 3 && /\S/.test(c.textContent)));
+      const inkEl = carriers.sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0] || el;
+      declared.set(target, resolvePaint(getComputedStyle(inkEl).color));
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       const r = box(el);
       // Covered is not measurable: an overlay (the onboarding sheet over the intro card, before the

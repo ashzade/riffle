@@ -556,6 +556,10 @@ const gradeHeadingOutline = async (mod, cdp, instrument, feedUrl) => {
   }
   // The deck has to be mounted before the probe reads it — the deck sections are the population.
   if (!mutation) await instrument.waitForDeck();
+  // The onboarding overlay hides the deck behind it; a fresh navigation measured without a
+  // dismissal sees only the wordmark and calls that "no deck section" (measured on fresh
+  // servers, where the overlay wins the race against the probe).
+  if (!mutation) { await dismissOnboarding(mod, cdp).catch(() => false); await instrument.waitForDeck(); }
   const installed = await mod.evaluate(cdp, fs.readFileSync(src, "utf8"), 30000).catch(() => false);
   if (installed !== true) {
     harnessFail("heading: the probe did not install in the page — nothing was measured");
@@ -655,6 +659,9 @@ const gradeNoDrag = async (mod, cdp, instrument, feedUrl) => {
   // The deck has to be mounted before the probe reads it — the deck sections are one surface population.
   // The mutation fixture is static HTML with no app to mount.
   if (!mutation) await instrument.waitForDeck();
+  // Same overlay reason as the heading pass: the deck sections are one surface population,
+  // and the onboarding overlay hides them on a fresh navigation.
+  if (!mutation) { await dismissOnboarding(mod, cdp).catch(() => false); await instrument.waitForDeck(); }
   const installed = await mod.evaluate(cdp, fs.readFileSync(src, "utf8"), 30000).catch(() => false);
   if (installed !== true) {
     harnessFail("no-drag: the probe did not install in the page — nothing was asserted");
@@ -936,14 +943,34 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
   // declared label is measured or the deadline passes, the same bounded shape the degraded pass uses:
   // a label that never appears still fails through the normal missing path, and the deadline makes the
   // wait a number instead of a guess at how long a phone takes.
-  const waitMs = Number(process.env.A11Y_AUDIT_REQUIRED_WAIT_MS || 8000);
+  // The pinned card's media pane mounts as its media loads, so the first probe read can land before
+  // the image control exists — measured with and without a settle, the population differs. Poll until
+  // every declared label is measured or the deadline passes, the same bounded shape the degraded pass
+  // uses: a label that never appears still fails through the normal missing path, and the deadline
+  // makes the wait a number instead of a guess at how long a phone takes. Traversing the pinned card
+  // here would be the opposite of a fix: the deck virtualises, so driving away unmounts the very
+  // slide the control lives on. Instead, wait for each missing control to be *present* in the DOM
+  // (media still loading), then scroll it into view — the hit probe grades the fold only, so a
+  // control that exists but sits below it is reported off-viewport forever.
+  // Presence first, probe second: the hit probe returns an empty population on the first read
+  // even when the control is already in the DOM (measured locally: rows=[] at t=0, measured at
+  // t=500ms), and the media pane mounts only as its media loads — on a slow runner that is well
+  // past the old 8s deadline, which is why CI missed a control that exists. Wait for each missing
+  // label to be *present* in the DOM (cheap, media-independent), scroll it into the fold the probe
+  // grades, then probe. One re-navigation if a label is still absent after half the deadline: a
+  // fresh mount restarts the media load instead of polling a document that never got one.
+  const waitMs = Number(process.env.A11Y_AUDIT_REQUIRED_WAIT_MS || 30000);
   const deadline = Date.now() + waitMs;
+  let renavigated = false;
   while (Date.now() < deadline && missingNow().length > 0) {
-    // The hit probe grades the fold only, so a control that exists but sits below it is
-    // reported off-viewport forever — polling without scrolling can never measure it, and
-    // the pinned card's media pane lands below the fold on some runs. Bring each missing
-    // control into view (by exact accessible name, the same identity the probe labels it
-    // by) and re-probe; a control that truly never mounts still fails through the deadline.
+    if (!renavigated && Date.now() > deadline - waitMs / 2) {
+      renavigated = true;
+      await cdp.send("Page.navigate", { url: pinnedUrl });
+      await mod.waitForPage(cdp, "document.readyState === \"complete\"", 30000, "pinned card");
+      await instrument.waitForDeck();
+      await instrument.ensureInstrumented();
+      continue;
+    }
     await mod.evaluate(cdp, `(() => {
       const labels = ${JSON.stringify(missingNow().map((s) => s.label))};
       for (const el of document.querySelectorAll('button, a, [role="button"]')) {
