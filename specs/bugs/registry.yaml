@@ -731,6 +731,15 @@ bugs:
   status: 'fixed — 2026-12-27 (Story: t_ae9ef923)'
   story: 't'
   file: specs/bugs/BUG-2026-12-26T17-33-00Z__a11y-mobile-gate-declares-controls-and-copy-the-product-removed.md
+- bug_id: '2026-12-27T12-17-26Z'
+  date: '2026-12-27'
+  severity: high
+  priority: 'P1'
+  scope: '`tests/` (new `*Coverage.test.ts` files), `package.json` (`test:coverage`, `--test-coverage-lines=80` unchanged)'
+  summary: 'Coverage gate floor (<80% lines) pre-exists on base; restore by testing, not by lowering the threshold'
+  status: 'fixed — 2026-12-27 (Story: t_ae9ef923)'
+  story: 't'
+  file: specs/bugs/BUG-2026-12-27T12-17-26Z__coverage-gate-floor-pre-exists-on-base.md
 - bug_id: 'e03s01'
   severity: high
   priority: 'P2'
