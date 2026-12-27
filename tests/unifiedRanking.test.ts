@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import {
   BONUS_CAPS,
+  MAX_PAGEVIEW_TITLES,
   NEUTRAL_BASE_TREND,
   _clearTrendAggregatorForTesting,
   _setTrendAggregatorSnapshotForTesting,
@@ -15,6 +16,7 @@ import {
   buildRedditTilSnapshot,
   buildSeasonalSnapshot,
   computeUnifiedTrendScore,
+  fetchCatalogPageviews,
   parseGoogleTrendsRss,
   type TrendAggregatorSnapshot,
 } from '../server/trendAggregator.js';
@@ -584,4 +586,50 @@ test('LoadingSlide and TopicPicker honor ranked order with zero numeric scores d
   const idxHistory = html.indexOf('data-topic-card="HISTORICAL_MYSTERY"');
   assert.ok(idxFolklore > -1 && idxCelestial > idxFolklore && idxHistory > idxCelestial);
   assert.doesNotMatch(html, /Trending #|score|rank\s*\d+/i);
+});
+
+test('fetchCatalogPageviews covers >250 titles, emits progressive snapshots, and stops cleanly on 429', async () => {
+  assert.ok(MAX_PAGEVIEW_TITLES >= 1000);
+
+  const titles = Array.from({ length: 260 }, (_, i) => `Archive Topic ${i + 1}`);
+  const progressCounts: number[] = [];
+  let rateLimitedCalled = false;
+
+  const fullMap = await fetchCatalogPageviews(titles, NOW, {
+    progressBatchSize: 100,
+    onProgress: (_partial, fetched) => progressCounts.push(fetched),
+    onRateLimited: () => {
+      rateLimitedCalled = true;
+    },
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ items: [{ views: 100 }, { views: 200 }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+  });
+  assert.equal(rateLimitedCalled, false);
+  assert.equal(fullMap?.size, 260);
+  assert.deepEqual(progressCounts, [100, 200, 260]);
+
+  let calls = 0;
+  let limited = false;
+  const partialMap = await fetchCatalogPageviews(titles.slice(0, 10), NOW, {
+    progressBatchSize: 2,
+    onRateLimited: () => {
+      limited = true;
+    },
+    fetchImpl: async () => {
+      calls += 1;
+      if (calls === 4) {
+        return new Response(null, { status: 429 });
+      }
+      return new Response(JSON.stringify({ items: [{ views: 50 * calls }] }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    },
+  });
+  assert.equal(limited, true);
+  assert.equal(calls, 4);
+  assert.equal(partialMap?.size, 3);
 });

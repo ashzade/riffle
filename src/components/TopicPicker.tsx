@@ -229,6 +229,14 @@ export function TopicPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // If the picker opened on a cold boot before `/api/topics/ranked-catalog`
+  // resolved, accept the FIRST non-null ranked arrival and freeze it for the
+  // rest of this open so items never jump once a ranked order is displayed.
+  useEffect(() => {
+    if (!open || orderSnapshot !== null || !rankedOrder) return;
+    setOrderSnapshot(rankedOrder);
+  }, [open, orderSnapshot, rankedOrder]);
+
   // The serving catalog arrives asynchronously (fail-open null → data):
   // re-derive the offer set and prune the selection to what is visible.
   useEffect(() => {

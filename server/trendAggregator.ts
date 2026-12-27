@@ -19,7 +19,7 @@
 import fs from 'fs';
 import path from 'path';
 import { DATA_DIR } from './paths.js';
-import { WIKIMEDIA_USER_AGENT } from './wikimediaShared.js';
+import { WIKIMEDIA_USER_AGENT, fetchWikimedia } from './wikimediaShared.js';
 import { normalizeTopicKey } from './textUtils.js';
 import {
   computeTrendBoost,
@@ -45,6 +45,8 @@ export const FEATURED_TTL_MS = DAY_MS;
 export const HN_TTL_MS = 3 * 60 * 60 * 1000;
 export const GOOGLE_TRENDS_TTL_MS = 6 * 60 * 60 * 1000;
 export const REDDIT_TTL_MS = 6 * 60 * 60 * 1000;
+export const MAX_PAGEVIEW_TITLES = 1500;
+const PAGEVIEW_PROGRESS_BATCH = 25;
 
 // Capped per-source additive bonuses (combined bonus strictly capped by rankTrendBonusCap = 0.25)
 export const BONUS_CAPS = {
@@ -686,18 +688,24 @@ async function fetchFeaturedFeed(now: number): Promise<WeightedTitleSnapshot | n
   for (const offset of [0, 1]) {
     const { yyyy, mm, dd } = formatUtcSlashParts(now - offset * DAY_MS);
     try {
-      const res = await fetch(`https://en.wikipedia.org/api/rest_v1/feed/featured/${yyyy}/${mm}/${dd}`, {
-        headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      });
+      const res = await fetchWikimedia(
+        `https://en.wikipedia.org/api/rest_v1/feed/featured/${yyyy}/${mm}/${dd}`,
+        { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } },
+        { timeoutMs: FETCH_TIMEOUT_MS }
+      );
       if (res.status === 404) continue;
-      if (!res.ok) return null;
+      if (!res.ok) {
+        console.warn(`[TrendAggregator] Featured feed HTTP ${res.status} for ${yyyy}/${mm}/${dd}`);
+        return null;
+      }
       const data = (await res.json()) as FeaturedFeedPayload;
       return buildFeaturedSnapshot(data, now);
-    } catch {
+    } catch (err) {
+      console.warn('[TrendAggregator] Featured feed failed:', (err as Error)?.message || err);
       return null;
     }
   }
+  console.warn('[TrendAggregator] Featured feed unavailable (404 for today and yesterday)');
   return null;
 }
 
@@ -706,7 +714,10 @@ async function fetchHackerNewsFeed(now: number): Promise<WeightedTitleSnapshot |
     const res = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json', {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn(`[TrendAggregator] Hacker News topstories HTTP ${res.status}`);
+      return null;
+    }
     const ids = (await res.json()) as number[];
     if (!Array.isArray(ids)) return null;
     const topIds = ids.slice(0, 35);
@@ -724,7 +735,8 @@ async function fetchHackerNewsFeed(now: number): Promise<WeightedTitleSnapshot |
       })
     );
     return buildHackerNewsSnapshot(items.filter((x): x is HackerNewsItem => x !== null), now);
-  } catch {
+  } catch (err) {
+    console.warn('[TrendAggregator] Hacker News feed failed:', (err as Error)?.message || err);
     return null;
   }
 }
@@ -736,11 +748,15 @@ async function fetchGoogleTrendsFeed(now: number): Promise<WeightedTitleSnapshot
       headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn(`[TrendAggregator] Google Trends RSS HTTP ${res.status} (geo=${geo})`);
+      return null;
+    }
     const xml = await res.text();
     const terms = parseGoogleTrendsRss(xml);
     return buildGoogleTrendsSnapshot(terms, now);
-  } catch {
+  } catch (err) {
+    console.warn('[TrendAggregator] Google Trends RSS failed:', (err as Error)?.message || err);
     return null;
   }
 }
@@ -756,6 +772,7 @@ async function fetchRedditTilFeed(now: number): Promise<WeightedTitleSnapshot | 
       if (parsed.protocol !== 'https:') return null;
       targetUrl = parsed.toString();
     } catch {
+      console.warn('[TrendAggregator] Invalid REDDIT_TIL_FEED_URL; ignoring');
       return null;
     }
   }
@@ -764,60 +781,102 @@ async function fetchRedditTilFeed(now: number): Promise<WeightedTitleSnapshot | 
       headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (!res.ok) return null; // Fail-open cleanly (including HTTP 403)
+    if (!res.ok) {
+      console.warn(`[TrendAggregator] Reddit TIL HTTP ${res.status} (fail-open)`);
+      return null; // Fail-open cleanly (including HTTP 403)
+    }
     const json = (await res.json()) as {
       data?: { children?: Array<{ data?: RedditTilPost }> };
     };
     const posts = (json?.data?.children ?? []).map((c) => c.data).filter((p): p is RedditTilPost => Boolean(p));
     return buildRedditTilSnapshot(posts, now);
-  } catch {
+  } catch (err) {
+    console.warn('[TrendAggregator] Reddit TIL failed (fail-open):', (err as Error)?.message || err);
     return null;
   }
 }
 
-async function fetchCatalogPageviews(
+export async function fetchCatalogPageviews(
   titles: string[],
-  now: number
+  now: number,
+  opts?: {
+    maxTitles?: number;
+    progressBatchSize?: number;
+    onProgress?: (partial: Map<string, NormalizedPageviewEntry>, fetchedCount: number, totalCount: number) => void;
+    onRateLimited?: () => void;
+    fetchImpl?: typeof fetchWikimedia;
+  }
 ): Promise<Map<string, NormalizedPageviewEntry> | null> {
-  const uniqueTitles = [...new Set(titles.map((t) => t.trim()).filter(Boolean))].slice(0, 250);
+  const cap = Math.max(1, opts?.maxTitles ?? MAX_PAGEVIEW_TITLES);
+  const progressEvery = Math.max(1, opts?.progressBatchSize ?? PAGEVIEW_PROGRESS_BATCH);
+  const requester = opts?.fetchImpl ?? fetchWikimedia;
+
+  const uniqueTitles = [...new Set(titles.map((t) => t.trim()).filter(Boolean))].slice(0, cap);
   if (uniqueTitles.length === 0) return null;
 
   const endStr = formatUtcCompact(now - DAY_MS);
   const startStr = formatUtcCompact(now - 31 * DAY_MS);
   const stats: RawPageviewStats[] = [];
+  let rateLimited = 0;
+  let failed = 0;
+  let lastLoggedProgress = 0;
 
-  // Gentle sequential chunks of 5 so Wikimedia REST rate limits stay happy
-  const CONCURRENCY = 5;
-  for (let i = 0; i < uniqueTitles.length; i += CONCURRENCY) {
-    const chunk = uniqueTitles.slice(i, i + CONCURRENCY);
-    const results = await Promise.all(
-      chunk.map(async (title): Promise<RawPageviewStats | null> => {
-        const slug = encodeURIComponent(title.replace(/\s+/g, '_'));
-        const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${slug}/daily/${startStr}/${endStr}`;
-        try {
-          const res = await fetch(url, {
-            headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
-            signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-          });
-          if (!res.ok) return null;
-          const data = (await res.json()) as { items?: Array<{ views?: number }> };
-          const items = data?.items;
-          if (!Array.isArray(items) || items.length === 0) return null;
-          const views = items.map((x) => Math.max(0, Number(x.views) || 0));
-          const mean30d = views.reduce((s, v) => s + v, 0) / views.length;
-          const tail7 = views.slice(-7);
-          const mean7d = tail7.reduce((s, v) => s + v, 0) / Math.max(1, tail7.length);
-          return { title, mean30d, mean7d };
-        } catch {
-          return null;
-        }
-      })
-    );
-    for (const r of results) {
-      if (r) stats.push(r);
+  // Pace requests gently through fetchWikimedia so Wikimedia REST does not 429
+  // on deploy bursts; publish partial maps progressively so the live feed
+  // gains pageview signal within seconds instead of waiting for the full run.
+  for (let i = 0; i < uniqueTitles.length; i++) {
+    const title = uniqueTitles[i];
+    const slug = encodeURIComponent(title.replace(/\s+/g, '_'));
+    const url = `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/en.wikipedia/all-access/user/${slug}/daily/${startStr}/${endStr}`;
+    try {
+      const res = await requester(
+        url,
+        { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } },
+        { timeoutMs: FETCH_TIMEOUT_MS }
+      );
+      if (res.status === 429) {
+        rateLimited += 1;
+        opts?.onRateLimited?.();
+        console.warn(
+          `[TrendAggregator] Pageviews rate-limited (429) at ${i + 1}/${uniqueTitles.length} (kept ${stats.length} fetched)`
+        );
+        break;
+      }
+      if (!res.ok) {
+        failed += 1;
+        continue;
+      }
+      const data = (await res.json()) as { items?: Array<{ views?: number }> };
+      const items = data?.items;
+      if (!Array.isArray(items) || items.length === 0) {
+        failed += 1;
+        continue;
+      }
+      const views = items.map((x) => Math.max(0, Number(x.views) || 0));
+      const mean30d = views.reduce((s, v) => s + v, 0) / views.length;
+      const tail7 = views.slice(-7);
+      const mean7d = tail7.reduce((s, v) => s + v, 0) / Math.max(1, tail7.length);
+      stats.push({ title, mean30d, mean7d });
+
+      if (stats.length - lastLoggedProgress >= progressEvery) {
+        lastLoggedProgress = stats.length;
+        const partial = buildCatalogPageviewsMap(stats);
+        opts?.onProgress?.(partial, stats.length, uniqueTitles.length);
+      }
+    } catch {
+      failed += 1;
     }
   }
-  return stats.length > 0 ? buildCatalogPageviewsMap(stats) : null;
+
+  if (failed > 0 || rateLimited > 0 || stats.length === 0) {
+    console.warn(
+      `[TrendAggregator] Pageviews fetch summary: ok=${stats.length}/${uniqueTitles.length}, failed=${failed}, rateLimited=${rateLimited}`
+    );
+  }
+  if (stats.length === 0) return null;
+  const fullMap = buildCatalogPageviewsMap(stats);
+  opts?.onProgress?.(fullMap, stats.length, uniqueTitles.length);
+  return fullMap;
 }
 
 /**
@@ -877,11 +936,31 @@ export async function refreshTrendAggregator(
       );
     }
     if (snap.pageviews.size === 0 || now - snap.pageviewsFetchedAt >= PAGEVIEW_TTL_MS) {
+      let pvRateLimited = false;
       tasks.push(
-        fetchCatalogPageviews(getCatalogTitles(), now).then((res) => {
+        fetchCatalogPageviews(getCatalogTitles(), now, {
+          onRateLimited: () => {
+            pvRateLimited = true;
+          },
+          onProgress: (partial, fetchedCount, totalCount) => {
+            // Merge progressively into active snapshot so feed/ranked-catalog
+            // pick up real pageview scores immediately instead of waiting for
+            // the entire catalog sweep to finish.
+            if (partial.size > 0) {
+              snap.pageviews = partial;
+              activeSnapshot = snap;
+              dirty = true;
+              if (fetchedCount === PAGEVIEW_PROGRESS_BATCH || fetchedCount % 100 === 0 || fetchedCount === totalCount) {
+                console.log(`[TrendAggregator] Pageviews progress: ${fetchedCount}/${totalCount}`);
+              }
+            }
+          },
+        }).then((res) => {
           if (res && res.size > 0) {
             snap.pageviews = res;
-            snap.pageviewsFetchedAt = now;
+            if (!pvRateLimited) {
+              snap.pageviewsFetchedAt = now;
+            }
             dirty = true;
           }
         })
