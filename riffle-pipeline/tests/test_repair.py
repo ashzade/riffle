@@ -300,7 +300,8 @@ class TestInsertIntro:
 
     def test_nothing_is_invented_when_the_referent_is_nowhere_in_range(self):
         deck, plan = deck_from([(1, 1), (11, 11)])
-        outcome = repair_deck(deck, plan, cfg(**{"repair.extend_back_sentences": 0}),
+        outcome = repair_deck(deck, plan, cfg(**{"repair.extend_back_sentences": 0,
+                                                  "repair.insert_lookback_sentences": 0}),
                               verdicts=verdict(2, ["UNRESOLVED_ENTITY"]))
         insert = attempts_for(outcome, "insert_intro", 2)
         assert insert and insert[0].succeeded is False

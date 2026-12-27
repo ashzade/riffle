@@ -282,8 +282,15 @@
     hide(target) {
       const el = find(target);
       if (!el) return false;
-      hidden.set(target, el.style.getPropertyValue('color'));
-      el.style.setProperty('color', 'transparent', 'important');
+      // The matched node need not carry the ink itself: the "Up next" surface matches
+      // the whole hero button, whose text lives in nested spans with their own
+      // `text-white` declarations. An inherited `transparent` on the button cannot
+      // override a child's own colour declaration, so the ground shot photographed
+      // the ink still standing and groundCommitted rejected every capture. Hide the
+      // element and every descendant, saving each inline value for restore().
+      const nodes = [el, ...el.querySelectorAll('*')];
+      hidden.set(target, nodes.map((node) => [node, node.style.getPropertyValue('color')]));
+      for (const [node] of hidden.get(target)) node.style.setProperty('color', 'transparent', 'important');
       // The mutation itself can start a transition. The live "Key Takeaways" anchor declares
       // `transition-colors`, so hide()'s `color: transparent` fades over 150 ms instead of committing:
       // a ground shot landing mid-fade shows the glyph half-gone, and grade() — correctly reading the
@@ -305,9 +312,15 @@
     restore(target) {
       const el = find(target);
       if (!el) return false;
-      const previous = hidden.has(target) ? hidden.get(target) : el.style.getPropertyValue('color');
-      if (previous) el.style.setProperty('color', previous);
-      else el.style.removeProperty('color');
+      const saved = hidden.get(target);
+      if (saved) {
+        for (const [node, previous] of saved) {
+          if (previous) node.style.setProperty('color', previous);
+          else node.style.removeProperty('color');
+        }
+      } else if (el.style.getPropertyValue('color')) {
+        el.style.removeProperty('color');
+      }
       hidden.delete(target);
       return true;
     },

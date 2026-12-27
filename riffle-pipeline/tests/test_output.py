@@ -137,7 +137,16 @@ class TestShape:
             ["passed", "errors", "repairs", "scores", "tracking"]
         )
         assert sorted(document["chapters"][0]) == sorted(["title", "image", "cards"])
-        assert sorted(document["chapters"][0]["cards"][0]) == sorted(["sentence_range", "text"])
+        # The v2 narrative-continuity card shape (see server/deckPipeline/document.ts,
+        # which reads every one of these fields): section-8 fields plus the additive
+        # provenance and verdict fields the app renders from.
+        assert sorted(document["chapters"][0]["cards"][0]) == sorted(
+            [
+                "id", "sentence_range", "sentence_ids", "source_start", "source_end",
+                "paragraph_id", "section_title", "chapter_index", "chapter_title",
+                "is_chapter_start", "role", "text", "passed", "fail_reasons", "repairs",
+            ]
+        )
 
     def test_the_tracking_block_has_the_shapes_9_names(self):
         assert sorted(tracking_from(one_chapter()).to_dict()) == sorted(
@@ -146,14 +155,21 @@ class TestShape:
         )
 
     def test_no_internal_bookkeeping_leaks_into_a_card(self):
-        """Provenance spans, edit journals and findings stay in deck.json. The app has no
-        use for them and every field it does not need is one it might read."""
+        """The internal Deck's bookkeeping (spans, edit journals, findings) stays in
+        deck.json. The published card carries only the v2 contract fields the app
+        reads (server/deckPipeline/document.ts) — no `span`, `edits`, `warnings` or
+        `problems` objects."""
         deck = one_chapter()
         card = deck.cards[0]
         document = build_document(deck)
         published = document["chapters"][0]["cards"][0]
-        assert set(published) == {"sentence_range", "text"}
+        assert set(published) == {
+            "id", "sentence_range", "sentence_ids", "source_start", "source_end",
+            "paragraph_id", "section_title", "chapter_index", "chapter_title",
+            "is_chapter_start", "role", "text", "passed", "fail_reasons", "repairs",
+        }
         assert "span" not in published and "edits" not in published and "warnings" not in published
+        assert "problems" not in published and "deck" not in published
         assert published["text"] == card.text
         assert published["sentence_range"] == [card.span.start, card.span.end]
 
@@ -166,10 +182,13 @@ class TestShape:
         assert validation["errors"] == []
 
     def test_a_chapter_emptied_by_repair_is_not_published_empty(self):
-        deck = one_chapter()
+        # Proposed title must be source-grounded (Stage 6 label rules): a verbatim
+        # phrase from the first card's text, not an invented label.
+        deck = deck_for([("Spanish Netherlands", "Lead", [(1, 1), (2, 2)]), ("Youth", "Early life", [(3, 3)])])
         deck.chapters[1].cards = []
         document = build_document(deck)
-        assert [chapter["title"] for chapter in document["chapters"]] == ["Beginnings"]
+        assert [chapter["title"] for chapter in document["chapters"]] == ["Spanish Netherlands"]
+        assert len(document["chapters"][0]["cards"]) == 2
 
     def test_the_sentence_range_is_a_pair_of_ids_not_a_python_range(self):
         deck = deck_for([("Beginnings", "Lead", [(1, 2)])])

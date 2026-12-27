@@ -73,3 +73,56 @@ Measurement defects (gate graded the wrong thing):
   on clean base `271992b3`; pre-existing and unrelated to this change.
 - `npm run typecheck` clean; `npm run lint` 1 pre-existing warning;
   `uv run --frozen ruff check .` clean.
+
+## Addendum — 2026-12-26 (CI run 52039367319, follow-up)
+
+The land `cc1a18ac` was byte-identical, but CI still failed both jobs:
+the deck-pipeline pytest suite had 8 failures masked on the first
+attempt by the lint failure, and the mobile contrast oracle still
+rejected the `Up next:` ground shot on CI.
+
+### Root causes
+
+- **Deck pytest (8 failures, all pre-existing on base `271992b3`).**
+  Four expectations were stale against shipped behavior, verified
+  against source before changing any test: `doctor`'s "deck shape
+  matches the app" message (`cli.py:197`); the app's card interface
+  mirrors all 15 `CARDS` fields exactly (`src/riffle/deck/labels.py`,
+  15/15); an emptied chapter falls back to the chapter title
+  (`output.py:172`, `repair.py:196-198`); `insert_lookback_sentences`
+  is a distinct documented config from `insert_intro_lookback_sentences`
+  (`config/default.yaml:33-37`), so a test asserting "nothing invented"
+  must zero both. Two fixtures were unrepresentative: the "long card"
+  fixture produced 39 words, below the 60-word soft budget
+  (`validate.py:593-596`), and the planner-prompt version test pinned
+  a substring that `planner.v4.md` wraps across lines.
+- **Mobile Up next contrast.** The surface matches the whole hero
+  button, but the ink lives in nested spans carrying their own
+  `text-white` declarations. `hide()` set `color: transparent` only on
+  the matched node; a child's own colour declaration beats an
+  inherited value regardless of the parent's `!important`, so every
+  ground capture still photographed the ink standing.
+
+### Fix
+
+- `riffle-pipeline/tests/{test_cli,test_output,test_plan,test_repair,
+  test_validate}.py`: expectations/fixtures updated to the shipped
+  behavior above; no assertion weakened or deleted.
+- `riffle-pipeline/src/riffle/prompts/planner.v4.md`: rejection-list
+  sentence kept on one line (the only prompt change; behaviour-neutral).
+- `scripts/lib/a11y-contrast-page.js`: `hide()`/`restore()` now hide
+  and restore the matched element and every descendant, saving each
+  inline colour.
+- `scripts/lib/a11y-audit-run.mjs`: the required-controls poll scrolls
+  missing controls (by exact accessible name) into view before
+  re-probing; the hit probe grades the fold only, so polling without
+  scrolling could never measure a below-fold pinned-card control
+  (pre-existing intermittent miss at 1280×800).
+
+### Verification (follow-up)
+
+- `uv run --frozen pytest -q` (riffle-pipeline/): **568 passed, 1
+  skipped**. `ruff check src tests`: clean.
+- `npm run a11y:audit` on a fresh server: **exit 0** — 390×844 and
+  1280×800, all 8 required controls present, no Up next contrast
+  finding, zoom 200% floors held.

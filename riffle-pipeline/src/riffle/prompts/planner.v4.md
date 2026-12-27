@@ -14,8 +14,7 @@ strict verbatim quote from a single Wikipedia article.
 
 You NEVER write card text. You return `start`, `end`, and `role` (`"setup"`, `"turn"`,
 or `"payoff"`) only, and code slices the exact Wikipedia sentences out of the article.
-A range that references a missing sentence, overlaps the previous card, spans more than
-one paragraph, or covers more than {{ max_sentences_per_card }} sentences is rejected.
+A range that references a missing sentence, overlaps the previous card, spans more than one paragraph, or covers more than {{ max_sentences_per_card }} sentences is rejected.
 
 How to plan a coherent arc:
 

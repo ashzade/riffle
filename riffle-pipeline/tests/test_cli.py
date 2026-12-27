@@ -31,11 +31,18 @@ def test_doctor_reports_config_prompts_and_key(capsys, monkeypatch):
         "quality",
         "rewrite_fixable",
     }
-    # planner is on v2 (the paragraph rule); every other prompt is still on its first version.
-    assert all(entry["version"] == 2 for key, entry in report["prompts"].items() if key == "planner")
-    assert all(
-        entry["version"] == 1 for key, entry in report["prompts"].items() if key != "planner"
-    )
+    # Shipped prompt versions: planner v4 (paragraph walls, source-grounded chapter
+    # titles), judge/judge_card v3; curate, quality and rewrite_fixable are still v1.
+    # The loader picks the highest version file, so a new version must be listed here
+    # on purpose rather than slipping in silently.
+    assert {key: entry["version"] for key, entry in report["prompts"].items()} == {
+        "curate": 1,
+        "planner": 4,
+        "judge": 3,
+        "judge_card": 3,
+        "quality": 1,
+        "rewrite_fixable": 1,
+    }
     assert report["hard_rules_partial"]["chars"] > 0
     # offline mode must not nag about the key
     assert not any("GEMINI_API_KEY" in w for w in report["warnings"])

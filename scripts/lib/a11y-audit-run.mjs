@@ -939,6 +939,19 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
   const waitMs = Number(process.env.A11Y_AUDIT_REQUIRED_WAIT_MS || 8000);
   const deadline = Date.now() + waitMs;
   while (Date.now() < deadline && missingNow().length > 0) {
+    // The hit probe grades the fold only, so a control that exists but sits below it is
+    // reported off-viewport forever — polling without scrolling can never measure it, and
+    // the pinned card's media pane lands below the fold on some runs. Bring each missing
+    // control into view (by exact accessible name, the same identity the probe labels it
+    // by) and re-probe; a control that truly never mounts still fails through the deadline.
+    await mod.evaluate(cdp, `(() => {
+      const labels = ${JSON.stringify(missingNow().map((s) => s.label))};
+      for (const el of document.querySelectorAll('button, a, [role="button"]')) {
+        const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (labels.includes(name)) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      }
+      return true;
+    })()`, 10_000).catch(() => false);
     await new Promise((resolve) => setTimeout(resolve, 500));
     hit = await instrument.hitTargets();
   }

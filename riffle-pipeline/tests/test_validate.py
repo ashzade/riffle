@@ -318,12 +318,17 @@ def test_too_few_chapters_is_an_error():
 def test_long_card_is_flagged_not_failed():
     # A card over the spoken budget is a flag for the judge, not a failure.
     long_sentence = " ".join(
-        f"The team reviewed the evidence and reported finding number {n} to the board."
-        for n in range(9)
+        f"The team reviewed the evidence from the archive and reported finding number {n} "
+        "to the board on the following morning in detail."
+        for n in range(3)
     )
     article = article_from_wikitext(f"= Lead =\n{long_sentence}",
         title="Apollo 11", revision_id="r1", url="u",
     )
+    # Three 21-word sentences = 63 words: past the 60-word soft budget, under the
+    # 85-word hard limit and the 3-sentence limit. (The old nine 13-word sentences
+    # with range 1..3 made a 39-word card, below the soft budget, so the flag
+    # could never fire; range 1..5 fixed the words but tripped the sentence cap.)
     plan = DeckPlan.from_response({"title": "t", "teaser": "x", "chapters": [
         {"cards": [{"start": 1, "end": 3}]}]})
     problems = validate_deck(build_deck(article, plan), cfg())

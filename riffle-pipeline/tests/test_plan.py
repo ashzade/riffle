@@ -408,7 +408,7 @@ class TestPrompt:
     def test_the_planner_prompt_is_on_the_highest_version(self):
         """prompts/README.md: the loader picks the highest version; a paragraph-rule
         change bumps the file instead of editing v1 in place."""
-        assert load_prompts(cfg()).get("planner").version == 2
+        assert load_prompts(cfg()).get("planner").version == 4
 
     def test_the_prompt_states_the_paragraph_rule_and_where_boundaries_are(self):
         system, user = self.render()
