@@ -241,11 +241,38 @@
       // after restore() has already put the element back. This is the only point at which the element is
       // settled, painted, and still carrying the colour it declares.
       declared.set(target, resolvePaint(getComputedStyle(el).color));
-      settle();
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       const r = box(el);
-      rects.set(target, r);
-      return r;
+      // Covered is not measurable: an overlay (the onboarding sheet over the intro card, before the
+      // drive dismisses it) photographs the overlay at this box, so the ink verifier would reject every
+      // shot and report the AA promise unmeasured for a node a reader reaches a second later. Skip this
+      // scan; a later scan after dismissal grades it for real. The hit test runs before settle() on
+      // purpose: a hit test after settle() un-finishes a finished animation in this headless setup
+      // (measured on the animated-ground fixture — the copy painted faint again after the check), so
+      // settle() must stay the last operation before a screenshot.
+      const top = document.elementFromPoint(r.x + r.w / 2, r.y + r.h / 2);
+      if (top && top !== el && !el.contains(top) && !top.contains(el)) return { covered: true };
+      settle();
+      rects.set(target, box(el));
+      return rects.get(target);
+    },
+
+    // Re-scroll and re-settle without touching `declared` or the hide state. captureVerified calls this
+    // before every attempt: show() records the box, but a snap column's smooth scroll can still be in
+    // flight when the first shot is taken — the layout box is new while the composited pixels are the
+    // pre-scroll frame, so the verifier rejects every shot against a box the screenshot never showed
+    // (measured on the intro card after a drive: rect y=230, pixels pure background). Re-revealing on
+    // each attempt lets the scroll land and refreshes the recorded box; it must not re-read the declared
+    // colour, because on a ground shot the ink is already transparent and grade() needs the colour
+    // show() captured before hide().
+    reveal(target) {
+      const el = find(target);
+      if (!el) return false;
+      settle();
+      el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      settle();
+      rects.set(target, box(el));
+      return true;
     },
 
     // The declared colour is captured before the hide, because it answers the one question a pixel diff

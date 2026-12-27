@@ -673,7 +673,8 @@ def validate_deck(deck: Deck, cfg: Config, *, min_cards: int | None = None) -> P
             if suspect:
                 problems.add(
                     "W-CARD-021",
-                    f"first sentence contains suspect pronoun {suspect!r} with no earlier antecedent in the card (sent to judge)",
+                    f"first sentence contains suspect pronoun {suspect!r} with no "
+                    "earlier antecedent in the card (sent to judge)",
                     severity="flag",
                     card_index=card.index,
                 )
@@ -707,11 +708,13 @@ def validate_deck(deck: Deck, cfg: Config, *, min_cards: int | None = None) -> P
                     severity="flag",
                     card_index=card.index,
                 )
-        mid_scene = suspect_mid_scene_jump(card.text, prior_words=seen | set().union(*introduced) if introduced else seen)
+        prior_words = seen | set().union(*introduced) if introduced else seen
+        mid_scene = suspect_mid_scene_jump(card.text, prior_words=prior_words)
         if mid_scene:
             problems.add(
                 "W-CARD-022",
-                f"{mid_scene!r} opens mid-scene with a restrictive/reactive clause before being introduced (sent to judge)",
+                f"{mid_scene!r} opens mid-scene with a restrictive/reactive clause "
+                "before being introduced (sent to judge)",
                 severity="flag",
                 card_index=card.index,
             )

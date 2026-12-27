@@ -722,6 +722,15 @@ bugs:
   status: 'fixed — 2026-12-26 (Story: t_c8547b24)'
   story: 't'
   file: specs/bugs/BUG-2026-12-26T15-56-28Z__swipe-right-reopens-start-screen.md
+- bug_id: '2026-12-26T17-33-00Z'
+  date: '2026-12-26'
+  severity: high
+  priority: 'P1'
+  scope: '`scripts/a11y-audit.sh` (required controls / surface targets), `scripts/lib/a11y-contrast-page.js`, `scripts/lib/a11y-contrast.mjs`, `scripts/lib/a11y-audit-run.mjs`, `scripts/lib/a11y-drive.mjs`, `riffle-pipeline/src/riffle/deck/validate.py`'
+  summary: 'A11y mobile gate declares controls and copy the product removed; contrast and zoom arms measured the wrong thing'
+  status: 'fixed — 2026-12-27 (Story: t_ae9ef923)'
+  story: 't'
+  file: specs/bugs/BUG-2026-12-26T17-33-00Z__a11y-mobile-gate-declares-controls-and-copy-the-product-removed.md
 - bug_id: 'e03s01'
   severity: high
   priority: 'P2'

@@ -116,7 +116,10 @@ const revealIntoView = async (mod, cdp, selector) =>
 // plain <button> with no stable hook, and a guessed `.start-exploring-btn` matched nothing at all. Text
 // is what the reader is actually given, and the pattern is operator-configurable so a copy change is a
 // one-line flag rather than a code edit.
-const dismissOnboarding = async (mod, cdp) => {
+// Exported for the passes that reset scroll outside driveFeed: a scroll back to the head
+// re-activates the intro slide, which re-triggers the onboarding overlay, so a population read
+// taken after a reset grades the overlay instead of the feed unless it is dismissed again.
+export const dismissOnboarding = async (mod, cdp) => {
   const pattern = JSON.stringify(process.env.A11Y_AUDIT_DISMISS_TEXT || "start scrolling");
   const clicked = await mod.evaluate(
     cdp,

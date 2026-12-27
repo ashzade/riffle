@@ -24,7 +24,7 @@ import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { loadBaseline, staleWaivers } from "./a11y-baseline.mjs";
 import { createReporter } from "./a11y-report.mjs";
-import { driveFeed } from "./a11y-drive.mjs";
+import { dismissOnboarding, driveFeed } from "./a11y-drive.mjs";
 import { AUDIT_STATE_MUTATING_PATHS, ZOOM_SCALE_FACTOR, createInstrument, textGrowth, mergePasses, mergeViolations, openPage, stateMutatingPatterns } from "./a11y-instrument.mjs";
 import { contrastViolation, collectContrastTargets, degradedTargetUrl, parseRequiredControls, parseTargetSpecs, seenSelectors } from "./a11y-surface.mjs";
 
@@ -107,7 +107,7 @@ const report = createReporter({ viewport: vp, baseline, route: auditRoute, passR
 // gate did, and what a first-time reader actually sees — and the page after the reader has used it. The
 // second exists because the summary slide mounts lazily: without driving, its text and its contrast are
 // never measured at all. A null scan means axe never produced a verdict, and the caller stops.
-const scanPagePair = async (instrument, runDrive, targetSpecs) => {
+const scanPagePair = async (instrument, mod, cdp, runDrive, targetSpecs) => {
   await instrument.waitForDeck();
   // Snapshot, then grade — never the other way round. axe scrolls the page to reach what it is grading,
   // and a virtualised deck unmounts the slide it has scrolled past, so reading the surface list *after* an
@@ -264,8 +264,45 @@ const zoomContext = () => ({
   hadHitPopulation: hitMeasured > 0,
 });
 
+// The floors a control cleared at 100%, keyed the way a reader would name it. The zoom arm compares
+// this set against the same page position at 200%: pinch zoom does not relayout, so the DOM population
+// is identical and any loss is the scale's doing. Comparing against a population read after a short
+// re-drive instead measured whichever slide the drive happened to land on — controls that were
+// off-viewport at 100% (and never promised) were counted as zoom losses, which is how a clean 100%
+// pass reported "a control missed a floor at 200%" over a page whose floors never moved.
+const clearFloorKeys = (report) => {
+  const keys = new Map();
+  for (const r of (report && report.rows) || []) {
+    if (r.status === "measured" && r.belowFloor === false) {
+      const key = r.label + "|" + r.kind;
+      keys.set(key, (keys.get(key) || 0) + 1);
+    }
+  }
+  return keys;
+};
+const floorLosses = (before, after) => {
+  const lost = [];
+  for (const [key, count] of before) {
+    const still = [...((after && after.rows) || [])]
+      .filter((r) => r.status === "measured" && r.belowFloor === false && (r.label + "|" + r.kind) === key);
+    if (still.length < count) lost.push(key);
+  }
+  return lost;
+};
+
 const gradeZoom = async (instrument, mod, cdp) => {
   const context = zoomContext();
+  // Park the feed at its head at 100% first — applyZoom resets scroll, so the 100% hit read taken
+  // here is of the same position the 200% read below will see. Without this the comparison pairs a
+  // driven-end population with a head-of-feed one.
+  await instrument.applyZoom(1);
+  // The reset scrolls smoothly; reading before it lands grades whichever slide the glide is passing,
+  // and the two scales then grade different populations and call the difference a floor loss.
+  await instrument.isAtRest();
+  // The reset re-activates the intro slide and re-triggers the onboarding overlay; grade the feed,
+  // not the overlay, at both scales — otherwise the 100% and 200% populations differ by construction.
+  await dismissOnboarding(mod, cdp).catch(() => false);
+  const hitAt100 = await instrument.hitTargets();
   const at100 = await instrument.textBoxes();
   if (!at100 || !at100.boxes || at100.boxes.length === 0) {
     // An instrument that read nothing cannot report a doubling, so this is a harness failure and not a
@@ -274,11 +311,15 @@ const gradeZoom = async (instrument, mod, cdp) => {
     return;
   }
   const seen = await instrument.applyZoom(ZOOM_SCALE_FACTOR);
+  await instrument.isAtRest();
   if (!(Math.abs(seen - ZOOM_SCALE_FACTOR) < 0.01)) {
     harnessFail("zoom: asked the page for scale " + ZOOM_SCALE_FACTOR + " and it reports " + seen +
       "; the run would have graded 100% and reported 200%");
     return;
   }
+  // Dismiss before measuring, exactly as at 100%: the reset re-triggers the overlay, and text read
+  // over the overlay compares two different populations of copy, not one population at two scales.
+  await dismissOnboarding(mod, cdp).catch(() => false);
   const at200 = await instrument.textBoxes();
   if (!at200 || !at200.boxes || at200.boxes.length === 0) {
     harnessFail("zoom: the page reported no text box after scaling — the zoomed state was never measured");
@@ -300,6 +341,12 @@ const gradeZoom = async (instrument, mod, cdp) => {
     overflow = sw - iw;
   } catch { overflow = null; }
 
+  // e06s02's probe, run again over the zoomed page at the same position, before any travel drive:
+  // driving first virtualises the slides the 100% read graded, and the floors would be compared
+  // across different populations — a card unmounted by travel reads as a control that lost its floor.
+  await dismissOnboarding(mod, cdp).catch(() => false);
+  const hit = await instrument.hitTargets();
+
   // The drive's own probe, not a re-implementation: if the snap column stops travelling under zoom, a
   // reader with enlarged text cannot swipe through the feed.
   const presses = process.env.A11Y_AUDIT_MAX_PRESSES;
@@ -314,12 +361,9 @@ const gradeZoom = async (instrument, mod, cdp) => {
   const hadTravel = !!context.hadTravelAxis;
   const hadControls = !!context.hadHitPopulation;
   const travels = !hadTravel || !!(travel && travel.drove);
-
-  // e06s02's probe, run again over the zoomed page: a control that cleared both floors at 100% must still
-  // be there and still be pressable at 200%.
-  const hit = await instrument.hitTargets();
-  const floorsHeld = !hadControls || !!(hit.report && hit.report.summary.measured > 0 &&
-    hit.report.summary.belowWcag === 0 && hit.report.summary.belowHouse === 0);
+  const hitSkipped = hit.skipped || !hit.report;
+  const lostFloors = hitSkipped || !hitAt100.report ? [] : floorLosses(clearFloorKeys(hitAt100.report), hit.report);
+  const floorsHeld = !hadControls || (!hitSkipped && !!hitAt100.report && lostFloors.length === 0);
 
   const reasons = [];
   if (!doubled) reasons.push("text grew " + ratio.toFixed(2) + "x, not the 2x the arm claims");
@@ -327,8 +371,9 @@ const gradeZoom = async (instrument, mod, cdp) => {
   if (hadTravel && !travels) reasons.push("the feed stopped travelling under zoom" +
     (travel && travel.reason ? " (" + travel.reason + ")" : ""));
   if (hadControls && !floorsHeld) {
-    reasons.push(hit.skipped ? "the hit-area probe could not run over the zoomed page: " + hit.skipped
-      : "a control missed a floor at 200%");
+    reasons.push(hitSkipped ? "the hit-area probe could not run over the zoomed page: " + hit.skipped
+      : !hitAt100.report ? "the hit-area probe could not run at 100%, so the 200% floors have no baseline"
+      : "control(s) that cleared a floor at 100% lost it at 200%: " + lostFloors.join(", "));
   }
   // The first four fields are the shape e06s03's story verify greps, so they stay adjacent and in order;
   // everything after them is detail. A line whose wording drifts makes that grep assert nothing.
@@ -760,7 +805,7 @@ const reportDrive = (drive) => {
 };
 
 const gradePage = async (instrument, mod, cdp, targetSpecs) => {
-  const scans = await scanPagePair(instrument, (snapshot, resolveTargets) =>
+  const scans = await scanPagePair(instrument, mod, cdp, (snapshot, resolveTargets) =>
     driveFeed(mod, cdp, targetSpecs, snapshot, resolveTargets), targetSpecs);
   if (scans === null) return null;
   const { landing, landingTargets, drive, driven, drivenTargets, hitArea } = scans;

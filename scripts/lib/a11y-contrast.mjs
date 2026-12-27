@@ -59,6 +59,9 @@ const CAPTURE_ATTEMPTS = 5;
 const captureVerified = async (mod, cdp, method, arg) => {
   let reason = 'the oracle returned no verification verdict';
   for (let attempt = 0; attempt < CAPTURE_ATTEMPTS; attempt++) {
+    // Re-reveal before each attempt so a smooth scroll still in flight from show()/hide() lands and
+    // the recorded box matches the frame being captured (see reveal() in the oracle).
+    await call(mod, cdp, 'reveal', arg.target).catch(() => false);
     const shot = await capture(mod, cdp);
     const verdict = await call(mod, cdp, method, { ...arg, shot });
     if (verdict && verdict.ok) return { shot, reason: null };
@@ -93,6 +96,12 @@ export const measureUnresolvedContrast = async (mod, cdp, nodes) => {
       rect = await call(mod, cdp, 'show', node.target);
     } catch (err) {
       results.push(fail(node, `could not locate the node: ${err.message || err}`));
+      continue;
+    }
+    if (rect && rect.covered) {
+      // An overlay is photographing this box, not the ink. The drive dismisses overlays and later
+      // scans grade the node for real; failing here would accuse the page for the gate's own timing.
+      results.push({ ...node, absent: true, unresolved: false, reason: 'covered by an overlay at this scan' });
       continue;
     }
     if (rect && rect.offscreen) {

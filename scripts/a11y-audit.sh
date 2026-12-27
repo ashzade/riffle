@@ -86,7 +86,12 @@ A11Y_AUDIT_BASELINE="${A11Y_AUDIT_BASELINE:-${ROOT}/specs/verifications/A11Y_BAS
 # `+noimg` scopes it to that pass so the ordinary run does not demand a state the reader is not in. It is
 # registered at 1280x800 and not at 390x844 because the phone layout puts the media pane in a column the
 # drive scrolls vertically, where the fallback's own pixels are not what the wide card surface measures.
-A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:Key Takeaways,media-fallback@390x844+noimg=text:Media Unavailable,media-fallback@1280x800+noimg=text:Media Unavailable'
+# mobile-summary anchors on the summary card's "Up next" hero button, not on
+# "Key Takeaways" copy: the 3b88a9f6 SummaryCard rewrite dropped the takeaways
+# list (and with it every "Key Takeaways" text node) in favour of the next-topic
+# hero, so the copy anchor could never resolve. See
+# specs/bugs/BUG-2026-12-26T17-33-00Z__a11y-mobile-gate-declares-controls-and-copy-the-product-removed.md.
+A11Y_DEFAULT_TARGETS="flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=[aria-label^='Up next:'],media-fallback@390x844+noimg=text:Media Unavailable,media-fallback@1280x800+noimg=text:Media Unavailable"
 TARGETS="${A11Y_AUDIT_TARGETS-$A11Y_DEFAULT_TARGETS}"
 # The wide pass degrades its media so the fallback surface can be graded from pixels. It costs nothing on
 # the ordinary run: interception is only enabled for a viewport that declared a `+noimg` surface, and the
@@ -102,7 +107,10 @@ A11Y_AUDIT_FALLBACK_CARD="${A11Y_AUDIT_FALLBACK_CARD-${A11Y_DEFAULT_FALLBACK_CAR
 # entry to one size, which the arrow glyphs need ("Skip to the next topic" vs "... (↓)"). These controls
 # are promised on every future landing of this story: an explicit empty value opts out, which is how the
 # fixture tests run the gate against pages that are not the app (same pattern as A11Y_AUDIT_TARGETS).
-A11Y_DEFAULT_REQUIRED_CONTROLS='View full uncropped image: The Voynich Manuscript,Licensing details,Read the full source article on Wiki,Save this topic on this device,More options,Saved topics,Skip to the next topic@390x844,Advance to next slide@390x844,Slide 1 of 8@390x844,Slide 2 of 8@390x844,Slide 3 of 8@390x844,Slide 4 of 8@390x844,Slide 5 of 8@390x844,Skip to the next topic (↓)@1280x800,Advance to next slide (→)@1280x800'
+# The Slide 1–5 of 8 dot declarations were removed with the dots: the footer
+# progress hairline (FooterProgressHairline) replaced the dot row and slide
+# counter, so no probe row can ever carry those labels. See the bug doc above.
+A11Y_DEFAULT_REQUIRED_CONTROLS='View full uncropped image: The Voynich Manuscript,Licensing details,Read the full source article on Wiki,Save this topic on this device,More options,Saved topics,Skip to the next topic@390x844,Advance to next slide@390x844,Skip to the next topic (↓)@1280x800,Advance to next slide (→)@1280x800'
 A11Y_REQUIRED_CONTROLS="${A11Y_REQUIRED_CONTROLS-$A11Y_DEFAULT_REQUIRED_CONTROLS}"; export A11Y_REQUIRED_CONTROLS
 # A content fixture cannot degrade its own media — every card in data/contentPool.json carries an imageUrl
 # and the viewer retries a failed proxy at the raw URL (RiffleMediaViewer.tsx:673) — so the only honest route
