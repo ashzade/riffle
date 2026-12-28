@@ -18,6 +18,8 @@
  * rejected topic is never published from any source, ever.
  */
 
+import { evaluateFictionalOrPopCulture } from '../src/utils/fictionalTopicFilter.js';
+
 export type DisputeLabel = 'Legend' | 'Disputed' | 'Myth' | null;
 
 export interface EligibilityInput {
@@ -458,6 +460,16 @@ export function evaluateTopicEligibility(input: EligibilityInput): EligibilityRe
   }
   if (EXTREME_TEXT_RE.test(lead)) {
     reasons.push('extreme_text');
+  }
+
+  // 3. Fictional character / pop-culture entertainment filter (hard reject).
+  const fictionalVerdict = evaluateFictionalOrPopCulture({
+    title: input.title,
+    text,
+    categories: input.categories,
+  });
+  if (fictionalVerdict.excluded && fictionalVerdict.reason) {
+    reasons.push(fictionalVerdict.reason);
   }
 
   if (reasons.length > 0) return { ok: false, reasons: [...new Set(reasons)] };

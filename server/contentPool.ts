@@ -23,6 +23,10 @@ import {
 } from './chronology.js';
 import { detectDisputeLabel } from './eligibility.js';
 import {
+  isFictionalOrPopCultureTopic,
+  isFictionalSubcategory,
+} from '../src/utils/fictionalTopicFilter.js';
+import {
   assessTopicSafety,
   assessTopicsSafety,
   fetchCompleteCategories,
@@ -1144,8 +1148,12 @@ export async function fetchWikipediaCard(
       return null;
     }
 
-    // Disallow living contemporary pop celebrities
-    if (isDisallowedContemporaryTopic(rawSummaryText) || isDisallowedContemporaryTopic(canonicalTitle)) {
+    // Disallow living contemporary pop celebrities and fictional/pop-culture subjects
+    if (
+      isDisallowedContemporaryTopic(rawSummaryText) ||
+      isDisallowedContemporaryTopic(canonicalTitle) ||
+      isFictionalOrPopCultureTopic({ title: canonicalTitle, text: rawSummaryText })
+    ) {
       return null;
     }
 
@@ -2230,6 +2238,7 @@ export function selectSubcatsForWalk(
       continue;
     }
     if (topLevel.has(t)) continue;
+    if (isFictionalSubcategory(t)) continue;
     eligible.push(t);
   }
   return eligible.slice(0, SUBCATS_PER_CATEGORY_PER_REFRESH);

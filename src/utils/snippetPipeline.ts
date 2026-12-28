@@ -9,6 +9,7 @@
  */
 
 import { isGenericTopicTitle } from './genericTopicFilter';
+import { isFictionalOrPopCultureTopic } from './fictionalTopicFilter';
 
 export const CURRENT_QUALITY_VERSION = 2;
 
@@ -1703,6 +1704,11 @@ export function scoreTopicQuality(
 
   if (!signals.skipGenericFilter && isGenericTopicTitle(signals.title || '')) {
     reasons.push('generic_broad_topic');
+    return { score: 0, passed: false, reasons };
+  }
+
+  if (isFictionalOrPopCultureTopic({ title: signals.title || '', text: signals.extract })) {
+    reasons.push('fictional_or_pop_culture');
     return { score: 0, passed: false, reasons };
   }
 

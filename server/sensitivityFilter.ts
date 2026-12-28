@@ -97,6 +97,17 @@ export function defaultSensitivityConfig(): SensitivityConfig {
       'satanic ritual abuse',
       'day care sexual abuse allegations',
       'living people',
+      'fictional characters',
+      'fictional defectors',
+      'fictional fraudsters',
+      'fictional feral children',
+      'fictional faked deaths',
+      'fictional prison escapees',
+      'fictional ghost towns',
+      'fictional hermits',
+      'video game characters',
+      'characters in video games',
+      'fiction about ',
     ],
   };
 }

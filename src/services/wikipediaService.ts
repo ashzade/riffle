@@ -18,6 +18,10 @@ import {
   CandidateExtraction,
 } from '../utils/snippetPipeline';
 import { isGenericTopicTitle } from '../utils/genericTopicFilter';
+import {
+  isFictionalOrPopCultureTitle,
+  isFictionalOrPopCultureTopic,
+} from '../utils/fictionalTopicFilter';
 import { isWikimediaUiArtifact, isWikimediaUiArtifactUrl } from '../utils/mediaIdentity';
 
 /**
@@ -600,6 +604,7 @@ export async function fetchRandomHistoricalTopics(
           if (!data.title || !data.extract || data.extract.length < 120) return null;
           if (isGenericTopicTitle(data.title)) return null;
           if (isDisallowedContemporaryTopic(data.extract) || isDisallowedContemporaryTopic(data.title)) return null;
+          if (isFictionalOrPopCultureTopic({ title: data.title, text: data.extract })) return null;
           if (isTopicSeen(data.title, seenKeys, batchKeys)) return null;
 
           const rawThumb = data.thumbnail?.source || data.originalimage?.source;
@@ -706,7 +711,8 @@ async function refillCategoryQueue(category: string): Promise<string[]> {
     .filter((t): t is string => Boolean(t))
     .filter((title) => !/(^List of|_\(disambiguation\)$|_\(disambiguation\)\b)/.test(title))
     .filter((title) => !isGenericTopicTitle(title))
-    .filter((title) => !isDisallowedContemporaryTopic(title));
+    .filter((title) => !isDisallowedContemporaryTopic(title))
+    .filter((title) => !isFictionalOrPopCultureTitle(title));
 
   categoryMemberQueue.set(category, titles);
   return titles;
@@ -865,6 +871,7 @@ export async function fetchDiscoveryTopics(
           // display the canonical title (not the member name).
           const canonical = summary.title || title;
           if (isGenericTopicTitle(canonical)) return null;
+          if (isFictionalOrPopCultureTopic({ title: canonical, text: summaryText })) return null;
           const sourceUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(canonical)}`;
           return { canonical, summaryText, thumbnail: summary.thumbnail, sourceUrl };
         })
