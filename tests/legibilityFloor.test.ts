@@ -158,20 +158,20 @@ test('the principle chips hold 12px at every breakpoint the class string names',
   }
 });
 
-test('the fan carries decoration, not text a reader is meant to read', () => {
-  // e01s03's requirement is "legible or not text". The fan's geometry cannot be made legible — each
-  // back card shows a ~28px sliver of a 112px face, so any word at the floor is covered by the next
-  // card — so the labels became ribs. This asserts the outcome structurally: both fans (the wide one
-  // and the mobile one) still hide behind aria-hidden, each back card carries a rib block, and the
-  // only text left inside a fan is the front card's own label, which sits at or above the floor.
+test('the intro fan shuffles distinct topic names without sub-floor text or kicker', () => {
   const src = read('src/components/cards/IntroCard.tsx');
-  const ribs = (src.match(/<FanRibs /g) ?? []).length;
-  assert.equal(ribs, 6, `expected three rib blocks in each of the two fans, found ${ribs}`);
+  assert.ok(!/your next find/i.test(src), '"Your next find" kicker must stay removed from IntroCard');
+  assert.equal((src.match(/<ShufflingDeck variant=/g) ?? []).length, 2, 'both wide and mobile layouts must use ShufflingDeck');
+  const deckMatch = src.match(/const DECK_CARDS[\s\S]*?\n\];/);
+  assert.ok(deckMatch, 'DECK_CARDS array must be defined');
+  const titles = [...deckMatch[0].matchAll(/title:\s*'([^']+)'/g)].map((m) => m[1]);
+  assert.equal(titles.length, 4, `expected 4 topic cards in the fan, found ${titles.length}`);
+  assert.equal(new Set(titles).size, titles.length, `all deck card titles must be distinct: ${titles.join(', ')}`);
   const hidden = (src.match(/aria-hidden="true"/g) ?? []).length;
-  assert.ok(hidden >= 2, `both fan containers must stay aria-hidden; found ${hidden}`);
+  assert.ok(hidden >= 2, `fan container must stay aria-hidden; found ${hidden}`);
   for (const fan of fanBodies(src)) {
     for (const size of [...fan.matchAll(SUB_FLOOR)].map((m) => Number(m[1]))) {
-      assert.ok(size >= 11, `the fan renders real text at ${size}px; it must be >= the 11px floor or not text`);
+      assert.ok(size >= 11, `the fan renders real text at ${size}px; it must be >= the 11px floor`);
     }
   }
 });

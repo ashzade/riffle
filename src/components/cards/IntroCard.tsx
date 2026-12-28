@@ -1,28 +1,186 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCw } from 'lucide-react';
 import { NEXT_TOPIC_SWIPE } from '../../utils/gestureConfig';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
+import { MOTION_CONVENTION_CLASS, useReducedMotion } from '../../hooks/useReducedMotion';
+
+interface DeckCardData {
+  id: string;
+  title: string;
+  bgWide: string;
+  bgMobile: string;
+  hasBorder?: boolean;
+}
+
+/** Distinct seed topic titles cycled through the intro card fan. */
+const DECK_CARDS: readonly DeckCardData[] = [
+  {
+    id: 'kola',
+    title: 'The Kola Superdeep Borehole',
+    bgWide: 'bg-[#8CCB9F]',
+    bgMobile: 'bg-[#95CDA8]',
+  },
+  {
+    id: 'antikythera',
+    title: 'The Antikythera Mechanism',
+    bgWide: 'bg-[#CFE8D5]',
+    bgMobile: 'bg-[#CFE8D5]',
+  },
+  {
+    id: 'voynich',
+    title: 'The Voynich Manuscript',
+    bgWide: 'bg-[#C6F04A]',
+    bgMobile: 'bg-[#C6F04A]',
+  },
+  {
+    id: 'roman',
+    title: 'The Roman Empire Auction',
+    bgWide: 'bg-white',
+    bgMobile: 'bg-[#FDFCF9]',
+    hasBorder: true,
+  },
+];
+
+const WIDE_SLOTS = [
+  'translate(16%, 36%) rotate(-17deg)',
+  'translate(58%, 26%) rotate(-5deg)',
+  'translate(102%, 23%) rotate(8deg)',
+  'translate(145%, 31%) rotate(19deg)',
+] as const;
+
+const MOBILE_SLOTS = [
+  'translate(8%, 13%) rotate(-16deg)',
+  'translate(33%, 7%) rotate(-6deg)',
+  'translate(58%, 5%) rotate(4deg)',
+  'translate(83%, 9%) rotate(14deg)',
+] as const;
+
+const WIDE_LIFT_TRANSFORM = 'translate(190%, 2%) rotate(28deg) scale(1.04)';
+const MOBILE_LIFT_TRANSFORM = 'translate(122%, -16%) rotate(24deg) scale(1.04)';
+
+const FIRST_SHUFFLE_DELAY_MS = 1800;
+const SHUFFLE_INTERVAL_MS = 2800;
+const LIFT_PHASE_MS = 260;
+const TUCK_PHASE_MS = 460;
 
 /**
- * story: e01s03 — the fan's label ribs.
- *
- * The fanned cards used to carry real text at 9.5px ("Ancient / Engine", "History / Enigma",
- * "Odd Ec"). Each back card shows only a ~28px sliver of its own face — the offsets step 28px
- * against 112px cards — so that text was 57% covered by the next opaque card, and at its own size
- * it was below the legibility floor everywhere. The fan is decoration (`aria-hidden` on the
- * container), so the honest fix is decoration: three rules that keep the typographic rhythm of the
- * corner mark without pretending to be copy a reader is meant to read.
+ * Animated 4-card fanned deck for the onboarding intro and help overlay.
+ * Cycles the front card up and around behind the deck so every card takes
+ * a turn in front. Respects prefers-reduced-motion via useReducedMotion and
+ * the .riffle-motion stylesheet convention.
  */
-const FanRibs: React.FC<{ tone: 'dark' | 'light' }> = ({ tone }) => (
-  <span
-    className={`block w-[34%] space-y-[3px] ${tone === 'light' ? 'opacity-50' : 'opacity-70'}`}
-    data-fan-ribs="true"
-  >
-    <span className={`block h-[2px] rounded-full ${tone === 'light' ? 'bg-white/70' : 'bg-[#10231A]/60'}`} />
-    <span className={`block h-[2px] w-[70%] rounded-full ${tone === 'light' ? 'bg-white/60' : 'bg-[#10231A]/45'}`} />
-    <span className={`block h-[2px] w-[40%] rounded-full ${tone === 'light' ? 'bg-white/50' : 'bg-[#10231A]/30'}`} />
-  </span>
-);
+const ShufflingDeck: React.FC<{ variant: 'wide' | 'mobile' }> = ({ variant }) => {
+  const reducedMotion = useReducedMotion();
+  const [order, setOrder] = useState<number[]>([0, 1, 2, 3]);
+  const [liftingIdx, setLiftingIdx] = useState<number | null>(null);
+  const [tuckingIdx, setTuckingIdx] = useState<number | null>(null);
+  const orderRef = useRef<number[]>([0, 1, 2, 3]);
+  orderRef.current = order;
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setLiftingIdx(null);
+      setTuckingIdx(null);
+      return;
+    }
+
+    let intervalId: number | undefined;
+    let liftTimerId: number | undefined;
+    let tuckTimerId: number | undefined;
+
+    const triggerShuffle = () => {
+      const current = orderRef.current;
+      const frontCard = current[current.length - 1];
+      setLiftingIdx(frontCard);
+
+      liftTimerId = window.setTimeout(() => {
+        const nextOrder = [frontCard, ...current.slice(0, current.length - 1)];
+        setOrder(nextOrder);
+        setLiftingIdx(null);
+        setTuckingIdx(frontCard);
+
+        tuckTimerId = window.setTimeout(() => {
+          setTuckingIdx(null);
+        }, TUCK_PHASE_MS);
+      }, LIFT_PHASE_MS);
+    };
+
+    const startTimerId = window.setTimeout(() => {
+      triggerShuffle();
+      intervalId = window.setInterval(triggerShuffle, SHUFFLE_INTERVAL_MS);
+    }, FIRST_SHUFFLE_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(startTimerId);
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+      if (liftTimerId !== undefined) window.clearTimeout(liftTimerId);
+      if (tuckTimerId !== undefined) window.clearTimeout(tuckTimerId);
+    };
+  }, [reducedMotion]);
+
+  const isWide = variant === 'wide';
+  const slots = isWide ? WIDE_SLOTS : MOBILE_SLOTS;
+  const liftTransform = isWide ? WIDE_LIFT_TRANSFORM : MOBILE_LIFT_TRANSFORM;
+
+  return (
+    <div
+      className={
+        isWide
+          ? 'relative shrink-0 w-[360px] h-[250px]'
+          : 'relative w-[244px] sm:w-[288px] h-[156px] sm:h-[192px] mb-3 sm:mb-5 shrink-0'
+      }
+      aria-hidden="true"
+      data-shuffling-deck={variant}
+    >
+      {DECK_CARDS.map((card, cardIdx) => {
+        const slot = order.indexOf(cardIdx);
+        const isLifting = liftingIdx === cardIdx;
+        const isTucking = tuckingIdx === cardIdx;
+        const isFront = slot === DECK_CARDS.length - 1 && !isLifting && !isTucking;
+
+        const zIndex = isLifting ? 45 : isTucking ? 5 : (slot + 1) * 10;
+        const transform = isLifting ? liftTransform : slots[slot];
+        const transition = reducedMotion
+          ? 'none'
+          : isLifting
+            ? `transform ${LIFT_PHASE_MS}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${LIFT_PHASE_MS}ms ease`
+            : isTucking
+              ? `transform ${TUCK_PHASE_MS}ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease`
+              : 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease';
+
+        const cardBoxClass = isWide
+          ? `w-[37%] h-[62%] rounded-[24px] p-4 shadow-[0_6px_20px_rgba(16,35,26,0.14)] ${card.bgWide} ${card.hasBorder ? 'border border-[#10231A]/8' : ''}`
+          : `w-[46%] h-[82%] rounded-[18px] p-3 sm:p-3.5 origin-bottom shadow-[0_10px_24px_rgba(16,35,26,0.1)] ${card.bgMobile} ${card.hasBorder ? 'border border-[#10231A]/8' : ''}`;
+
+        const titleClass = isWide
+          ? 'block font-display font-semibold text-[clamp(14px,1.4vw,19px)] leading-[1.12] tracking-[-0.02em] text-[#10231A]'
+          : 'block font-display font-semibold text-[13px] sm:text-[15px] leading-[1.14] tracking-[-0.015em] text-[#10231A]';
+
+        return (
+          <div
+            key={card.id}
+            data-deck-card={card.id}
+            data-deck-slot={slot}
+            data-deck-front={isFront ? 'true' : undefined}
+            className={`absolute left-0 top-0 text-left flex flex-col justify-between overflow-hidden will-change-transform ${MOTION_CONVENTION_CLASS} ${cardBoxClass}`}
+            style={{
+              transform,
+              zIndex,
+              transition,
+              opacity: isLifting ? 0.96 : 1,
+            }}
+          >
+            <span className={titleClass}>{card.title}</span>
+            <span
+              className="block w-6 h-[2px] rounded-full bg-[#10231A]/18"
+              data-card-rule="true"
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+};
 
 interface IntroCardProps {
   /** Jump down to the first topic in the feed */
@@ -35,7 +193,7 @@ interface IntroCardProps {
 
 /**
  * Onboarding / Intro Card: rendered as the first slide of the feed or inside
- * the on-demand Help overlay. Showcases the fanned card deck motif, Riffle
+ * the on-demand Help overlay. Showcases the shuffling card deck motif, Riffle
  * dictionary lockup, core mechanics, and primary CTA.
  */
 export const IntroCard: React.FC<IntroCardProps> = ({
@@ -48,50 +206,6 @@ export const IntroCard: React.FC<IntroCardProps> = ({
   const { isWide, isTabletPortrait, isCoarsePointer } = useLayoutMode();
 
   if (isWide || isTabletPortrait) {
-    const fanCards = (
-      <div
-        className="relative shrink-0 w-[360px] h-[250px]"
-        aria-hidden="true"
-      >
-        {/* Card 1: Sage */}
-        <div
-          className="absolute left-[7.14%] top-[28.85%] w-[35.71%] h-[52.31%] rounded-[24px] bg-[#8CCB9F] shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left overflow-hidden"
-          style={{ transform: 'rotate(-18deg)' }}
-        >
-          <FanRibs tone="dark" />
-        </div>
-
-        {/* Card 2: Mint */}
-        <div
-          className="absolute left-[23.21%] top-[19.23%] w-[35.71%] h-[52.31%] rounded-[24px] bg-[#CFE8D5] shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left overflow-hidden"
-          style={{ transform: 'rotate(-5deg)' }}
-        >
-          <FanRibs tone="dark" />
-        </div>
-
-        {/* Card 3: Lime */}
-        <div
-          className="absolute left-[40.18%] top-[17.31%] w-[35.71%] h-[52.31%] rounded-[24px] bg-[#C6F04A] shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left overflow-hidden"
-          style={{ transform: 'rotate(8deg)' }}
-        >
-          <FanRibs tone="dark" />
-        </div>
-
-        {/* Card 4: White */}
-        <div
-          className="absolute left-[56.25%] top-[23.08%] w-[35.71%] h-[52.31%] rounded-[24px] bg-white shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left flex flex-col overflow-hidden"
-          style={{ transform: 'rotate(21deg)' }}
-        >
-          <span className="block font-mono font-medium text-[11px] leading-[1.35] tracking-[0.12em] uppercase text-[#5B6B61] mb-2">
-            Your next find
-          </span>
-          <span className="block font-display font-semibold text-[clamp(15px,1.8vw,26px)] leading-[1.08] tracking-[-0.02em] text-[#10231A]">
-            The Roman Empire Auction
-          </span>
-        </div>
-      </div>
-    );
-
     return (
       <section
         className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE] flex flex-col select-none"
@@ -100,7 +214,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
         }}
       >
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar max-w-[760px] mx-auto w-full flex flex-col items-center justify-center gap-6 px-6 py-8">
-          {fanCards}
+          <ShufflingDeck variant="wide" />
 
           {/* Wordmark, Definition, Gestures, CTA */}
           <div className="w-full flex flex-col gap-3.5">
@@ -214,54 +328,8 @@ export const IntroCard: React.FC<IntroCardProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col justify-between px-6 sm:px-8 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] max-w-xl mx-auto w-full">
         {/* Top Hero: Fanned Deck + Wordmark + Definition */}
         <div className="flex flex-col items-center text-center">
-          {/* Fanned 4-Card Deck Illustration */}
-          <div
-            className="relative w-[216px] sm:w-[264px] h-[152px] sm:h-[192px] mb-3 sm:mb-5 shrink-0"
-            aria-hidden="true"
-          >
-            {/* Card 1: Back-most sage green */}
-            <div
-              className="absolute left-[15px] top-[14px] w-[102px] sm:w-[122px] h-[122px] sm:h-[154px] rounded-[18px] bg-[#95CDA8] shadow-[0_8px_20px_rgba(16,35,26,0.08)] p-3.5 text-left origin-bottom"
-              style={{ transform: 'rotate(-16deg)' }}
-            >
-              <FanRibs tone="dark" />
-            </div>
-
-            {/* Card 2: Mint */}
-            <div
-              className="absolute left-[39px] top-[9px] w-[102px] sm:w-[122px] h-[122px] sm:h-[154px] rounded-[18px] bg-[#CFE8D5] shadow-[0_8px_20px_rgba(16,35,26,0.09)] p-3.5 text-left origin-bottom"
-              style={{ transform: 'rotate(-6.5deg)' }}
-            >
-              <FanRibs tone="dark" />
-            </div>
-
-            {/* Card 3: Lime */}
-            <div
-              className="absolute left-[63px] top-[7px] w-[102px] sm:w-[122px] h-[122px] sm:h-[154px] rounded-[18px] bg-[#C6F04A] shadow-[0_10px_22px_rgba(16,35,26,0.1)] p-3.5 text-left origin-bottom"
-              style={{ transform: 'rotate(4deg)' }}
-            >
-              <FanRibs tone="dark" />
-            </div>
-
-            {/* Card 4: Front-most Paper / White card */}
-            <div
-              className="absolute left-[87px] top-[11px] w-[106px] sm:w-[126px] h-[126px] sm:h-[158px] rounded-[18px] bg-[#FDFCF9] border border-[#10231A]/6 shadow-[0_12px_28px_rgba(16,35,26,0.12)] p-3.5 sm:p-4 text-left origin-bottom flex flex-col"
-              style={{ transform: 'rotate(14deg)' }}
-            >
-              <span className="block font-mono font-medium text-[11px] leading-[1.3] tracking-[0.14em] uppercase text-[#5B6B61] mb-2">
-                Your Next
-                <br />
-                Find
-              </span>
-              <span className="block font-display font-semibold text-[16px] sm:text-[17px] leading-[1.12] tracking-tight text-[#10231A]">
-                The Roman
-                <br />
-                Empire
-                <br />
-                Auction
-              </span>
-            </div>
-          </div>
+          {/* Shuffling 4-Card Deck Illustration */}
+          <ShufflingDeck variant="mobile" />
 
           {/* Wordmark */}
           <h1 className="text-[40px] sm:text-[50px] font-display font-bold tracking-tight text-[#10231A] leading-none">

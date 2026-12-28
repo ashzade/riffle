@@ -227,11 +227,11 @@
   },
   {
     "id": 29,
-    "desc": "the fan puts a real label back where the next card covers it",
+    "desc": "the fan renders a sub-floor label inside the shuffling deck",
     "file": "src/components/cards/IntroCard.tsx",
-    "old": "<FanRibs tone=\"dark\" />",
-    "new": "<span className=\"block font-mono font-medium text-[9.5px] uppercase\">Ancient Engine</span>",
-    "pattern": "carries decoration, not text",
+    "old": "<span className={titleClass}>{card.title}</span>",
+    "new": "<span className=\"block font-mono font-medium text-[9.5px] uppercase\">{card.title}</span>",
+    "pattern": "distinct topic names",
     "test_file": "tests/legibilityFloor.test.ts"
   },
   {
