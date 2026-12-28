@@ -72,6 +72,7 @@ import {
   getMediaGapIntervalMs,
   getPoolSafetySweepMs,
   isMediaChapterMediaEnabled,
+  isVideosEnabled,
 } from './server/mediaConfig.js';
 import { resolveArchiveTopicId } from './server/chapterExtraction.js';
 import {
@@ -87,6 +88,7 @@ import { getCachedMedia, setCachedMedia, startCacheEviction, MAX_IMAGE_BYTES, MA
 import { summarizeSourceOutcomes } from './server/sourceOutcomes.js';
 import { recordSignal } from './server/mediaIndex.js';
 import { extractMediaKeys } from './src/utils/mediaIdentity.js';
+import { stripVideoToStill } from './src/utils/mediaSlots.js';
 import type { MediaSignalEvent, RiffleCard } from './server/types.js';
 import { logMediaReport } from './server/mediaReportLog.js';
 import {
@@ -927,6 +929,10 @@ async function startServer() {
   // API Route: Video streaming proxy supporting HTTP Range requests (HTTP 206 Partial Content)
   // for Wikimedia Commons & NASA video files without CORS or Range header blocks
   app.get('/api/proxy-video', proxyLimiter, async (req, res) => {
+    if (!isVideosEnabled()) {
+      res.status(410).send('Videos are currently disabled');
+      return;
+    }
     const rawUrl = req.query.url as string;
     if (!rawUrl) {
       res.status(400).send('Missing url parameter');
@@ -1191,9 +1197,15 @@ async function startServer() {
       // chapter CTA. (Absent = the initial deck covers the article.)
       // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): stamp 3–5
       // resolved, valid, non-retired related topics for the end-of-deck list.
-      feedResult.cards = feedResult.cards.map((card) =>
-        withRelatedTopics(withChapterMetadata(card))
-      );
+      const videosEnabled = isVideosEnabled();
+      feedResult.cards = feedResult.cards.map((card) => {
+        const enriched = withRelatedTopics(withChapterMetadata(card));
+        if (videosEnabled) return enriched;
+        return {
+          ...stripVideoToStill(enriched),
+          facts: (enriched.facts || []).map((fact) => stripVideoToStill(fact)),
+        };
+      });
 
       res.setHeader('Content-Type', 'application/json');
       res.json(feedResult);
@@ -1228,14 +1240,18 @@ async function startServer() {
         await ensureChaptersForTopic(topicId);
       }
 
-      const chapters = archive.getTopicChapters(topicId, afterIndex, limit).map((ch) => ({
-        chapterIndex: ch.chapterIndex,
-        sectionTitle: ch.sectionTitle,
-        passages: ch.passages,
-        mediaUrl: ch.mediaUrl,
-        mediaType: ch.mediaType as 'video' | 'image' | 'text_dominant' | null,
-        mediaAttribution: ch.mediaAttribution,
-      }));
+      const videosEnabled = isVideosEnabled();
+      const chapters = archive.getTopicChapters(topicId, afterIndex, limit).map((ch) => {
+        const hideVideo = !videosEnabled && ch.mediaType === 'video';
+        return {
+          chapterIndex: ch.chapterIndex,
+          sectionTitle: ch.sectionTitle,
+          passages: ch.passages,
+          mediaUrl: hideVideo ? null : ch.mediaUrl,
+          mediaType: (hideVideo ? null : ch.mediaType) as 'video' | 'image' | 'text_dominant' | null,
+          mediaAttribution: hideVideo ? null : ch.mediaAttribution,
+        };
+      });
       const lastIndex = chapters.length > 0 ? chapters[chapters.length - 1].chapterIndex : afterIndex;
       const hasMore = archive.getTopicChapterCount(topicId, lastIndex) > 0;
 

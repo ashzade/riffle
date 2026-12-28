@@ -31,6 +31,7 @@ export interface MediaFlags {
   adapters: boolean;
   proxyCache: boolean;
   learningLoop: boolean;
+  videos: boolean;
 }
 
 export interface ScoringWeights {
@@ -99,7 +100,17 @@ export function getMediaFlags(): MediaFlags {
     adapters: readBoolEnv('MEDIA_FLAG_ADAPTERS', true),
     proxyCache: readBoolEnv('MEDIA_FLAG_PROXY_CACHE', true),
     learningLoop: readBoolEnv('MEDIA_FLAG_LEARNING_LOOP', true),
+    videos: readBoolEnv('MEDIA_FLAG_VIDEOS', false),
   };
+}
+
+/**
+ * Global video kill switch (MEDIA_FLAG_VIDEOS). Off by default while video
+ * quality is poor and `/api/proxy-video` drives container memory pressure.
+ * Set `MEDIA_FLAG_VIDEOS=true` to re-enable video resolution, serving, and proxying.
+ */
+export function isVideosEnabled(): boolean {
+  return readBoolEnv('MEDIA_FLAG_VIDEOS', false);
 }
 
 /**

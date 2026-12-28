@@ -15,6 +15,7 @@ import {
 } from '../../services/mediaSuppression';
 import { getFeedConfig } from '../../config/feedConfig';
 import { extractMediaKeys, isVideoFileUrl } from '../../utils/mediaIdentity';
+import { isClientVideosEnabled } from '../../utils/mediaSlots';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
 import { DisputeLabel } from '../DisputeLabel';
@@ -136,7 +137,13 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   // runtime (dead video + poster), fall back to the topic's image — the lead
   // image, or the first image on a fact card. Mode B (text-only) renders only
   // when the topic has no usable image at all.
-  const hasOwnMediaSource = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
+  const hasOwnMediaSource = isClientVideosEnabled()
+    ? Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl)
+    : Boolean(
+        (card.mediaUrl && !isVideoFileUrl(card.mediaUrl)) ||
+          (card.videoThumbnailUrl && !isVideoFileUrl(card.videoThumbnailUrl)) ||
+          card.youtubeVideoId
+      );
   const ownMediaUsable =
     hasOwnMediaSource && card.mediaType !== 'text_dominant' && !mediaFailed;
 

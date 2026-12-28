@@ -268,14 +268,21 @@ test('hook: a video candidate clearing the preference floor wins over the lead i
     )
   );
 
-  const card = await fetchWikipediaCard(title, 'SCIENTIFIC_PHENOMENON', 'Science', metaFor(title));
+  const prevVideos = process.env.MEDIA_FLAG_VIDEOS;
+  process.env.MEDIA_FLAG_VIDEOS = 'true';
+  try {
+    const card = await fetchWikipediaCard(title, 'SCIENTIFIC_PHENOMENON', 'Science', metaFor(title));
 
-  assert.ok(card, 'the fixture article must clear the pipeline and produce a card');
-  assert.equal(card.mediaType, 'video', 'a floor-clearing video beats every image (video-first)');
-  assert.equal(card.videoUrl, video.url);
-  assert.equal(card.videoThumbnailUrl, video.thumburl, 'the poster travels with the video');
-  assert.equal(card.imageUrl, video.thumburl, 'the hook image slot holds the poster, not the lead image');
-  assert.notEqual(card.imageUrl, 'https://upload.wikimedia.org/lead/mauveine-lead-b.jpg');
+    assert.ok(card, 'the fixture article must clear the pipeline and produce a card');
+    assert.equal(card.mediaType, 'video', 'a floor-clearing video beats every image (video-first)');
+    assert.equal(card.videoUrl, video.url);
+    assert.equal(card.videoThumbnailUrl, video.thumburl, 'the poster travels with the video');
+    assert.equal(card.imageUrl, video.thumburl, 'the hook image slot holds the poster, not the lead image');
+    assert.notEqual(card.imageUrl, 'https://upload.wikimedia.org/lead/mauveine-lead-b.jpg');
+  } finally {
+    if (prevVideos === undefined) delete process.env.MEDIA_FLAG_VIDEOS;
+    else process.env.MEDIA_FLAG_VIDEOS = prevVideos;
+  }
 });
 
 // ---------------------------------------------------------------------------

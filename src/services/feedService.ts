@@ -10,7 +10,7 @@ import {
 import type { TopicFilter } from './topicPrefs';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyTextOnlyFallback } from '../utils/mediaCadence';
-import { normalizeMediaSlots } from '../utils/mediaSlots';
+import { isClientVideosEnabled, normalizeMediaSlots, stripVideoToStill } from '../utils/mediaSlots';
 import { modularizeTopicCards, hasContentOverlap } from '../utils/sentenceChunk';
 import { cleanChapterTitle, type DeckCard } from '../utils/cardFlow';
 import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards, MIN_FACT_CARDS, MAX_FACT_CARDS } from '../utils/topicDeck';
@@ -453,8 +453,10 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
   // by its thumbnail) becomes the poster/embed it should have been, so the hook
   // never mounts a <video> that cannot play and then has no poster to fall back
   // to. See src/utils/mediaSlots.ts.
+  const videosEnabled = isClientVideosEnabled();
+  const hookNormalized = normalizeMediaSlots(hookCardBase);
   const hookCard: FeedCard = applyTextOnlyFallback([
-    normalizeMediaSlots(hookCardBase),
+    videosEnabled ? hookNormalized : stripVideoToStill(hookNormalized),
   ])[0];
 
   // Facts cards for horizontal swiping (Cards 1..N) with citations stripped.
@@ -471,7 +473,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
       const chapterTitle =
         cleanChapterTitle(fact.sourceSection, card.title) ??
         cleanChapterTitle(fact.title, card.title);
-      return normalizeMediaSlots({
+      const factNormalized = normalizeMediaSlots({
         id: fact.id || `${card.id}_fact_${idx + 1}`,
         topicId: `topic_${card.id}`,
         topicSlug: slug,
@@ -513,6 +515,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
         articleWordCount: 3400,
         internalLinksDegree: 42,
       });
+      return videosEnabled ? factNormalized : stripVideoToStill(factNormalized);
     })
     .filter((factCard) => {
       // No repetition within a topic: drop any fact that restates the hook

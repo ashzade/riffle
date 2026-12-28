@@ -14,6 +14,8 @@ import { WideCardFooter } from '../WideCardFooterControls';
 import { DisputeLabel } from '../DisputeLabel';
 import { ContentNoteTag } from './ContentNoteTag';
 import { formatAssociatedTopicLabel, formatFeedReasonLabel } from '../../utils/categoryCadence';
+import { isVideoFileUrl } from '../../utils/mediaIdentity';
+import { isClientVideosEnabled } from '../../utils/mediaSlots';
 
 interface StatementTwistCardProps {
   card: FeedCard;
@@ -89,7 +91,13 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   };
 
   // Determine whether this slide is Mode A (Media) or Mode B (Text-Only)
-  const hasMediaSource = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
+  const hasMediaSource = isClientVideosEnabled()
+    ? Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl)
+    : Boolean(
+        (card.mediaUrl && !isVideoFileUrl(card.mediaUrl)) ||
+          (card.videoThumbnailUrl && !isVideoFileUrl(card.videoThumbnailUrl)) ||
+          card.youtubeVideoId
+      );
   const isMediaMode = hasMediaSource && card.mediaType !== 'text_dominant' && !suppressMedia && !mediaFailed;
 
   // Topic/dispute badge pinned top-left across all card types, sized to match the bookmarks menu button (h-11 / md:h-9).

@@ -346,70 +346,84 @@ test('applyIndexedReplacementToCard returns null when the only asset is the dead
 });
 
 test('applyIndexedReplacementToCard applies a video asset with poster and embed id', () => {
-  const topic = { title: 'Indexed Clip Topic', category: 'Historical enigmas', clean: 'Indexed Clip Topic', tokens: [], aliases: [] };
-  const clipUrl = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/6/66/Clip.webm/660px-Clip.webm.webm';
-  const posterUrl = 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/ClipPoster.jpg/640px-ClipPoster.jpg';
-  recordResolution(topic, {
-    source: 'youtube',
-    tier: 3,
-    kind: 'video',
-    url: clipUrl,
-    thumbnailUrl: posterUrl,
-    youtubeVideoId: 'abcDEF12345',
-    // R1 (media-video-policy.md): the index read path skips stored videos
-    // without a known, at-cap duration — the fixture must declare one.
-    durationSec: 45,
-    title: 'Archive clip',
-    license: 'CC BY 2.0',
-    attribution: 'Some Uploader',
-    features: { relevance: 0.8, quality: 0.8, visual: 0.8 },
-    provenance: { query: 'Indexed Clip Topic', rung: 3, rank: 1 },
-    keys: ['yt:abcDEF12345'],
-  }, 0.7);
-  recordSignal({ assetKey: 'yt:abcDEF12345', type: 'media_view', dwellMs: 100 }, ['yt:abcDEF12345']);
-
-  const card = makeCard('idx-3', 'Indexed Clip Topic');
-  const resolved = applyIndexedReplacementToCard(card, 'https://example.com/dead.mp4');
-
-  assert.ok(resolved);
-  assert.equal(card.mediaType, 'video');
-  assert.equal(card.videoUrl, clipUrl);
-  // A YouTube asset is indexed by its thumbnail: the image slot gets the
-  // poster, not the clip.
-  assert.equal(card.imageUrl, posterUrl);
-  assert.equal(card.youtubeVideoId, 'abcDEF12345');
-});
-
-test('index read path skips stored videos failing the duration cap; images fail open (e11s01-10)', () => {
-  const seedVideo = (topicTitle: string, videoId: string, durationSec?: number): void => {
-    const topic = { title: topicTitle, category: 'Historical enigmas', clean: topicTitle, tokens: [], aliases: [] };
+  const prev = process.env.MEDIA_FLAG_VIDEOS;
+  process.env.MEDIA_FLAG_VIDEOS = 'true';
+  try {
+    const topic = { title: 'Indexed Clip Topic', category: 'Historical enigmas', clean: 'Indexed Clip Topic', tokens: [], aliases: [] };
+    const clipUrl = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/6/66/Clip.webm/660px-Clip.webm.webm';
+    const posterUrl = 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/ClipPoster.jpg/640px-ClipPoster.jpg';
     recordResolution(topic, {
       source: 'youtube',
       tier: 3,
       kind: 'video',
-      url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-      thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-      youtubeVideoId: videoId,
-      ...(durationSec !== undefined ? { durationSec } : {}),
-      title: 'Indexed clip',
+      url: clipUrl,
+      thumbnailUrl: posterUrl,
+      youtubeVideoId: 'abcDEF12345',
+      // R1 (media-video-policy.md): the index read path skips stored videos
+      // without a known, at-cap duration — the fixture must declare one.
+      durationSec: 45,
+      title: 'Archive clip',
       license: 'CC BY 2.0',
       attribution: 'Some Uploader',
       features: { relevance: 0.8, quality: 0.8, visual: 0.8 },
-      provenance: { query: topicTitle, rung: 1, rank: 1 },
-      keys: [`yt:${videoId}`],
-    }, 0.9);
-    recordSignal({ assetKey: `yt:${videoId}`, type: 'media_view', dwellMs: 100 }, [`yt:${videoId}`]);
-  };
-  seedVideo('Overcap Video Topic', 'capvid000001', 900);
-  seedVideo('Unknown Video Topic', 'unkvid0000001');
-  seedVideo('Good Video Topic', 'goodvid000001', 45);
+      provenance: { query: 'Indexed Clip Topic', rung: 3, rank: 1 },
+      keys: ['yt:abcDEF12345'],
+    }, 0.7);
+    recordSignal({ assetKey: 'yt:abcDEF12345', type: 'media_view', dwellMs: 100 }, ['yt:abcDEF12345']);
 
-  const replace = (title: string) =>
-    applyIndexedReplacementToCard(makeCard(`dur-${title}`, title), `https://example.com/dead-${title.replace(/ /g, '-')}.mp4`);
+    const card = makeCard('idx-3', 'Indexed Clip Topic');
+    const resolved = applyIndexedReplacementToCard(card, 'https://example.com/dead.mp4');
 
-  assert.equal(replace('Overcap Video Topic'), null, 'stored 900s video fails the 600s cap');
-  assert.equal(replace('Unknown Video Topic'), null, 'stored video without duration is rejected (strict R1)');
-  const good = replace('Good Video Topic');
-  assert.ok(good, 'stored 45s video is served');
-  assert.equal(good!.youtubeVideoId, 'goodvid000001');
+    assert.ok(resolved);
+    assert.equal(card.mediaType, 'video');
+    assert.equal(card.videoUrl, clipUrl);
+    // A YouTube asset is indexed by its thumbnail: the image slot gets the
+    // poster, not the clip.
+    assert.equal(card.imageUrl, posterUrl);
+    assert.equal(card.youtubeVideoId, 'abcDEF12345');
+  } finally {
+    if (prev === undefined) delete process.env.MEDIA_FLAG_VIDEOS;
+    else process.env.MEDIA_FLAG_VIDEOS = prev;
+  }
+});
+
+test('index read path skips stored videos failing the duration cap; images fail open (e11s01-10)', () => {
+  const prev = process.env.MEDIA_FLAG_VIDEOS;
+  process.env.MEDIA_FLAG_VIDEOS = 'true';
+  try {
+    const seedVideo = (topicTitle: string, videoId: string, durationSec?: number): void => {
+      const topic = { title: topicTitle, category: 'Historical enigmas', clean: topicTitle, tokens: [], aliases: [] };
+      recordResolution(topic, {
+        source: 'youtube',
+        tier: 3,
+        kind: 'video',
+        url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        youtubeVideoId: videoId,
+        ...(durationSec !== undefined ? { durationSec } : {}),
+        title: 'Indexed clip',
+        license: 'CC BY 2.0',
+        attribution: 'Some Uploader',
+        features: { relevance: 0.8, quality: 0.8, visual: 0.8 },
+        provenance: { query: topicTitle, rung: 1, rank: 1 },
+        keys: [`yt:${videoId}`],
+      }, 0.9);
+      recordSignal({ assetKey: `yt:${videoId}`, type: 'media_view', dwellMs: 100 }, [`yt:${videoId}`]);
+    };
+    seedVideo('Overcap Video Topic', 'capvid000001', 900);
+    seedVideo('Unknown Video Topic', 'unkvid0000001');
+    seedVideo('Good Video Topic', 'goodvid000001', 45);
+
+    const replace = (title: string) =>
+      applyIndexedReplacementToCard(makeCard(`dur-${title}`, title), `https://example.com/dead-${title.replace(/ /g, '-')}.mp4`);
+
+    assert.equal(replace('Overcap Video Topic'), null, 'stored 900s video fails the 600s cap');
+    assert.equal(replace('Unknown Video Topic'), null, 'stored video without duration is rejected (strict R1)');
+    const good = replace('Good Video Topic');
+    assert.ok(good, 'stored 45s video is served');
+    assert.equal(good!.youtubeVideoId, 'goodvid000001');
+  } finally {
+    if (prev === undefined) delete process.env.MEDIA_FLAG_VIDEOS;
+    else process.env.MEDIA_FLAG_VIDEOS = prev;
+  }
 });

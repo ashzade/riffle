@@ -10,10 +10,10 @@ import {
   TopicProfile,
 } from './types.js';
 import { getFailedUrls } from './mediaFailureLog.js';
-import { getMediaGoodEnoughThreshold } from './mediaConfig.js';
+import { getMediaGoodEnoughThreshold, isVideosEnabled } from './mediaConfig.js';
 import { isMediaReported } from './reportedMediaStore.js';
 import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
-import { normalizeMediaSlots } from '../src/utils/mediaSlots.js';
+import { normalizeMediaSlots, stripVideoToStill } from '../src/utils/mediaSlots.js';
 import { LOG_DIR } from './paths.js';
 import { normalizeTopic, fetchWikipediaAliases } from './mediaQuery.js';
 import {
@@ -386,6 +386,10 @@ export async function resolveMediaForCard(
   opts: ResolveOptions = {}
 ): Promise<ResolvedMedia> {
   const mode: ResolveMode = opts.mode ?? 'ingest';
+  const videosEnabled = isVideosEnabled();
+  const effectiveOpts: ResolveOptions = videosEnabled
+    ? opts
+    : { ...opts, kinds: ['image'] };
   const t0 = Date.now();
   const deadUrls = getFailedUrls();
   const isDead = (u?: string | null): boolean => isMediaDeadOrReported(u, deadUrls);
@@ -410,7 +414,8 @@ export async function resolveMediaForCard(
     // poster, not a clip. YouTube assets are indexed by their thumbnail, so the
     // asset-index / candidate paths can hand back `videoUrl = …/hqdefault.jpg`
     // (and drop the video id) — a card the viewer can never play.
-    const result = normalizeMediaSlots(resolved);
+    const normalized = normalizeMediaSlots(resolved);
+    const result = videosEnabled ? normalized : stripVideoToStill(normalized);
     trace.outcome = result.mediaType;
     trace.finalTier = result.mediaTier;
     trace.finalSource = result.mediaSource;
@@ -447,7 +452,7 @@ export async function resolveMediaForCard(
     // Phase 4: optional ambient looping clip for text-dominant cards
     // (Pexels — decorative only, flagged; open decision answered "if
     // relevant, yes").
-    if ((process.env.MEDIA_FLAG_AMBIENT_BG ?? 'false').toLowerCase() !== 'false' && pexelsAdapter) {
+    if (videosEnabled && (process.env.MEDIA_FLAG_AMBIENT_BG ?? 'false').toLowerCase() !== 'false' && pexelsAdapter) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 4000);
@@ -478,20 +483,21 @@ export async function resolveMediaForCard(
   // GA: the key includes the resolution options that change the result (kinds
   // requested, mode, exclude list, pacing) so two callers asking for the same
   // title under different constraints don't share a wrong cached slot set.
-  const kindsKey = (opts.kinds || []).slice().sort().join(',');
-  const excludeKey = (opts.excludeKeys || []).slice().sort().join(',');
+  const kindsKey = (effectiveOpts.kinds || []).slice().sort().join(',');
+  const excludeKey = (effectiveOpts.excludeKeys || []).slice().sort().join(',');
   const mediaCacheKey = [
     title.trim().toLowerCase(),
     category.trim().toLowerCase(),
     fallbackImageUrl || '',
     kindsKey,
-    opts.mode ?? '',
-    opts.youtubePriority ?? '',
+    videosEnabled ? 'v1' : 'v0',
+    effectiveOpts.mode ?? '',
+    effectiveOpts.youtubePriority ?? '',
     excludeKey,
     // Seed sets differ per article; fingerprint them so a seeded ingest run
     // never reuses a non-seeded (or other-article) cached resolution.
-    opts.seedCandidates?.length
-      ? `${opts.seedCandidates.length}:${opts.seedCandidates[0]?.url ?? ''}`
+    effectiveOpts.seedCandidates?.length
+      ? `${effectiveOpts.seedCandidates.length}:${effectiveOpts.seedCandidates[0]?.url ?? ''}`
       : '',
   ].join('\u0000');
   const cachedMedia = resolvedMediaCache.get(mediaCacheKey);
@@ -505,7 +511,8 @@ export async function resolveMediaForCard(
   const cacheAndReturn = (raw: ResolvedMedia): ResolvedMedia => {
     // Cache the normalized shape: a cache hit returns straight to the caller,
     // past `finish`.
-    const resolved = normalizeMediaSlots(raw);
+    const normalized = normalizeMediaSlots(raw);
+    const resolved = videosEnabled ? normalized : stripVideoToStill(normalized);
     // Phase 1.3: a result whose trace contains a timeout or error is NOT
     // cached, so the next attempt re-runs the flaky source.
     const hadFlakySource = trace.steps.some((s) => s.status === 'timeout' || s.status === 'error');
@@ -517,7 +524,8 @@ export async function resolveMediaForCard(
   };
 
   // 3. High-confidence verified topic match (manual override).
-  for (const item of Object.values(VERIFIED_TOPIC_VIDEOS)) {
+  if (videosEnabled) {
+    for (const item of Object.values(VERIFIED_TOPIC_VIDEOS)) {
     if (item.keywords.some((kw) => lowerTitle.includes(kw))) {
       if (isDead(item.thumbnailUrl) || isDead(item.videoUrl)) continue;
       if (classifyUnsafeMedia({ url: item.videoUrl, description: item.caption, topicTitle: title, sensitiveSubject: opts.sensitiveSubject })) {
@@ -536,6 +544,7 @@ export async function resolveMediaForCard(
       return finish(resolved);
     }
   }
+  }
 
   // Alias + entity lookups run in parallel with the cheap fan-out; the entity
   // result is used for the index key and (next time) for routing.
@@ -550,6 +559,7 @@ export async function resolveMediaForCard(
   );
   if (
     indexed &&
+    (videosEnabled || indexed.kind !== 'video') &&
     !classifyUnsafeMedia({
       url: indexed.url,
       title: indexed.title,
@@ -601,7 +611,7 @@ export async function resolveMediaForCard(
       pushStep(trace, { tier: 4, source: 'article_gallery', status: 'hit', candidates: opts.seedCandidates.length, rejected: [], ms: 0 });
     }
     return filterUnjudgedVideos(
-      dropExcluded(gateAndScore(rawCandidates, profile, { deadUrls, topicTitle: title, sensitiveSubject: opts.sensitiveSubject }), opts),
+      dropExcluded(gateAndScore(rawCandidates, profile, { deadUrls, topicTitle: title, sensitiveSubject: opts.sensitiveSubject }), effectiveOpts),
       profile
     );
   };
@@ -611,14 +621,14 @@ export async function resolveMediaForCard(
     return results;
   };
   const goodEnough = mediaGoodEnough();
-  const videoFirst = isVideoFirstEnabled();
+  const videoFirst = videosEnabled && isVideoFirstEnabled();
   const stageWinner = (scored: GatedCandidate[]): GatedCandidate | undefined => {
     if (videoFirst) {
       const bv = scored.find((c) => c.kind === 'video');
       return bv !== undefined && bv.score >= videoPreferThreshold() ? bv : undefined;
     }
     const b = scored[0];
-    return b !== undefined && (b.score >= goodEnough || b.kind === 'video') ? b : undefined;
+    return b !== undefined && (b.score >= goodEnough || (videosEnabled && b.kind === 'video')) ? b : undefined;
   };
   const startFor = (c: GatedCandidate): number | undefined => (c.youtubeVideoId ? (c as unknown as YouTubeCandidate)._ytStart : undefined);
 
@@ -648,7 +658,7 @@ export async function resolveMediaForCard(
 
   // Stage 2: YouTube (search + curated) — consulted whenever Commons did
   // not clear the floor, even when a good Commons image exists.
-  if (!best) {
+  if (!best && videosEnabled) {
     const stage2: typeof adapters = [];
     if (youtubeSpendAllowed(mode, opts.youtubePriority)) {
       stage2.push(youtubeAdapter);
@@ -674,8 +684,8 @@ export async function resolveMediaForCard(
   if (!best) {
     const others = adapters.filter((a) => !['commons', 'youtube', 'youtube_curated', 'pixabay'].includes(a.id));
     const stage3: typeof adapters = [...others];
-    if (pixabaySpendAllowed(mode, opts.youtubePriority)) stage3.push(pixabayAdapter);
-    else pushStep(trace, { tier: 3, source: 'pixabay', status: 'skipped', candidates: 0, rejected: [rej('not_gated', 'selective spend')], ms: 0 });
+    if (videosEnabled && pixabaySpendAllowed(mode, opts.youtubePriority)) stage3.push(pixabayAdapter);
+    else pushStep(trace, { tier: 3, source: 'pixabay', status: 'skipped', candidates: 0, rejected: [rej('not_gated', videosEnabled ? 'selective spend' : 'videos disabled')], ms: 0 });
     if (stage3.length > 0) {
       const results = await runStage(stage3, 15000);
       const scored = await scoreStage(results);
@@ -701,7 +711,7 @@ export async function resolveMediaForCard(
     profile.depicts = entity.depicts;
   }
 
-  if (!best && videoFirst && pooled.length > 0) {
+  if (!best && (videoFirst || !videosEnabled) && pooled.length > 0) {
     // No stage cleared the floor: the best pooled candidate wins (it beats
     // the Commons best by construction when it comes from a later stage).
     best = pooled.reduce((a, b) => (b.score > a.score ? b : a), pooled[0]);
@@ -819,6 +829,10 @@ export async function searchMediaCandidates(
   limit = 8
 ): Promise<{ candidates: GatedCandidate[]; profile: TopicProfile; trace: ResolutionTrace }> {
   const mode: ResolveMode = opts.mode ?? 'ingest';
+  const videosEnabled = isVideosEnabled();
+  const effectiveOpts: ResolveOptions = videosEnabled
+    ? opts
+    : { ...opts, kinds: ['image'] };
   const t0 = Date.now();
   const deadUrls = getFailedUrls();
   const profile = buildTopicProfile(title, category, opts.contextText, opts);
@@ -876,7 +890,7 @@ export async function searchMediaCandidates(
   }
 
   // Optional expensive tier (only when the caller wants footage for this deck).
-  if (opts.includeExpensive) {
+  if (videosEnabled && opts.includeExpensive) {
     if (youtubeSpendAllowed(mode, opts.youtubePriority)) {
       results.push(
         await runAdapter(youtubeAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000)
@@ -900,7 +914,7 @@ export async function searchMediaCandidates(
           topicTitle: title,
           sensitiveSubject: opts.sensitiveSubject,
         }),
-        opts
+        effectiveOpts
       ),
       profile
     )

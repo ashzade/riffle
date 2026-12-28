@@ -21,6 +21,58 @@
  */
 import { extractYouTubeVideoId, isImageUrl, isVideoFileUrl } from './mediaIdentity';
 
+/**
+ * Client-side video kill switch (default off). Reads `VITE_VIDEOS_ENABLED`
+ * when running under Vite; returns `false` unless explicitly enabled.
+ */
+export function isClientVideosEnabled(): boolean {
+  try {
+    const raw = (import.meta as { env?: Record<string, string | undefined> })?.env?.VITE_VIDEOS_ENABLED;
+    if (raw === undefined || raw.trim() === '') return false;
+    const v = raw.trim().toLowerCase();
+    return v === '1' || v === 'true' || v === 'on' || v === 'yes';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Strip playable video slots (`videoUrl`, `youtubeVideoId`, `mediaType: 'video'`)
+ * down to the best available still poster image, or `text_dominant` if none exists.
+ * Returns the original object reference untouched when it carries no video data.
+ */
+export function stripVideoToStill<T extends MediaSlotFields>(card: T): T {
+  const hasVideo = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaType === 'video');
+  if (!hasVideo) return card;
+
+  const stillSlot = (u?: string): string | undefined =>
+    u && !isVideoFileUrl(u) ? u : undefined;
+  const ytId =
+    card.youtubeVideoId ||
+    (card.videoUrl ? extractYouTubeVideoId(card.videoUrl) : undefined);
+  const ytThumb = ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : undefined;
+  const still =
+    stillSlot(card.videoThumbnailUrl) ||
+    stillSlot(card.mediaUrl) ||
+    stillSlot(card.imageUrl) ||
+    ytThumb;
+
+  const next: T = {
+    ...card,
+    videoUrl: undefined,
+    youtubeVideoId: undefined,
+    videoThumbnailUrl: still,
+    mediaType: still ? 'image' : 'text_dominant',
+  };
+  if ('mediaUrl' in card || !('imageUrl' in card)) {
+    next.mediaUrl = still;
+  }
+  if ('imageUrl' in card) {
+    next.imageUrl = stillSlot(card.imageUrl) || still;
+  }
+  return next;
+}
+
 export interface MediaSlotFields {
   mediaType?: 'video' | 'image' | 'text_dominant' | string;
   mediaUrl?: string;

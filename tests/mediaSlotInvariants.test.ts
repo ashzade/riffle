@@ -239,34 +239,81 @@ test('a hook whose only still lives in imageUrl keeps its media', () => {
   assert.equal(brokenHook.mediaType, 'video');
 });
 
-test('the pool boundary cleans a stored card and its fact slides', () => {
-  const stored: RiffleCard = {
-    id: 'still-in-video-slot',
-    title: 'Somerton Man',
-    sourceUrl: 'https://en.wikipedia.org/wiki/Somerton_Man',
-    mediaType: 'video',
-    imageUrl: YT_STILL,
-    videoUrl: YT_STILL,
-    hookSection: { title: 'Somerton Man', rawText: 'A body was found on Somerton Beach in 1948.' },
-    metadata: { curationType: 'automatic', slotIndex: 0 },
-    facts: [
-      {
-        id: 'f1',
-        title: 'The cipher',
-        text: 'A scrap of paper carried five unbroken words.',
-        focusTag: 'FACT',
-        mediaType: 'video',
-        videoUrl: YT_STILL,
-      },
-    ],
-  };
+test('the pool boundary cleans a stored card and its fact slides (when videos enabled)', () => {
+  const prev = process.env.MEDIA_FLAG_VIDEOS;
+  process.env.MEDIA_FLAG_VIDEOS = 'true';
+  try {
+    const stored: RiffleCard = {
+      id: 'still-in-video-slot',
+      title: 'Somerton Man',
+      sourceUrl: 'https://en.wikipedia.org/wiki/Somerton_Man',
+      mediaType: 'video',
+      imageUrl: YT_STILL,
+      videoUrl: YT_STILL,
+      hookSection: { title: 'Somerton Man', rawText: 'A body was found on Somerton Beach in 1948.' },
+      metadata: { curationType: 'automatic', slotIndex: 0 },
+      facts: [
+        {
+          id: 'f1',
+          title: 'The cipher',
+          text: 'A scrap of paper carried five unbroken words.',
+          focusTag: 'FACT',
+          mediaType: 'video',
+          videoUrl: YT_STILL,
+        },
+      ],
+    };
 
-  const served = normalizeCardMediaSlots(stored);
-  assert.ok(!served.videoUrl || isVideoFileUrl(served.videoUrl), 'no still in the clip slot');
-  assert.equal(served.youtubeVideoId, 'DFsluDJMDwE');
-  assert.equal(served.videoThumbnailUrl, YT_STILL);
-  assert.equal(served.facts[0].videoUrl, undefined, 'fact slides are cleaned too');
-  assert.equal(served.facts[0].youtubeVideoId, 'DFsluDJMDwE');
+    const served = normalizeCardMediaSlots(stored);
+    assert.ok(!served.videoUrl || isVideoFileUrl(served.videoUrl), 'no still in the clip slot');
+    assert.equal(served.youtubeVideoId, 'DFsluDJMDwE');
+    assert.equal(served.videoThumbnailUrl, YT_STILL);
+    assert.equal(served.facts[0].videoUrl, undefined, 'fact slides are cleaned too');
+    assert.equal(served.facts[0].youtubeVideoId, 'DFsluDJMDwE');
+  } finally {
+    if (prev === undefined) delete process.env.MEDIA_FLAG_VIDEOS;
+    else process.env.MEDIA_FLAG_VIDEOS = prev;
+  }
+});
+
+test('the pool boundary strips videos to stills by default (MEDIA_FLAG_VIDEOS off)', () => {
+  const prev = process.env.MEDIA_FLAG_VIDEOS;
+  delete process.env.MEDIA_FLAG_VIDEOS;
+  try {
+    const stored: RiffleCard = {
+      id: 'video-disabled-default',
+      title: 'Antikythera Mechanism',
+      sourceUrl: 'https://en.wikipedia.org/wiki/Antikythera_mechanism',
+      mediaType: 'video',
+      imageUrl: YT_STILL,
+      videoUrl: WEBM,
+      videoThumbnailUrl: YT_STILL,
+      youtubeVideoId: 'DFsluDJMDwE',
+      hookSection: { title: 'Antikythera Mechanism', rawText: 'An ancient Greek analogue computer.' },
+      metadata: { curationType: 'automatic', slotIndex: 0 },
+      facts: [
+        {
+          id: 'f1',
+          title: 'Gears',
+          text: 'It contained over thirty bronze gears.',
+          focusTag: 'FACT',
+          mediaType: 'video',
+          videoUrl: WEBM,
+        },
+      ],
+    };
+
+    const served = normalizeCardMediaSlots(stored);
+    assert.equal(served.mediaType, 'image');
+    assert.equal(served.videoUrl, undefined);
+    assert.equal(served.youtubeVideoId, undefined);
+    assert.equal(served.imageUrl, YT_STILL);
+    assert.equal(served.facts[0].mediaType, 'text_dominant');
+    assert.equal(served.facts[0].videoUrl, undefined);
+  } finally {
+    if (prev === undefined) delete process.env.MEDIA_FLAG_VIDEOS;
+    else process.env.MEDIA_FLAG_VIDEOS = prev;
+  }
 });
 
 test('a clip URL is never a poster', () => {

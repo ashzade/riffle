@@ -13,7 +13,8 @@ import {
   isWikimediaUiArtifact,
   isWikimediaUiArtifactUrl,
 } from '../src/utils/mediaIdentity.js';
-import { normalizeMediaSlots, type MediaSlotFields } from '../src/utils/mediaSlots.js';
+import { normalizeMediaSlots, stripVideoToStill, type MediaSlotFields } from '../src/utils/mediaSlots.js';
+import { isVideosEnabled } from './mediaConfig.js';
 import {
   buildTakeaways,
   classifyArcStage,
@@ -2628,6 +2629,7 @@ export function applyIndexedReplacementToCard(card: RiffleCard, deadUrl: string)
     exclude
   );
   if (!asset) return null;
+  if (!isVideosEnabled() && asset.kind === 'video') return null;
 
   const isVideo = asset.kind === 'video';
   const resolved: ResolvedMedia = normalizeMediaSlots<MediaSlotFields & ResolvedMedia>({
@@ -3547,9 +3549,11 @@ export function setCardsInPoolForTesting(cards: RiffleCard[]): void {
  * the boundary instead of teaching every consumer about the bad shape.
  */
 export function normalizeCardMediaSlots(card: RiffleCard): RiffleCard {
+  const clean = (slot: RiffleCard | RiffleFact) =>
+    isVideosEnabled() ? normalizeMediaSlots(slot) : stripVideoToStill(normalizeMediaSlots(slot));
   return {
-    ...normalizeMediaSlots(card),
-    facts: (card.facts || []).map((fact) => normalizeMediaSlots(fact)),
+    ...(clean(card) as RiffleCard),
+    facts: (card.facts || []).map((fact) => clean(fact) as RiffleFact),
   };
 }
 

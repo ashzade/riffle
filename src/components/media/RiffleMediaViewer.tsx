@@ -25,6 +25,7 @@ import {
   unwrapProxyUrl,
 } from '../../utils/mediaIdentity';
 import { isLowResolutionImage, resolveMediaFitPolicy } from '../../utils/mediaFit';
+import { isClientVideosEnabled } from '../../utils/mediaSlots';
 
 export interface RiffleMediaViewerProps {
   card: FeedCard;
@@ -284,13 +285,19 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   const videoIsStill = Boolean(
     declaredVideoUrl && !isVideoFileUrl(declaredVideoUrl) && (isImageUrl(declaredVideoUrl) || stillEmbedId)
   );
+  const videosEnabled = isClientVideosEnabled();
   const youtubeVideoId = card.youtubeVideoId || stillEmbedId || undefined;
   // A clip URL can never render as an `<img>`, so it is never a poster.
   const posterSlot = (u?: string) => (u && !isVideoFileUrl(u) ? u : undefined);
+  const ytFallbackPoster =
+    !videosEnabled && youtubeVideoId
+      ? `https://i.ytimg.com/vi/${youtubeVideoId}/hqdefault.jpg`
+      : undefined;
   const cardPoster =
     posterSlot(card.videoThumbnailUrl) ||
     posterSlot(card.mediaUrl) ||
-    (videoIsStill ? declaredVideoUrl : undefined);
+    (videoIsStill ? declaredVideoUrl : undefined) ||
+    ytFallbackPoster;
   // No frame of its own — borrow the topic's lead image so the video moment
   // opens on editorial imagery, not a void, while the clip buffers.
   const rawPoster = cardPoster || posterSlot(topicLeadImage);
@@ -369,12 +376,12 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   const videoModeRef = useRef(false);
 
   const currentVideoSrc = React.useMemo(() => {
-    if (!card.videoUrl || videoIsStill) return null;
+    if (!videosEnabled || !card.videoUrl || videoIsStill) return null;
     if (usingProxy) {
       return `/api/proxy-video?url=${encodeURIComponent(card.videoUrl)}`;
     }
     return card.videoUrl;
-  }, [card.videoUrl, usingProxy, videoIsStill]);
+  }, [videosEnabled, card.videoUrl, usingProxy, videoIsStill]);
 
   /**
    * Memory management: a `<video>` element keeps a decoder instance, a byte
@@ -387,8 +394,8 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
    */
   const attachedVideoSrc = isActive ? currentVideoSrc : null;
 
-  const hasDirectVideo = Boolean(currentVideoSrc && !videoFailed);
-  const hasYouTubeVideo = Boolean(
+  const hasDirectVideo = videosEnabled && Boolean(currentVideoSrc && !videoFailed);
+  const hasYouTubeVideo = videosEnabled && Boolean(
     youtubeVideoId &&
     !hasDirectVideo &&
     !videoFailed &&

@@ -21,6 +21,9 @@ services:
       # no Gemini, no quota cost.
       - key: MEDIA_FLAG_SEMANTIC_JUDGE
         value: "true"
+      # Global video kill switch (default false in server/mediaConfig.ts).
+      - key: MEDIA_FLAG_VIDEOS
+        value: "false"
       # Google Analytics 4 measurement ID (build-time Vite var, ADR-0014).
       - key: VITE_GA_MEASUREMENT_ID
         value: G-MZD7P31MS9
