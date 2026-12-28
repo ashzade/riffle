@@ -356,9 +356,8 @@ test('renders the onboarding overlay: exact copy, dialog semantics, single centr
   // Exact copy per the story text spec — never paraphrased.
   assert.ok(html.includes('What pulls you down the rabbit hole?'), 'headline');
   assert.ok(html.includes('Pick a few topics. Riffle learns the rest as you flip.'), 'sub');
-  assert.ok(html.includes('STEP 2 OF 3'), 'progress chrome');
-  assert.ok(html.includes('Skip'), 'SKIP in the header row');
-  assert.ok(html.includes('aria-label="Skip topic selection"'));
+  assert.ok(!html.includes('STEP 2 OF 3'), 'progress chrome removed');
+  assert.ok(!html.includes('aria-label="Skip topic selection"'), 'Skip removed');
   // Dialog semantics.
   assert.ok(html.includes('role="dialog"'));
   assert.ok(html.includes('aria-modal="true"'));
@@ -379,11 +378,11 @@ test('renders the onboarding overlay: exact copy, dialog semantics, single centr
     const label = TOPIC_PICKER_SHORT_LABELS[g].replace(/&/g, '&amp;');
     assert.ok(html.includes(label), `label for ${g}`);
   }
-  // Nothing selected on a fresh open.
-  assert.ok(!html.includes('aria-pressed="true"'));
-  // Footer CTA stays ENABLED with zero picks (D8: zero groups ≡ no filter).
+  // All visible topics are selected by default on a fresh onboarding open.
+  assert.equal((html.match(/aria-pressed="true"/g) ?? []).length, NARRATIVE_GROUPS.length);
+  // Footer CTA stays ENABLED and omits the bottom Topics/Subtopics tally.
   assert.ok(html.includes('CONTINUE'));
-  assert.ok(html.includes('TOPICS'));
+  assert.ok(!html.includes('SUBTOPICS'), 'footer scope tally removed');
   assert.ok(!html.includes('disabled'), 'CONTINUE is never disabled');
 });
 
@@ -421,8 +420,8 @@ test('check circle is the sole select target; the card body opens refine instead
   // Every card carries exactly two buttons: the check circle (aria-pressed,
   // Select/Deselect label) and the body (opens refine). The whole card is
   // never a select target.
-  const circles = html.match(/aria-pressed="false"/g) ?? [];
-  assert.equal(circles.length, NARRATIVE_GROUPS.length, 'one check circle per card');
+  const circles = html.match(/aria-pressed="true"/g) ?? [];
+  assert.equal(circles.length, NARRATIVE_GROUPS.length, 'one selected check circle per card');
   assert.equal((html.match(/opens subtopic refine/g) ?? []).length, NARRATIVE_GROUPS.length);
   // ≥48px hit area on the check circle (h-12 w-12 = 48px).
   assert.ok(html.includes('h-12 w-12'), '48px check-circle hit area');
@@ -461,32 +460,22 @@ function renderWithViewport(
   }
 }
 
-test('md+ footer counter (ADR-0015): runtime scope, singular-aware, no PICKS suffix', () => {
-  // Zero selection.
-  const zero = renderWithViewport(1440, true);
-  assert.match(zero, /0\D*TOPICS\D*0\D*SUBTOPICS/, 'N TOPICS · M SUBTOPICS');
-  assert.ok(zero.includes('CONTINUE'), 'CTA present');
-  assert.ok(!zero.includes('PICKS'), 'the mobile PICKS suffix is dropped at md+');
-  // One ALL group: singular TOPIC + the FULL subtopic scope (ALL counts whole).
-  const one = renderWithViewport(768, true, { initialFilter: { groups: [HM] } });
-  assert.match(one, /1\D*TOPIC(?!S)/, 'singular TOPIC');
-  assert.match(one, new RegExp(`${HM_TOTAL}\\D*SUBTOPICS`), 'ALL group counts whole');
+test('md+ footer omits the Topics/Subtopics tally and keeps CONTINUE', () => {
+  const html = renderWithViewport(1440, true);
+  assert.ok(!html.includes('SUBTOPICS'), 'footer scope tally removed');
+  assert.ok(!html.includes('TOPICS'), 'footer topic tally removed');
+  assert.ok(html.includes('CONTINUE'), 'CTA present');
+  assert.ok(!html.includes('PICKS'), 'the mobile PICKS suffix is dropped at md+');
+  assert.ok(html.includes('justify-end'), 'CTA right-aligned without the tally');
 });
 
-test('phone footer (ADR-0015 addendum): scope tally above a full-width CTA — no PICKS suffix', () => {
-  // A real phone (matchMedia present, md query false) keeps the phone branch.
+test('phone footer omits the scope tally and keeps a full-width CTA', () => {
   const html = renderWithViewport(375, false);
-  // The tally carries the counts (runtime-derived, singular-aware):
-  // "0 TOPICS · 0 SUBTOPICS". \D* absorbs React's <!-- --> text separators.
-  assert.match(html, /0\D*TOPICS?\D*·\D*0\D*SUBTOPICS/, 'scope tally above the CTA');
-  // DOM order: the tally sits ABOVE the CTA row (the mockup's stack).
-  assert.ok(html.indexOf('SUBTOPICS') < html.indexOf('CONTINUE'), 'tally above the CTA');
-  // The "· N PICKS" suffix is retired — the tally carries the counts.
+  assert.ok(!html.includes('SUBTOPICS'), 'footer scope tally removed');
+  assert.ok(!html.includes('TOPICS'), 'footer topic tally removed');
   assert.ok(!html.includes('PICKS'), 'the "· N PICKS" suffix is retired');
-  // CONTINUE fills the row — full-width CTA per the phone mockup.
   assert.ok(html.includes('CONTINUE'), 'CTA present');
   assert.ok(html.includes('flex-1 cursor-pointer rounded-xl'), 'full-width CTA');
-  // No hairline divider on the phone footer (that is the md+ pattern).
   assert.ok(!html.includes('border-t border-[#10231A]/12'), 'no hairline divider at phone width');
 });
 
@@ -535,7 +524,7 @@ test('inline accordion contract (source pin): one in-grid expansion path at EVER
   // Caption + footer counter derive from the state helpers — nothing hardcoded.
   assert.ok(src.includes('getRefineCaption'), 'md+ caption helper');
   assert.ok(src.includes('getRefineCounts'), 'phone caption derives from the same counts');
-  assert.ok(src.includes('getFooterScopeCounts'), 'scope counter helper (both footers)');
+  assert.ok(!src.includes('getFooterScopeCounts'), 'footer scope counter removed');
   // Recorded phone caption divergence (addendum §5): bare tally, no
   // "· FEED TUNED" suffix — runtime-derived from the same counts.
   assert.ok(src.includes('OF ${refineTotal} SUBTOPICS'), 'phone "N OF M SUBTOPICS"');

@@ -53,11 +53,9 @@ import type { TopicFilter } from '../services/topicPrefs';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
-  EMPTY_SELECTION,
   buildTopicFilter,
   closeRefine,
   createTopicPickerState,
-  getFooterScopeCounts,
   getGroupState,
   getGroupSubtopicCount,
   getRefineCaption,
@@ -173,6 +171,30 @@ function withSeededRefining(
   return openRefine(s, group);
 }
 
+/** Initialise picker state; fresh onboarding opens with every visible group
+ *  selected by default (buildTopicFilter still normalises all-selected to
+ *  `{ groups: [] }`). */
+function initPickerState(
+  mode: TopicPickerProps['mode'],
+  servingGroups: readonly NarrativeGroup[] | null,
+  initialFilter: TopicFilter,
+  initialRefiningGroup?: NarrativeGroup | null
+): TopicPickerState {
+  const base = createTopicPickerState(servingGroups, initialFilter);
+  const seeded =
+    mode === 'onboarding' && base.selection.selected.length === 0
+      ? {
+          ...base,
+          selection: {
+            selected: [...base.visibleGroups],
+            picks: {},
+            refiningGroup: null,
+          },
+        }
+      : base;
+  return withSeededRefining(seeded, initialRefiningGroup);
+}
+
 export function TopicPicker({
   open,
   mode,
@@ -184,10 +206,7 @@ export function TopicPicker({
   initialRefiningGroup,
 }: TopicPickerProps) {
   const [state, setState] = useState<TopicPickerState>(() =>
-    withSeededRefining(
-      createTopicPickerState(servingGroups, initialFilter),
-      initialRefiningGroup
-    )
+    initPickerState(mode, servingGroups, initialFilter, initialRefiningGroup)
   );
   // Snapshot ranked display order on each open transition so cards and
   // subcategory chips never reorder while the user is interacting.
@@ -214,10 +233,7 @@ export function TopicPicker({
       wasOpenRef.current = true;
       setOrderSnapshot(rankedOrder);
       setState(
-        withSeededRefining(
-          createTopicPickerState(servingGroups, initialFilter),
-          initialRefiningGroup
-        )
+        initPickerState(mode, servingGroups, initialFilter, initialRefiningGroup)
       );
     } else if (!open) {
       wasOpenRef.current = false;
@@ -292,16 +308,10 @@ export function TopicPicker({
 
   if (!open) return null;
 
-  // Single result builder (D8): CONTINUE and SKIP both mint through
-  // buildTopicFilter; SKIP passes the empty selection, which always builds
-  // to { groups: [] }.
+  // Single result builder (D8): CONTINUE mints through buildTopicFilter.
   const finishWith = (s: TopicPickerState): void => {
     onDone(buildTopicFilter(s));
   };
-
-  // Footer counter (ADR-0015 + addendum; both footers use it): the EFFECTIVE
-  // scope — an ALL group contributes its full subtopic count, not 0 picks.
-  const scope = getFooterScopeCounts(state);
 
   // e12s05 editor: dirty = the live selection diverged from the persisted
   // filter. Both sides are projected onto the CURRENT visible-group set (the
@@ -533,10 +543,7 @@ export function TopicPicker({
               </>
             ) : (
               <>
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-                  STEP 2 OF 3
-                </p>
-                <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#10231A]">
+                <h1 className="font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#10231A]">
                   What pulls you down the rabbit hole?
                 </h1>
                 <p className="mt-2 font-sans text-[15px] leading-snug text-[#5B6B61]">
@@ -545,16 +552,6 @@ export function TopicPicker({
               </>
             )}
           </div>
-          {mode !== 'edit' && (
-            <button
-              type="button"
-              aria-label="Skip topic selection"
-              onClick={() => finishWith({ visibleGroups: state.visibleGroups, selection: EMPTY_SELECTION })}
-              className="h-11 min-h-[44px] shrink-0 cursor-pointer rounded-full px-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61] transition-colors hover:text-[#10231A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D]"
-            >
-              Skip
-            </button>
-          )}
         </div>
       </header>
 
@@ -565,17 +562,9 @@ export function TopicPicker({
       </main>
 
       {isMdUp ? (
-        // md+ footer (ADR-0015): hairline border, LEFT mono-uppercase scope
-        // counter (runtime-derived; ALL groups count whole), RIGHT the CTA
-        // group. The CTA drops the embedded count — the counter carries it.
+        // md+ footer: hairline border with right-aligned action buttons.
         <footer className="shrink-0 border-t border-[#10231A]/12">
-          <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-5 py-4 md:px-8">
-            <p className="min-w-0 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-              {scope.groupCount} {scope.groupCount === 1 ? 'TOPIC' : 'TOPICS'}
-              {' · '}
-              {scope.subtopicCount}{' '}
-              {scope.subtopicCount === 1 ? 'SUBTOPIC' : 'SUBTOPICS'}
-            </p>
+          <div className="mx-auto flex w-full max-w-3xl items-center justify-end gap-3 px-5 py-4 md:px-8">
             <div className="flex shrink-0 items-center gap-3">
               {mode === 'edit' && (
                 <button
@@ -600,20 +589,10 @@ export function TopicPicker({
           </div>
         </footer>
       ) : (
-        // Phone footer (ADR-0015 addendum): the scope tally ABOVE a
-        // full-width CTA — no hairline divider, no embedded counts (the
-        // "· N PICKS" suffix is retired; the tally carries the counts).
-        // Edit mode puts CANCEL + APPLY on the same pattern; APPLY fills the
-        // row beside CANCEL (the mockup covers onboarding only).
+        // Phone footer: full-width CTA without hairline divider or tally.
         <footer className="shrink-0">
-          <div className="mx-auto w-full max-w-3xl px-5 pb-5 pt-1">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-              {scope.groupCount} {scope.groupCount === 1 ? 'TOPIC' : 'TOPICS'}
-              {' · '}
-              {scope.subtopicCount}{' '}
-              {scope.subtopicCount === 1 ? 'SUBTOPIC' : 'SUBTOPICS'}
-            </p>
-            <div className="mt-3 flex items-center gap-3">
+          <div className="mx-auto w-full max-w-3xl px-5 pb-5 pt-2">
+            <div className="flex items-center gap-3">
               {mode === 'edit' && (
                 <button
                   type="button"
