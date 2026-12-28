@@ -77,6 +77,33 @@ clean base `b1c5c5aa` (and the hook failures also on pre-rebase base
 
 The gate threshold (`--test-coverage-lines=80`) is unchanged.
 
+## Addendum — 2026-12-28 (Story: t_ae9ef923, a11yGate timeout)
+
+CI run 52343573697 on land `2144835c`: coverage 80.32%, `fail=0`, but
+"Test with coverage gate" exited 1 on `tally guard: cancelled=1` —
+`tests/a11yGate.test.ts` exceeded the 300s `--test-timeout` ceiling
+(`duration_ms 314695`). Reproduced locally with a fresh mktemp
+`DATA_DIR`/`LOG_DIR`: the file took **393.7s** (31 pass). Worst tests:
+control near-miss 131.4s, copy-anchor repaint 71.1s, deck drive 33.9s,
+axe-absent 23.1s.
+
+Root cause: (1) a required control that is never present burns the
+runner's `A11Y_AUDIT_REQUIRED_WAIT_MS` default (30s) plus two drive
+attempts × 15s poll, per viewport — ~120s for the near-miss test;
+(2) eleven viewport-agnostic tests scanned both viewports (two Chromium
+launches) where only one was ever asserted.
+
+Fix (test-only, no assertion weakened, timeout ceiling untouched):
+bound `A11Y_AUDIT_REQUIRED_WAIT_MS` to 1000ms on the three static-fixture
+control tests (same pattern as their existing `A11Y_AUDIT_DECK_TIMEOUT`
+bound — a static fixture has no media/deck load to poll for), and pin
+`A11Y_AUDIT_VIEWPORTS` to the single viewport each viewport-agnostic test
+actually asserts (deck-drive to `1280x800`). Tests that assert both
+viewports keep both.
+
+Result: single-file run **215.5s, 31/31 pass** (near-miss 7.8s, deck
+drive 17.7s). Full `npm run test:coverage` verified green before landing.
+
 A second local-only run then surfaced one more pre-existing failure (also
 present on clean base `b1c5c5aa`): `tests/feedAuditGate.test.ts` control 28
 no longer matched `IntroCard.tsx` after that file's rewrite changed the

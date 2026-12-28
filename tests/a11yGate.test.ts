@@ -203,6 +203,7 @@ test('the gate exits 2 and names color-contrast for a fixture with a known AA vi
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9528',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_REQUIRED_CONTROLS: '',
     });
     assert.equal(status, 2, `expected exit 2 (findings present) for the violation fixture, got ${status}:\n${out}`);
@@ -222,6 +223,7 @@ test('the gate exits 0 for a page it cannot criticise', async (t) => {
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9532',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_REQUIRED_CONTROLS: '',
       // A control fixture is a page, not the app: it promises no named surface, so the
       // fail-closed rule for a missing flagship does not apply here.
@@ -253,6 +255,7 @@ test('a gradient ground is graded, not skipped: faint ink exits 2 with the measu
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9536',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_TARGETS: '',
     });
@@ -285,6 +288,7 @@ test('a gradient ground is graded, not failed by reflex: readable ink exits 0 wi
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9540',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_TARGETS: '',
     });
@@ -311,6 +315,7 @@ test('contrast no instrument can grade is a harness failure, never a clean run',
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9544',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_REQUIRED_CONTROLS: '',
     });
     assert.equal(
@@ -336,6 +341,7 @@ test('the gate drives the deck to the summary slide before it grades', async (t)
     const { out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9548',
+      A11Y_AUDIT_VIEWPORTS: '1280x800',
       A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_TARGETS: 'flagship-hint=p[class*="text-[#5B6B61]/70"]',
     });
@@ -365,6 +371,7 @@ test('the named flagship surface is measured from its own pixels, not only by ax
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9552',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_REQUIRED_CONTROLS: '',
       // These fixtures stand in for pages, not for the app, so they demand no named surface: the gate's
       // fail-closed rule treats a promised-and-missing surface as red, and that is tested on its own.
@@ -401,6 +408,7 @@ test('the gate exits 1 and never reports clean when the axe global is absent', a
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9556',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_REQUIRED_CONTROLS: '',
       A11Y_AXE_SRC: path.join(REPO, 'tests', 'fixtures', 'a11y-gate-axe-deliberately-absent.js'),
     });
@@ -1098,6 +1106,9 @@ test('a declared control the pinned page carries is measured, and the run says s
       A11Y_AUDIT_FALLBACK_CARD: 'fixture-card',
       // The fixture has no deck to wait for; one second bounds the wait instead of the 8s default.
       A11Y_AUDIT_DECK_TIMEOUT: '1000',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      // Same fixture bound as the deck wait: a static fixture has no media/deck load to poll for.
+      A11Y_AUDIT_REQUIRED_WAIT_MS: '1000',
     });
     assert.equal(status, 0, `expected exit 0 for a control the page carries, got ${status}:\n${out}`);
     assert.match(out, /Save this topic measured/, 'the report must name the control it measured');
@@ -1121,6 +1132,9 @@ test('a control one character off its label fails the run — the match is exact
       A11Y_REQUIRED_CONTROLS: 'Save this topics',
       A11Y_AUDIT_FALLBACK_CARD: 'fixture-card',
       A11Y_AUDIT_DECK_TIMEOUT: '1000',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      // Same fixture bound as the deck wait: a static fixture has no media/deck load to poll for.
+      A11Y_AUDIT_REQUIRED_WAIT_MS: '1000',
     });
     assert.equal(status, 1, `a control that is not there cannot report clean:\n${out}`);
     assert.match(out, /required control not measured: Save this topics/,
@@ -1147,6 +1161,9 @@ test('controls declared with no card pinned fail loudly instead of checking a ra
       // Explicit empty overrides the script's default pinned card.
       A11Y_AUDIT_FALLBACK_CARD: '',
       A11Y_AUDIT_DECK_TIMEOUT: '1000',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      // Same fixture bound as the deck wait: a static fixture has no media/deck load to poll for.
+      A11Y_AUDIT_REQUIRED_WAIT_MS: '1000',
     });
     assert.equal(status, 1, `a declaration with no pinned card is a harness failure:\n${out}`);
     assert.match(out, /A11Y_REQUIRED_CONTROLS/,
