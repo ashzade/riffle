@@ -122,32 +122,32 @@ export function EvalStudioApp() {
   }
 
   return (
-    <div className="h-screen bg-slate-50 text-slate-900 flex flex-col overflow-hidden">
+    <div className="min-h-[100dvh] lg:h-screen bg-slate-50 text-slate-900 flex flex-col lg:overflow-hidden">
       {/* 3-Zone Top Bar */}
-      <header className="h-14 border-b border-slate-200 bg-white px-4 lg:px-6 flex items-center justify-between gap-6 shrink-0">
+      <header className="sticky top-0 z-30 h-[52px] lg:h-14 border-b border-slate-200 bg-white/95 backdrop-blur px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-3 sm:gap-6 shrink-0">
         {/* Zone 1: Brand / Breadcrumb */}
         <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
           <span className="font-display font-semibold text-base tracking-tight text-slate-900">
             Riffle
           </span>
-          <span className="text-slate-300 hidden sm:inline" aria-hidden="true">/</span>
-          <span className="text-sm font-medium text-slate-600 hidden sm:inline">
+          <span className="text-slate-300 hidden md:inline" aria-hidden="true">/</span>
+          <span className="text-sm font-medium text-slate-600 hidden md:inline">
             Topic Evaluation
           </span>
         </div>
 
         {/* Zone 2: Clean workspace tabs */}
-        <nav className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0" aria-label="Eval Studio views">
+        <nav className="flex items-center gap-0.5 p-1 bg-slate-100 rounded-lg shrink-0" aria-label="Eval Studio views">
           {([
             ['curate', 'Curate'],
             ['results', 'Results'],
-            ['judge', 'LLM Judge'],
+            ['judge', 'Judge'],
           ] as const).map(([key, label]) => (
             <button
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 tab === key
                   ? 'bg-white text-slate-900 shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
@@ -159,7 +159,7 @@ export function EvalStudioApp() {
         </nav>
 
         {/* Zone 3: Export + Back to Feed */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => void handleExport('csv')}
@@ -177,9 +177,10 @@ export function EvalStudioApp() {
           </button>
           <a
             href="/"
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0"
+            aria-label="Back to Feed"
+            className="inline-flex items-center justify-center gap-1.5 min-w-[40px] h-9 px-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Feed</span>
           </a>
         </div>
@@ -236,7 +237,7 @@ export function EvalStudioApp() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 pointer-events-none"
+          className="fixed bottom-20 lg:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 pointer-events-none flex justify-center sm:justify-end"
         >
           <div
             className={`px-4 py-2.5 rounded-lg text-xs font-medium shadow-lg border ${

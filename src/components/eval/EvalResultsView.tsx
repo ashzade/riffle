@@ -108,8 +108,8 @@ export function EvalResultsView({
   }
 
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-50 p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div className="flex-1 lg:overflow-y-auto bg-slate-50 p-4 lg:p-8">
+      <div className="max-w-7xl mx-auto space-y-5 lg:space-y-6">
         {/* Compact Summary Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-5 bg-white border border-slate-200 rounded-xl divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
           <div className="p-4">
