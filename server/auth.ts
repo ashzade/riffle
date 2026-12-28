@@ -2,7 +2,6 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { db } from '../src/db/index.ts';
 import { users } from '../src/db/schema.ts';
-import { eq } from 'drizzle-orm';
 
 /**
  * JWT signing secret for device tokens.
@@ -85,25 +84,76 @@ export function verifyDeviceToken(token: string): DeviceTokenPayload | null {
   return null;
 }
 
+const TRANSIENT_DB_CODES = new Set([
+  'ECONNRESET',
+  'ETIMEDOUT',
+  'EPIPE',
+  'ECONNREFUSED',
+  '57P01', // admin_shutdown
+  '57P02', // crash_shutdown
+  '57P03', // cannot_connect_now
+  '08000', // connection_exception
+  '08003', // connection_does_not_exist
+  '08006', // connection_failure
+]);
+
+const TRANSIENT_DB_MESSAGE =
+  /connection terminated|connection timeout|timeout expired|server closed the connection|socket hang up|client has encountered a connection error/i;
+
 /**
- * Ensures user record exists in PostgreSQL users table
+ * Returns true when `err` (or a wrapped `cause` in Drizzle / pg-pool errors)
+ * looks like a transient connection drop or cold-connect timeout worth one retry.
  */
-export async function getOrCreateDeviceUser(deviceId: string) {
-  try {
-    const existing = await db.select().from(users).where(eq(users.deviceId, deviceId)).limit(1);
-    if (existing.length > 0) {
-      await db.update(users).set({ lastActiveAt: new Date() }).where(eq(users.deviceId, deviceId));
-      return existing[0];
+export function isTransientDbError(err: unknown): boolean {
+  const seen = new Set<unknown>();
+  let current: unknown = err;
+  for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
+    if (seen.has(current)) break;
+    seen.add(current);
+    const record = current as { code?: unknown; message?: unknown; cause?: unknown };
+    if (typeof record.code === 'string' && TRANSIENT_DB_CODES.has(record.code)) {
+      return true;
     }
+    if (typeof record.message === 'string' && TRANSIENT_DB_MESSAGE.test(record.message)) {
+      return true;
+    }
+    current = record.cause;
+  }
+  return false;
+}
 
-    const inserted = await db
-      .insert(users)
-      .values({ deviceId })
-      .onConflictDoNothing()
-      .returning();
+async function upsertDeviceUser(deviceId: string, dbHandle: typeof db) {
+  const now = new Date();
+  const rows = await dbHandle
+    .insert(users)
+    .values({ deviceId, lastActiveAt: now })
+    .onConflictDoUpdate({
+      target: users.deviceId,
+      set: { lastActiveAt: now },
+    })
+    .returning();
 
-    return inserted[0] || (await db.select().from(users).where(eq(users.deviceId, deviceId)).limit(1))[0];
+  return rows[0] ?? { deviceId, id: 0, createdAt: now, lastActiveAt: now };
+}
+
+/**
+ * Ensures user record exists in PostgreSQL users table via a single atomic
+ * upsert, retrying once on transient connection errors before falling back.
+ */
+export async function getOrCreateDeviceUser(deviceId: string, dbHandle: typeof db = db) {
+  try {
+    return await upsertDeviceUser(deviceId, dbHandle);
   } catch (err) {
+    if (isTransientDbError(err)) {
+      const reason = err instanceof Error ? err.message : String(err);
+      console.warn('[Auth] Transient DB error in getOrCreateDeviceUser, retrying once:', reason);
+      try {
+        return await upsertDeviceUser(deviceId, dbHandle);
+      } catch (retryErr) {
+        console.error('[Auth] Database error in getOrCreateDeviceUser (after retry):', retryErr);
+        return { deviceId, id: 0, createdAt: new Date() };
+      }
+    }
     console.error('[Auth] Database error in getOrCreateDeviceUser:', err);
     return { deviceId, id: 0, createdAt: new Date() };
   }

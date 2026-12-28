@@ -58,8 +58,35 @@ function createNoopDb(): any {
  */
 const SQL_POOL_MAX = Math.max(1, Number(process.env.SQL_POOL_MAX) || 4);
 
+function parseTimeoutMs(raw: string | undefined, fallback: number): number {
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 1000 ? n : fallback;
+}
+
+/**
+ * Resolve Postgres timeout settings from env (defaults tuned for Render →
+ * Supabase Supavisor session mode: long enough to survive cold TLS handshakes
+ * and avoid dropping warm connections between quiet requests, short enough to
+ * release pooler slots promptly on rolling deploys).
+ */
+export function readPoolTimeouts(env: NodeJS.ProcessEnv = process.env): {
+  queryTimeoutMs: number;
+  connectionTimeoutMs: number;
+  idleTimeoutMs: number;
+} {
+  return {
+    queryTimeoutMs: parseTimeoutMs(env.SQL_QUERY_TIMEOUT_MS, 30_000),
+    connectionTimeoutMs: parseTimeoutMs(env.SQL_CONNECTION_TIMEOUT_MS, 20_000),
+    idleTimeoutMs: parseTimeoutMs(env.SQL_IDLE_TIMEOUT_MS, 30_000),
+  };
+}
+
 /** Per-query ceiling so a wedged pooler can never hang boot forever. */
-const SQL_QUERY_TIMEOUT_MS = Math.max(1000, Number(process.env.SQL_QUERY_TIMEOUT_MS) || 30_000);
+const {
+  queryTimeoutMs: SQL_QUERY_TIMEOUT_MS,
+  connectionTimeoutMs: SQL_CONNECTION_TIMEOUT_MS,
+  idleTimeoutMs: SQL_IDLE_TIMEOUT_MS,
+} = readPoolTimeouts();
 
 /** certs/supabase-ca-certificate.crt at the repo root, resolved from this module. */
 function bundledSslCaPath(): string | undefined {
@@ -113,13 +140,12 @@ export const createPool = () => {
       database: process.env.SQL_DB_NAME,
       ssl,
       max: SQL_POOL_MAX,
-      connectionTimeoutMillis: 10_000,
-      // The Supabase pooler kills idle connections after a few minutes.
-      // Reap our own idle clients well before that so we never hand a
-      // query a connection the server has already closed, and free the
-      // pooler slots for a rolling deploy's new instance as soon as a
-      // query finishes.
-      idleTimeoutMillis: 10_000,
+      keepAlive: true,
+      connectionTimeoutMillis: SQL_CONNECTION_TIMEOUT_MS,
+      // Reap idle clients well before Supavisor's multi-minute idle cutoff so
+      // we don't hand a query a dead socket and rolling deploys still free
+      // session slots promptly, while keeping sockets warm across bursts.
+      idleTimeoutMillis: SQL_IDLE_TIMEOUT_MS,
       allowExitOnIdle: true,
       query_timeout: SQL_QUERY_TIMEOUT_MS,
       statement_timeout: SQL_QUERY_TIMEOUT_MS,

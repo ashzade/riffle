@@ -1262,6 +1262,11 @@ export default function App() {
     (topic: TopicDirectoryItem) => {
       setActiveTopic(topic);
       activeTopicRef.current = topic;
+      // ADR-0013 D10: leaving the Row-0 intro opens the topic picker and
+      // immediately activates topics[0] underneath it. Don't record that
+      // pre-picker topic (which may be Today's Topic) as seen before the
+      // filtered feed replaces it.
+      if (getFeedConfig().flags.topicOnboarding && isTopicOverlayOpen()) return;
       recordRecentTopicTitle(topic.displayName);
       evictFromFreshCache(topic.cardId || topic.id);
 
@@ -1302,11 +1307,15 @@ export default function App() {
   }, []);
 
   const handleTopicPickerDone = useCallback((filter: TopicFilter) => {
-    // e12s04 D-f: clear the visible feed so pre-filter cards never linger
-    // under the post-filter refetch (the subscription above force-refetches
-    // on save). Lift the D10 suppression BEFORE saving so the subscription's
-    // fetch is not suppressed.
+    // e12s04 D-f: clear the visible feed and its in-memory seen refs so the
+    // unseen pre-picker batch (including Today's Topic) is not excluded from
+    // the post-filter refetch. Lift the D10 suppression BEFORE saving so the
+    // subscription's fetch is not suppressed.
     setTopics([]);
+    seenCardIdsRef.current.clear();
+    seenTopicSlugsRef.current.clear();
+    seenTopicKeysRef.current.clear();
+    seenTitlesRef.current.clear();
     setTopicOverlayOpen(false);
     saveTopicFilter(filter);
     telemetryQueue.recordTopicsSaved({

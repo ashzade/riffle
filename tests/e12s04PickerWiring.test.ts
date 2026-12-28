@@ -94,9 +94,14 @@ test('onboarding complete: first-run gate, D10 ordering, telemetry, catalog fetc
 
 test('picker done: feed clears, suppression lifts BEFORE the save, telemetry fires', () => {
   const handler = slice('const handleTopicPickerDone', 'const handleVerticalNavigation');
-  // D-f: the visible feed clears so pre-filter cards never linger under the
-  // post-filter refetch.
+  // D-f: the visible feed and in-memory seen refs clear so pre-filter cards
+  // (including Today's Topic fetched behind the intro) are not excluded from
+  // the post-filter refetch.
   assert.ok(handler.includes('setTopics([])'));
+  assert.ok(handler.includes('seenCardIdsRef.current.clear()'));
+  assert.ok(handler.includes('seenTopicSlugsRef.current.clear()'));
+  assert.ok(handler.includes('seenTopicKeysRef.current.clear()'));
+  assert.ok(handler.includes('seenTitlesRef.current.clear()'));
   // D10: suppression lifts BEFORE saveTopicFilter — the prefs subscription's
   // force-refetch must not run inside the suppression window.
   const liftAt = handler.indexOf('setTopicOverlayOpen(false)');
@@ -110,6 +115,16 @@ test('picker done: feed clears, suppression lifts BEFORE the save, telemetry fir
   assert.ok(handler.includes("source: 'onboarding'"));
   // The picker closes itself last.
   assert.ok(handler.includes('setTopicPickerOpen(false)'));
+});
+
+test('active topic change does not persist seen history while topic overlay is open', () => {
+  const handler = slice('const handleActiveTopicChange', 'const handleOnboardingComplete');
+  const guardAt = handler.indexOf('if (getFeedConfig().flags.topicOnboarding && isTopicOverlayOpen()) return;');
+  const recordTitleAt = handler.indexOf('recordRecentTopicTitle(');
+  const recordSeenAt = handler.indexOf('recordTopicSeen(');
+  assert.ok(guardAt >= 0, 'overlay guard stops pre-picker seen writes');
+  assert.ok(recordTitleAt > guardAt, 'guard precedes recordRecentTopicTitle');
+  assert.ok(recordSeenAt > guardAt, 'guard precedes recordTopicSeen');
 });
 
 // ============================================================================
