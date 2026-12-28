@@ -132,3 +132,22 @@ Two distinct root causes, both in the harness/declaration, not the product:
 No gate weakening: no budget increase, no waiver, no deleted control the product still renders. The
 press budget is untouched — the traversal reuses the existing `driveFeed` limits and only changes
 *what is collected* while driving, not how far the drive goes.
+
+## Addendum — t_ae9ef923 round 3 (2026-12-27): the drive itself discarded the measurement
+
+After the round-2 fix landed (`2e68858e`), CI run 52193834150 was RED again with the identical
+signature: desktop 1280x800, `required control not measured: View full uncropped image: The
+Voynich Manuscript`. The round-2 traversal did collect across presses, but `collect()` only kept
+rows with status `measured`. A media control seen mid-drive while its slide sits off-viewport is
+reported `off-viewport`, so the row was discarded; by the post-drive poll the slide had been
+virtualised away and `pollMissing` could no longer scroll it into view — it only ever acted on
+elements present in the DOM at that moment.
+
+Fix (this round, `scripts/lib/a11y-audit-run.mjs` only): during the drive, when a still-missing
+declared label appears in the DOM but only as `off-viewport`/`unmeasurable`, scroll it into view
+and re-probe immediately, while the slide is still mounted. Verified in fresh-clone conditions
+(no `.env`, no `data/`, `npm ci`, fresh `DATA_DIR`/`LOG_DIR`): three consecutive full audits pass
+(exit 0, 8 declared / 8 present at both 390x844 and 1280x800; audit 3 carried one baseline-named
+finding in a single viewport but still exited 0 — baseline findings are waived by owner). Preflight
+green: typecheck clean, lint 0 errors (2 pre-existing warnings), `npm test` 1634 run / 1631 pass /
+0 fail / 3 skipped.

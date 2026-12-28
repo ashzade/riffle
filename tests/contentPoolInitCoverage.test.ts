@@ -77,6 +77,11 @@ function scrubAiEnv(): void {
 }
 
 test('first-run init builds seed cards and persists them to DATA_DIR', async () => {
+  // server/paths.ts seeds committed data/ snapshots (incl. contentPool.json)
+  // into any external DATA_DIR on import, so a checkout carrying data/ starts
+  // non-empty. Clear the seeded file so this test measures first-run build,
+  // not the snapshot.
+  fs.rmSync(POOL_FILE, { force: true });
   assert.equal(fs.existsSync(POOL_FILE), false, 'precondition: fresh DATA_DIR');
   scrubAiEnv();
   const stub = installFetchStub('canned');

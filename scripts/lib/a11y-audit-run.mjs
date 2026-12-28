@@ -956,10 +956,26 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
   // real traversal of the pinned card, the same way the degraded pass accumulates its surface: a label
   // counts once any press leaves it measured, and the traversal does not stop early.
   const measuredLabels = new Set();
+  // collect returns the raw rows it just read, because a missing label can be present on the page but
+  // not yet counted: the probe grades the fold, so a control mounted on the adjacent slide reads
+  // "off-viewport" until something scrolls it in. Callers that can still move the page need those
+  // rows to know the control is here, just not yet measured.
   const collect = (r) => {
-    for (const row of (r && r.report && r.report.rows) || []) {
+    const rows = (r && r.report && r.report.rows) || [];
+    for (const row of rows) {
       if (row.status === "measured") measuredLabels.add(row.label);
     }
+    return rows;
+  };
+  const scrollMissingIntoView = async () => {
+    await mod.evaluate(cdp, `(() => {
+      const labels = ${JSON.stringify(missingNow().map((s) => s.label))};
+      for (const el of document.querySelectorAll('button, a, [role="button"], img[tabindex], [tabindex]')) {
+        const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (labels.includes(name)) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      }
+      return true;
+    })()`, 10_000).catch(() => false);
   };
   collect(res);
   const missingNow = () => specs.filter((s) => !measuredLabels.has(s.label));
@@ -992,14 +1008,7 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
         await instrument.ensureInstrumented();
         continue;
       }
-      await mod.evaluate(cdp, `(() => {
-        const labels = ${JSON.stringify(missingNow().map((s) => s.label))};
-        for (const el of document.querySelectorAll('button, a, [role="button"], img[tabindex], [tabindex]')) {
-          const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
-          if (labels.includes(name)) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-        }
-        return true;
-      })()`, 10_000).catch(() => false);
+      await scrollMissingIntoView();
       await new Promise((resolve) => setTimeout(resolve, 500));
       collect(await instrument.hitTargets().catch(() => null));
     }
@@ -1018,7 +1027,20 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
     await instrument.waitForDeck();
     await instrument.ensureInstrumented();
     await driveFeed(mod, cdp, [], async () => {
-      collect(await instrument.hitTargets().catch(() => null));
+      const rows = collect(await instrument.hitTargets().catch(() => null));
+      // The deck virtualises, so a slide is in the DOM for only a couple of presses. A missing label
+      // that the probe just saw off-viewport is here *now* and will be unmounted by the next press:
+      // scroll it into the fold and re-probe before the drive moves on, rather than hoping a later
+      // poll finds it still mounted. CI run 52193834150 lost the Voynich control exactly here —
+      // mobile landed on a media slide and measured it at rest; desktop saw it only off-viewport
+      // during the traversal and the post-drive poll probed a document that no longer contained it.
+      const presentOffFold = missingNow().filter((s) => rows.some((row) =>
+        row.label === s.label && (row.status === "off-viewport" || row.status === "unmeasurable")));
+      if (presentOffFold.length > 0) {
+        await scrollMissingIntoView();
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        collect(await instrument.hitTargets().catch(() => null));
+      }
       return missingNow().length === 0;
     }, async () => []);
     await pollMissing(waitMs / 2);

@@ -31,8 +31,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: feat/e10s01-hook-media-parity
-  head: ea13109
+  branch: riffle/t_ae9ef923-a11y-ci
+  head: 2e68858e
 release:
   last_tag: v1.27.1
   tag_date: '2026-12-06'
@@ -162,7 +162,16 @@ handoff:
     per-story evidence in specs/verifications/e11s0{1,2,3}-*.md plus the
     e11s0{1,2,3}-verify.yaml records; epic verdict in
     specs/verifications/e11-epic-verify.yaml)
-  why: '2026-12-10 BUG-2026-12-10T02-29-50Z FIXED on fix/over-cap-video-regate (landed 283cb46):
+  why: '2026-12-27 t_ae9ef923 round 3 on riffle/t_ae9ef923-a11y-ci (head 2e68858e):
+    CI 52193834150 red again, same desktop Voynich required-control miss. Root cause:
+    collect() during the drive kept only `measured` rows, discarding off-viewport
+    sightings of a still-mounted slide; post-drive pollMissing could not recover
+    it after virtualisation. Fix in scripts/lib/a11y-audit-run.mjs only: scroll
+    a still-missing label into view and re-probe mid-drive while mounted. Verified:
+    3 consecutive full audits exit 0, 8/8 both viewports, in fresh-clone conditions
+    (no .env/data, npm ci). Preflight green: typecheck clean, lint 0 errors, npm
+    test 1634 run / 1631 pass / 0 fail / 3 skip. Previous record:
+    2026-12-10 BUG-2026-12-10T02-29-50Z FIXED on fix/over-cap-video-regate (landed 283cb46):
     the reported 39-min MMR hook card (Scott Lilienfeld ESC2017, 2385 s) bypassed R1 two ways —
     (A) pre-cap stored topic_cards rows were never purged, (B) galleryFromArticleMedia enforced
     only the unknown-duration half of the cap and bypassed gateAndScore. RED d870097 -> GREEN

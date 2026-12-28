@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DATA_DIR } from '../server/paths.js';
 
 import {
   ArchiveStore,
@@ -402,6 +405,12 @@ test('archive: boot seed hydrate is skipped when AI_CURATION_SKIP_ON_FAILURE=tru
 test('archive: boot seed hydrate upserts when AI_CURATION_SKIP_ON_FAILURE is off and topics table is empty', async () => {
   const prevFlag = process.env.AI_CURATION_SKIP_ON_FAILURE;
   delete process.env.AI_CURATION_SKIP_ON_FAILURE;
+  // server/paths.ts seeds the committed data/ snapshot (incl.
+  // contentPool.json) into the isolated DATA_DIR on import, and
+  // loadArchiveSnapshot falls back to it. Clear both snapshot files so
+  // this test measures hydrate-from-poolCards, not the seeded snapshot.
+  fs.rmSync(path.join(DATA_DIR, 'contentPool.json'), { force: true });
+  fs.rmSync(path.join(DATA_DIR, 'archive-snapshot.json'), { force: true });
   const store = new FakeDbArchiveStore();
   setArchiveStoreForTesting(store);
   try {
