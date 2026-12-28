@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCw } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, RotateCw } from 'lucide-react';
 import { NEXT_TOPIC_SWIPE } from '../../utils/gestureConfig';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { MOTION_CONVENTION_CLASS, useReducedMotion } from '../../hooks/useReducedMotion';
@@ -201,9 +201,8 @@ export const IntroCard: React.FC<IntroCardProps> = ({
   mode = 'onboarding',
   onCloseHelp,
 }) => {
-  const swipeDirectionWord = NEXT_TOPIC_SWIPE === 'up' ? 'up' : 'down';
   const isHelpMode = mode === 'help';
-  const { isWide, isTabletPortrait, isCoarsePointer } = useLayoutMode();
+  const { isWide, isTabletPortrait } = useLayoutMode();
 
   if (isWide || isTabletPortrait) {
     return (
@@ -240,15 +239,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                     <ArrowUp className="w-[22px] h-[22px] stroke-[2.2]" />
                   </span>
                   <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
-                    {isCoarsePointer ? (
-                      <>
-                        <span className="text-[#18623D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-[#18623D] font-medium">Scroll or press ↓</span> for a new topic. Skip what doesn&apos;t hook you.
-                      </>
-                    )}
+                    <span className="text-[#18623D] font-medium">Scroll</span> for a new topic. Skip what doesn&apos;t hook you.
                   </p>
                 </li>
 
@@ -260,15 +251,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                     <ArrowLeft className="w-[22px] h-[22px] stroke-[2.2]" />
                   </span>
                   <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
-                    {isCoarsePointer ? (
-                      <>
-                        <span className="text-[#18623D] font-medium">Swipe left</span> to go deeper into anything you like.
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-[#18623D] font-medium">Press →</span> to go deeper into anything you like.
-                      </>
-                    )}
+                    <span className="text-[#18623D] font-medium">Swipe left</span> to go deeper.
                   </p>
                 </li>
 
@@ -301,7 +284,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 ) : (
                   <>
                     <span>Start scrolling</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" />
+                    <ArrowUp className="w-4 h-4 shrink-0" />
                   </>
                 )}
               </button>
@@ -363,7 +346,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 )}
               </span>
               <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-                <span className="text-[#18623D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
+                <span className="text-[#18623D] font-medium">Scroll</span> for a new topic. Skip what doesn&apos;t hook you.
               </p>
             </li>
 
@@ -376,7 +359,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
               </span>
               <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-                <span className="text-[#18623D] font-medium">Swipe left</span> to go deeper into anything you like.
+                <span className="text-[#18623D] font-medium">Swipe left</span> to go deeper.
               </p>
             </li>
 
@@ -419,7 +402,11 @@ export const IntroCard: React.FC<IntroCardProps> = ({
             ) : (
               <>
                 <span>Start scrolling</span>
-                <ArrowDown className="w-4 h-4 shrink-0" />
+                {NEXT_TOPIC_SWIPE === 'up' ? (
+                  <ArrowUp className="w-4 h-4 shrink-0" />
+                ) : (
+                  <ArrowDown className="w-4 h-4 shrink-0" />
+                )}
               </>
             )}
           </button>
