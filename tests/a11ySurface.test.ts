@@ -4,6 +4,7 @@
 // story: e05s02 — see specs/bugs/BUG-2026-12-01T16-15-00Z__the-flagship-target-is-a-class-string-e06-is-paid-to-change.md
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import {
   collectContrastTargets,
@@ -139,6 +140,18 @@ test('a declared control is demanded at every viewport it is not scoped away fro
     'the phone glyph is demanded of the phone run');
   assert.deepEqual(parseRequiredControls(arrows, '1280x800'), [{ label: 'Skip to the next topic (↓)' }],
     'the wide glyph is demanded of the wide run');
+});
+
+// story: t_ae9ef923 — the default declaration must describe controls the shipped card renders.
+// Commit 91753466 replaced the "Slide N of M" dot tablist with a non-operable FooterProgressHairline,
+// so those labels can never appear in a probe row; declaring them kept the gate red on every run.
+test('the default required controls name only controls the shipped card renders', () => {
+  const script = readFileSync(new URL('../scripts/a11y-audit.sh', import.meta.url), 'utf8');
+  const decl = script.match(/A11Y_DEFAULT_REQUIRED_CONTROLS='([^']*)'/)?.[1] ?? '';
+  assert.ok(decl, 'the default declaration must exist');
+  assert.doesNotMatch(decl, /Slide \d+ of \d+/, 'the dot tablist was removed in 91753466');
+  assert.match(decl, /View full uncropped image: The Voynich Manuscript/,
+    'the pinned-card media control stays declared');
 });
 
 test('a malformed control declaration is dropped, never guessed', () => {

@@ -516,6 +516,19 @@ const headingRule = (unnamed, cardH1s) => ({
 // GLOBAL outline: every visible deck section names itself, and the only <h1> on the feed surface is the
 // Riffle wordmark. Same three arms as the motion pass: probe/install/load failure -> harness failure
 // (exit 1); a page the probe can see but cannot clear -> a finding (exit 2).
+// waitForDeck proves the snap-x container exists; the deck *sections* (the population both the
+// heading and no-drag probes grade) render after the feed hydrates, so a probe installed the moment
+// the container appears measures an empty page and calls it a harness failure. Poll, bounded, for at
+// least one section before installing either probe — the same bounded shape as the other passes.
+const waitForDeckSections = async (mod, cdp, timeoutMs = 10000) => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await mod.evaluate(cdp, "document.querySelectorAll('section').length > 0").catch(() => false)) return true;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  return false;
+};
+
 const gradeHeadingOutline = async (mod, cdp, instrument, feedUrl) => {
   // The fixture-driven gate tests serve static fixtures; the heading pass would measure a document
   // with no deck sections and (correctly) call that a harness failure. They grade the a11y rules, not
@@ -559,7 +572,7 @@ const gradeHeadingOutline = async (mod, cdp, instrument, feedUrl) => {
   // The onboarding overlay hides the deck behind it; a fresh navigation measured without a
   // dismissal sees only the wordmark and calls that "no deck section" (measured on fresh
   // servers, where the overlay wins the race against the probe).
-  if (!mutation) { await dismissOnboarding(mod, cdp).catch(() => false); await instrument.waitForDeck(); }
+  if (!mutation) { await dismissOnboarding(mod, cdp).catch(() => false); await instrument.waitForDeck(); await waitForDeckSections(mod, cdp); }
   const installed = await mod.evaluate(cdp, fs.readFileSync(src, "utf8"), 30000).catch(() => false);
   if (installed !== true) {
     harnessFail("heading: the probe did not install in the page — nothing was measured");
@@ -661,7 +674,7 @@ const gradeNoDrag = async (mod, cdp, instrument, feedUrl) => {
   if (!mutation) await instrument.waitForDeck();
   // Same overlay reason as the heading pass: the deck sections are one surface population,
   // and the onboarding overlay hides them on a fresh navigation.
-  if (!mutation) { await dismissOnboarding(mod, cdp).catch(() => false); await instrument.waitForDeck(); }
+  if (!mutation) { await dismissOnboarding(mod, cdp).catch(() => false); await instrument.waitForDeck(); await waitForDeckSections(mod, cdp); }
   const installed = await mod.evaluate(cdp, fs.readFileSync(src, "utf8"), 30000).catch(() => false);
   if (installed !== true) {
     harnessFail("no-drag: the probe did not install in the page — nothing was asserted");
@@ -935,52 +948,80 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
       + (res.error || res.skipped || "no report"));
     return -1;
   }
-  const rowsOf = (r) => (r && r.report && r.report.rows) || [];
-  const missingNow = () => specs.filter((s) => !rowsOf(hit).some((r) => r.label === s.label && r.status === "measured"));
-  let hit = res;
+  // A declaration is promised on the pinned *card*, not on the slide the deep link lands on. The deck
+  // virtualises (TopicRow mounts one slide either side of the active index) and the media pane is only
+  // on some slides, so a probe of the initial fold reports a control that exists two presses away as
+  // "no probe row with this exact label" — the desktop Voynich failure in CI run 52121417246, where
+  // mobile happened to land on a media slide and desktop did not. So accumulate measured rows across a
+  // real traversal of the pinned card, the same way the degraded pass accumulates its surface: a label
+  // counts once any press leaves it measured, and the traversal does not stop early.
+  const measuredLabels = new Set();
+  const collect = (r) => {
+    for (const row of (r && r.report && r.report.rows) || []) {
+      if (row.status === "measured") measuredLabels.add(row.label);
+    }
+  };
+  collect(res);
+  const missingNow = () => specs.filter((s) => !measuredLabels.has(s.label));
   // The pinned card's media pane mounts as its media loads, so the first probe read can land before the
   // image control exists — measured with and without a settle, the population differs. Poll until every
   // declared label is measured or the deadline passes, the same bounded shape the degraded pass uses:
   // a label that never appears still fails through the normal missing path, and the deadline makes the
-  // wait a number instead of a guess at how long a phone takes.
-  // The pinned card's media pane mounts as its media loads, so the first probe read can land before
-  // the image control exists — measured with and without a settle, the population differs. Poll until
-  // every declared label is measured or the deadline passes, the same bounded shape the degraded pass
-  // uses: a label that never appears still fails through the normal missing path, and the deadline
-  // makes the wait a number instead of a guess at how long a phone takes. Traversing the pinned card
-  // here would be the opposite of a fix: the deck virtualises, so driving away unmounts the very
-  // slide the control lives on. Instead, wait for each missing control to be *present* in the DOM
-  // (media still loading), then scroll it into view — the hit probe grades the fold only, so a
-  // control that exists but sits below it is reported off-viewport forever.
-  // Presence first, probe second: the hit probe returns an empty population on the first read
-  // even when the control is already in the DOM (measured locally: rows=[] at t=0, measured at
-  // t=500ms), and the media pane mounts only as its media loads — on a slow runner that is well
-  // past the old 8s deadline, which is why CI missed a control that exists. Wait for each missing
-  // label to be *present* in the DOM (cheap, media-independent), scroll it into the fold the probe
-  // grades, then probe. One re-navigation if a label is still absent after half the deadline: a
-  // fresh mount restarts the media load instead of polling a document that never got one.
+  // wait a number instead of a guess at how long a phone takes. This poll runs *before* the traversal
+  // as well as after it: driving first scrolls the landing slide out of the viewport before its media
+  // has finished loading, which is exactly how the desktop run lost the Voynich control it had on
+  // screen at rest. Presence first, probe second: the hit probe returns an empty population on the
+  // first read even when the control is already in the DOM (measured locally: rows=[] at t=0,
+  // measured at t=500ms), and the media pane mounts only as its media loads — on a slow runner that
+  // is well past an 8s deadline. So each poll scrolls a missing control that is already in the DOM
+  // into the fold the probe grades (the media control is a tabbable img, not a button), then probes.
+  // One re-navigation if a label is still absent after half the deadline: a fresh mount restarts the
+  // media load instead of polling a document that never got one. A label counts once any probe
+  // leaves it measured — accumulation, not the latest snapshot — so driving away from a slide the
+  // control was measured on cannot un-measure it.
   const waitMs = Number(process.env.A11Y_AUDIT_REQUIRED_WAIT_MS || 30000);
-  const deadline = Date.now() + waitMs;
   let renavigated = false;
-  while (Date.now() < deadline && missingNow().length > 0) {
-    if (!renavigated && Date.now() > deadline - waitMs / 2) {
-      renavigated = true;
-      await cdp.send("Page.navigate", { url: pinnedUrl });
-      await mod.waitForPage(cdp, "document.readyState === \"complete\"", 30000, "pinned card");
-      await instrument.waitForDeck();
-      await instrument.ensureInstrumented();
-      continue;
-    }
-    await mod.evaluate(cdp, `(() => {
-      const labels = ${JSON.stringify(missingNow().map((s) => s.label))};
-      for (const el of document.querySelectorAll('button, a, [role="button"]')) {
-        const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (labels.includes(name)) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+  const pollMissing = async (budgetMs) => {
+    const deadline = Date.now() + budgetMs;
+    while (Date.now() < deadline && missingNow().length > 0) {
+      if (!renavigated && Date.now() > deadline - budgetMs / 2) {
+        renavigated = true;
+        await cdp.send("Page.navigate", { url: pinnedUrl });
+        await mod.waitForPage(cdp, "document.readyState === \"complete\"", 30000, "pinned card");
+        await instrument.waitForDeck();
+        await instrument.ensureInstrumented();
+        continue;
       }
-      return true;
-    })()`, 10_000).catch(() => false);
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    hit = await instrument.hitTargets();
+      await mod.evaluate(cdp, `(() => {
+        const labels = ${JSON.stringify(missingNow().map((s) => s.label))};
+        for (const el of document.querySelectorAll('button, a, [role="button"], img[tabindex], [tabindex]')) {
+          const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (labels.includes(name)) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+        }
+        return true;
+      })()`, 10_000).catch(() => false);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      collect(await instrument.hitTargets().catch(() => null));
+    }
+  };
+  await pollMissing(waitMs);
+  // Drive, then poll — up to two passes. One pass can end with the deck parked on its last slide while
+  // the media pane that holds a missing control is virtualised away, and the post-drive poll then
+  // probes a document that no longer contains the control. A second drive resets to the first slide and
+  // re-traverses, so the control gets a second chance to mount, load, and be probed where it lives.
+  for (let attempt = 0; attempt < 2 && missingNow().length > 0; attempt += 1) {
+    // Fresh document per pass: the viewer's imageFailed latches after the proxy and raw loads both
+    // error, and a transient failure during a previous pass would otherwise keep the control
+    // unmounted for every later probe of the same document.
+    await cdp.send("Page.navigate", { url: pinnedUrl });
+    await mod.waitForPage(cdp, "document.readyState === \"complete\"", 30000, "pinned card");
+    await instrument.waitForDeck();
+    await instrument.ensureInstrumented();
+    await driveFeed(mod, cdp, [], async () => {
+      collect(await instrument.hitTargets().catch(() => null));
+      return missingNow().length === 0;
+    }, async () => []);
+    await pollMissing(waitMs / 2);
   }
   const missing = missingNow();
   for (const spec of specs) {

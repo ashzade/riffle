@@ -97,3 +97,38 @@ they were fed a transient.
 - 2026-12-09: develop-tdd complete on `fix/a11y-hide-transition` — red fixture + test first (deterministic
   ghost, 1.09:1), then the one-hunk fix (commit `hide()` on the timeline). RED re-verified on the rebased
   base after main moved. Post-land CI on the audit step is the final proof.
+## Addendum — t_ae9ef923 (2026-12-27): the required-control pass probed only the landing slide
+
+CI run 52121417246 (head `4cdc3052`) failed the Accessibility audit on the desktop viewport:
+`required control not measured: View full uncropped image: The Voynich Manuscript — no probe row with
+this exact label on the pinned card page`, `8 declared, 1 not measured`, `1 required surface(s) went
+ungraded`. A fresh local reproduction (scratch `DATA_DIR`/`LOG_DIR`, `npx tsx server.ts`,
+`A11Y_AUDIT_URL=http://127.0.0.1:3000/feed npm run a11y:audit`) confirmed the class locally and
+showed the second half of it: at 390x844 the same run reported `Slide 1 of 8` … `Slide 5 of 8` not
+measured, while desktop reported the media control measured — i.e. which declarations miss depends on
+which slide the pinned deep link lands on, not on the viewport.
+
+Two distinct root causes, both in the harness/declaration, not the product:
+
+1. **The required-control probe read only the initial fold.** `checkRequiredControls` navigated to
+   `feed?t=<pinned>&c=0` and polled `hitTargets()` in place. TopicRow virtualises (one slide either
+   side of the active index) and the media pane is only on some slides, so a control that exists two
+   presses away produced "no probe row" on one run and a measurement on the next — the signature seen
+   across runs 52117309433 and 52121417246. Fix: accumulate measured rows across a real `driveFeed`
+   traversal of the pinned card (the same accumulate-across-presses shape the degraded pass uses),
+   then keep the bounded media-mount poll. A label still counts only from a `measured` probe row.
+   A direct probe of the pinned page showed the second half of the mechanism: the hit-area probe
+   returns no rows for the media control immediately after `waitForDeck` (the image has not loaded
+   yet) and a `measured` row after ~3s at rest, so a traversal that starts before that settle scrolls
+   the landing slide away first. The bounded poll therefore runs before the traversal as well as
+   after it.
+2. **Five declarations described removed UI.** The frozen set (00c2df45, 2026-12-04) declared
+   `Slide 1..5 of 8` dot-tablist controls; commit 91753466 (2026-12-21) replaced that tablist with
+   `FooterProgressHairline`, a non-operable `progressbar`. No probe row with those labels can exist
+   on the shipped card. Fix: remove the five declarations from `A11Y_DEFAULT_REQUIRED_CONTROLS`
+   (declaration-to-measured-reality, per the story decision; the media control and the arrow controls
+   that the pinned card renders stay declared). Pinned by a new unit test in `tests/a11ySurface.test.ts`.
+
+No gate weakening: no budget increase, no waiver, no deleted control the product still renders. The
+press budget is untouched — the traversal reuses the existing `driveFeed` limits and only changes
+*what is collected* while driving, not how far the drive goes.
