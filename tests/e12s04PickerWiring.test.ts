@@ -98,6 +98,7 @@ test('picker done: feed clears, suppression lifts BEFORE the save, telemetry fir
   // (including Today's Topic fetched behind the intro) are not excluded from
   // the post-filter refetch.
   assert.ok(handler.includes('setTopics([])'));
+  assert.ok(handler.includes('topicsRef.current = []'));
   assert.ok(handler.includes('seenCardIdsRef.current.clear()'));
   assert.ok(handler.includes('seenTopicSlugsRef.current.clear()'));
   assert.ok(handler.includes('seenTopicKeysRef.current.clear()'));

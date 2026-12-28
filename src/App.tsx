@@ -839,7 +839,12 @@ export default function App() {
       // current tail. The server already separates its own batch; this is the
       // client-side guarantee for the discovery / random top-up topics (and a
       // harmless no-op when the server batch is already separated).
-      const separated = separateByCategory(accepted, tailCategory, (t) => t.category);
+      const separated = accepted[0]?.isTodaysTopic
+        ? [
+            accepted[0],
+            ...separateByCategory(accepted.slice(1), accepted[0].category, (t) => t.category),
+          ]
+        : separateByCategory(accepted, tailCategory, (t) => t.category);
       const last = separated[separated.length - 1];
       if (last) tailCategory = last.category;
 
@@ -1312,6 +1317,7 @@ export default function App() {
     // the post-filter refetch. Lift the D10 suppression BEFORE saving so the
     // subscription's fetch is not suppressed.
     setTopics([]);
+    topicsRef.current = [];
     seenCardIdsRef.current.clear();
     seenTopicSlugsRef.current.clear();
     seenTopicKeysRef.current.clear();
@@ -1356,6 +1362,7 @@ export default function App() {
     // post-filter refetch; lift D10 BEFORE saving so the subscription's fetch is
     // not suppressed; persist and record the funnel with source 'editor'.
     setTopics([]);
+    topicsRef.current = [];
     setFeedExhaustion(null);
     setTopicOverlayOpen(false);
     saveTopicFilter(filter);

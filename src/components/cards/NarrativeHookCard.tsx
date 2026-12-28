@@ -221,10 +221,14 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     onMediaFailed?.();
   }, [mediaCard, onMediaFailed]);
 
-  // V1 (docs/v2/phase_4 task 3): inline "New" kicker — the daily feature's pin
-  // now lives in the "…" menu (see feedReasonLabel), so only "New" remains inline,
-  // and only when no chip already carries the message.
-  const kicker = !isTodaysFeature && topic?.isNewSinceLastVisit ? 'New' : null;
+  // Inline kicker: surface Today's topic directly on the card face across all
+  // layouts (in addition to CardMoreMenu) so the daily pin is immediately visible.
+  const kicker = isTodaysFeature
+    ? "Today's topic"
+    : topic?.isNewSinceLastVisit
+      ? 'New'
+      : null;
+  const showKicker = Boolean(kicker && (isTodaysFeature || !feedReason));
   const dispute = topic?.disputeLabel;
   const associatedTopicLabel = formatAssociatedTopicLabel(topic?.category);
   const contentNoteTag = topic?.contentNote ? <ContentNoteTag contentNote={topic.contentNote} /> : null;
@@ -380,7 +384,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             {/* Bottom Content-Hugging Editorial Sheet */}
             <div className="shrink-0 max-h-[46%] bg-white px-8 pt-6 pb-6 flex flex-col min-w-0 overflow-hidden">
               <div className={`min-h-0 overflow-y-auto no-scrollbar flex flex-col ${contentNoteTag ? 'gap-4' : 'gap-3'}`}>
-                {kicker && !feedReason && (
+                {showKicker && (
                   <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D] shrink-0">
                     {kicker}
                   </p>
@@ -431,7 +435,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           {/* Bottom Content-Hugging Editorial Sheet */}
           <div className="shrink-0 bg-white px-8 pt-6 pb-6 flex flex-col min-w-0 overflow-hidden">
             <div className={`min-h-0 overflow-y-auto no-scrollbar flex flex-col ${contentNoteTag ? 'gap-3' : 'gap-2'}`}>
-              {kicker && !feedReason && (
+              {showKicker && (
                 <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D] shrink-0">
                   {kicker}
                 </p>
@@ -487,7 +491,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         {/* Bottom Overlay Content Sheet (z-10) */}
         <div className="relative z-10 shrink-0 w-full max-h-[58%] bg-white rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.12)] flex flex-col overflow-hidden">
           <div className="min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-5 sm:pt-6 pb-5 sm:pb-6 flex flex-col">
-            {kicker && !feedReason && (
+            {showKicker && (
               <p className="mb-1.5 shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
                 {kicker}
               </p>
@@ -525,7 +529,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       {/* Bottom Overlay Content Sheet (z-10) */}
       <div className="relative z-10 shrink-0 w-full bg-white rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.12)] flex flex-col overflow-hidden">
         <div className="min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-5 sm:pt-6 pb-3 sm:pb-4 flex flex-col">
-          {kicker && !feedReason && (
+          {showKicker && (
             <p className="mb-1.5 shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
               {kicker}
             </p>
