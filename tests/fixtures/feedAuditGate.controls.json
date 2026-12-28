@@ -220,8 +220,8 @@
     "id": 28,
     "desc": "a principle chip gains a responsive down-shift below the body-copy threshold",
     "file": "src/components/cards/IntroCard.tsx",
-    "old": "text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap",
-    "new": "text-[12px] sm:text-[11px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap",
+    "old": "font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-[#5B6B61] whitespace-nowrap",
+    "new": "font-mono text-[12px] sm:text-[11px] font-medium uppercase tracking-[0.06em] text-[#5B6B61] whitespace-nowrap",
     "pattern": "every breakpoint",
     "test_file": "tests/legibilityFloor.test.ts"
   },

@@ -66,7 +66,7 @@ const TUCK_PHASE_MS = 460;
 /**
  * Animated 4-card fanned deck for the onboarding intro and help overlay.
  * Cycles the front card up and around behind the deck so every card takes
- * a turn in front. Respects prefers-reduced-motion via useReducedMotion and
+ * a turn in front. Respects reduced motion via useReducedMotion and
  * the .riffle-motion stylesheet convention.
  */
 const ShufflingDeck: React.FC<{ variant: 'wide' | 'mobile' }> = ({ variant }) => {

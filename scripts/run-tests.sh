@@ -32,6 +32,12 @@ if [ -z "${DATA_DIR:-}" ] || [ -z "${LOG_DIR:-}" ]; then
   if [ -z "${LOG_DIR:-}" ]; then LOG_DIR="$RUN_TMP/logs"; mkdir -p "$LOG_DIR"; fi
 fi
 
+# Never seed the isolated DATA_DIR from REPO_ROOT/data: a stale local snapshot
+# (contentPool.json) leaks production state into tests and flips results
+# depending on which checkout runs the suite.
+RIFFLE_NO_SEED=1
+export RIFFLE_NO_SEED
+
 # One merged trap: a second `trap` assignment would REPLACE this one and leak $OUT.
 trap 'rm -f "$OUT"; [ -n "$RUN_TMP" ] && rm -rf "$RUN_TMP"' EXIT
 
@@ -51,6 +57,9 @@ done
 if [ "$HAS_TIMEOUT" -eq 0 ]; then
   FLAGS="--test-timeout=300000 $FLAGS"
 fi
+# mock.module (tests/shareDom.test.ts) needs this flag in Node 26; it only
+# widens what tests may stub, never what the suite must pass.
+FLAGS="--experimental-test-module-mocks $FLAGS"
 if [ -z "$FILES" ]; then
   FILES="tests/*.test.ts"
 fi

@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -50,7 +51,13 @@ const SEEDABLE_FILES = [
   'reviewQueue.json',
 ];
 
-if (path.resolve(DATA_DIR) !== path.resolve(REPO_ROOT, 'data')) {
+// Never seed into a DATA_DIR under the OS temp dir: every test run uses a
+// mktemp DATA_DIR, and seeding from a stale local repo data/ snapshot
+// (contentPool.json) poisoned hookMediaParity in the primary checkout.
+// Render's mounted disk is never under the temp dir, so first-run seeding
+// there is unaffected. RIFFLE_NO_SEED=1 forces the same off.
+const inTempDir = DATA_DIR === os.tmpdir() || DATA_DIR.startsWith(os.tmpdir() + path.sep);
+if (process.env.RIFFLE_NO_SEED !== '1' && !inTempDir && path.resolve(DATA_DIR) !== path.resolve(REPO_ROOT, 'data')) {
   for (const name of SEEDABLE_FILES) {
     const dest = path.join(DATA_DIR, name);
     const src = path.join(REPO_ROOT, 'data', name);

@@ -83,7 +83,7 @@ export const museumsAdapter: MediaSourceAdapter = {
             );
             if (!detail.isPublicDomain || !detail.primaryImage) continue; // CC0/open access only
             rows.push({
-              image: detail.primaryImage,
+              url: detail.primaryImage,
               title: detail.title || '',
               artist: detail.artistDisplay || '',
             });

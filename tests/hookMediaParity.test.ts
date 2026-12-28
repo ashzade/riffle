@@ -19,10 +19,19 @@
  * All network is stubbed — no Wikimedia/Wikidata/adapter traffic in tests
  * (stubFetch pattern from tests/v1GapF03.test.ts).
  */
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
-
 import { fetchWikipediaCard, isStrictlyBetter, isUpgradeCandidate, upgradeWeakMedia, setCardsInPoolForTesting } from '../server/contentPool.js';
+
+// Hermetic AI env: a developer .env with ENABLE_AI_SNIPPET_CURATION + a
+// local-LLM URL flips fetchWikipediaCard onto the LLM-error deterministic
+// fallback, which rejects this fixture on the 3-act arc. The fixture was
+// validated against the deterministic pipeline, so pin that pipeline here
+// (restored after the file) instead of depending on ambient env.
+const AI_ENV_KEYS = ['ENABLE_AI_SNIPPET_CURATION', 'GEMINI_API_KEY', 'AI_CURATION_LOCAL_URL', 'AI_CURATION_SKIP_ON_FAILURE'] as const;
+const savedAiEnv = new Map<string, string | undefined>(AI_ENV_KEYS.map((k) => [k, process.env[k]]));
+for (const k of AI_ENV_KEYS) delete process.env[k];
+after(() => { for (const [k, v] of savedAiEnv) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } });
 import { transformCardToTopic } from '../src/services/feedService.js';
 import type { RiffleCard } from '../server/types.js';
 import type { ResolvedMedia } from '../server/mediaResolver.js';

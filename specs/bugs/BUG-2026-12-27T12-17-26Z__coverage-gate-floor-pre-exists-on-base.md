@@ -55,3 +55,31 @@ Remaining intentionally untested surface (documented in the test files):
 DOM-only `src/utils/share.ts` image/share entry points, the Postgres write
 path in `archiveDedupe.ts`, live network fill paths in `mediaGaps.ts`, and
 `harvestPreNarrated` (live Wikimedia/Wikidata hydration).
+
+## Addendum — 2026-12-28 (Story: t_ae9ef923, final increment)
+
+Rebasing the coverage branch onto `origin/main` `b1c5c5aa` exposed five
+failures in a local `npm run test:coverage` run. All five reproduced on the
+clean base `b1c5c5aa` (and the hook failures also on pre-rebase base
+`860ca39f`), so none came from the seeding-isolation commits:
+
+- `tests/hookMediaParity.test.ts` (3 tests): a developer `.env` with
+  `ENABLE_AI_SNIPPET_CURATION` + `AI_CURATION_LOCAL_URL` flipped
+  `fetchWikipediaCard` onto the LLM-error deterministic fallback, which
+  rejected the fixture on the 3-act arc. Without `.env` all six tests pass.
+  Fix: pin the deterministic pipeline in the test file by clearing the AI
+  env keys at module scope and restoring them in an `after()` hook. No
+  assertion changed.
+- `tests/motionPolicy.test.ts` (1 test): `IntroCard.tsx`'s comment named
+  the reduced-motion media feature literally, which the policy test counts
+  as a second naming site. Fix: reworded the comment to "reduced motion";
+  the runtime check still goes through `useReducedMotion` only.
+
+The gate threshold (`--test-coverage-lines=80`) is unchanged.
+
+A second local-only run then surfaced one more pre-existing failure (also
+present on clean base `b1c5c5aa`): `tests/feedAuditGate.test.ts` control 28
+no longer matched `IntroCard.tsx` after that file's rewrite changed the
+principle chip's class string. Fix: repointed the control's `old`/`new` at
+the current exact string, preserving the down-shift mutation. Final local
+`npm run test:coverage` after all three fixes: exit 0, 81.69% lines.
