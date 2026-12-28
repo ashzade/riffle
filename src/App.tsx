@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { Bookmark, LibraryBig, X } from 'lucide-react';
+import { Bookmark, LibraryBig, Scale, X } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
 import { fetchRandomHistoricalTopics, fetchDiscoveryTopics, fetchRelatedTopic } from './services/wikipediaService';
@@ -1514,6 +1514,18 @@ export default function App() {
                 : 'contents'
             }
           >
+            <a
+              href="/eval"
+              aria-label="Open Eval Studio"
+              title="Eval Studio"
+              className={
+                mode === 'tablet-portrait' || isWide
+                  ? 'pointer-events-auto relative riffle-hit-44 h-11 w-11 rounded-full bg-white/90 border border-[#10231A]/10 shadow-[0_2px_10px_rgba(16,35,26,0.06)] flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] hover:border-[#18623D]/40 transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2'
+                  : 'relative riffle-hit-44 h-11 w-11 rounded-full bg-[#F7F5EE]/95 backdrop-blur flex items-center justify-center cursor-pointer hover:bg-[#EFECE2] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2'
+              }
+            >
+              <Scale className="w-[18px] h-[18px] text-[#5B6B61]" />
+            </a>
             <button
               ref={savedDrawerTriggerRef}
               type="button"

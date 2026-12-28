@@ -212,6 +212,33 @@ export const reportedMedia = pgTable(
   }),
 );
 
+// Human + LLM topic curation evaluations for Riffle Eval Studio (/eval)
+export const topicEvaluations = pgTable('topic_evaluations', {
+  topicId: text('topic_id').primaryKey(),
+  humanVerdict: text('human_verdict'),
+  humanDimensions: jsonb('human_dimensions'),
+  humanNotes: text('human_notes'),
+  humanUpdatedAt: timestamp('human_updated_at', { withTimezone: true }),
+  llmVerdict: text('llm_verdict'),
+  llmConfidence: real('llm_confidence'),
+  llmOverallScore: real('llm_overall_score'),
+  llmDimensions: jsonb('llm_dimensions'),
+  llmReasoning: text('llm_reasoning'),
+  llmMatchedSignals: jsonb('llm_matched_signals'),
+  llmSuggestedAction: text('llm_suggested_action'),
+  llmModel: text('llm_model'),
+  llmPromptVersion: text('llm_prompt_version'),
+  llmJudgedAt: timestamp('llm_judged_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// Key-value settings for Eval Studio (password hash, rubric, calibration snapshot)
+export const evalSettings = pgTable('eval_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 // Relationships
 export const topicsRelations = relations(topics, ({ many }) => ({
   cards: many(cards),

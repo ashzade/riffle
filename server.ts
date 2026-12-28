@@ -129,6 +129,7 @@ import { db, pool } from './src/db/index.js';
 import { userBookmarks, topics } from './src/db/schema.js';
 import { eq, and, desc, sql } from 'drizzle-orm';
 import { withRelatedTopics } from './server/relatedTopics.js';
+import { createEvalRouter } from './server/evalRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1817,6 +1818,9 @@ async function startServer() {
   // ── GA health & readiness probes ─────────────────────────────────────────
   // Liveness: process is up and the event loop is responsive. Never touches the
   // DB so a hung pool can't get the instance killed in a restart loop.
+  // Topic Evaluation Studio API (human curation + Gemini LLM judge)
+  app.use('/api/eval', createEvalRouter());
+
   app.get('/healthz', (_req, res) => {
     res.status(200).json({ status: 'ok', uptime: process.uptime() });
   });
