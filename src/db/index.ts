@@ -152,7 +152,17 @@ export const createPool = () => {
     });
 
     global._postgresPool.on('error', (err) => {
-      console.error('Unexpected error on idle SQL pool client:', err);
+      const code = (err as { code?: string })?.code;
+      const msg = err?.message || String(err);
+      const isTransientIdleDrop =
+        code === 'ECONNRESET' ||
+        code === '57P01' ||
+        /connection terminated unexpectedly|server closed the connection unexpectedly/i.test(msg);
+      if (isTransientIdleDrop) {
+        console.warn(`[DB] Idle SQL pool client closed (${code ? `${code}: ` : ''}${msg}); pool will reconnect on next query.`);
+      } else {
+        console.error(`[DB] Unexpected error on idle SQL pool client (${code ? `${code}: ` : ''}${msg})`);
+      }
     });
   }
   return global._postgresPool;

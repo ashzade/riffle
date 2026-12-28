@@ -135,6 +135,16 @@ export function isVideoJudgeEnabled(): boolean {
   return getLocalLlmBaseUrl() !== null || hasGeminiKey();
 }
 
+function isPermissionOrBillingError(err: unknown): boolean {
+  const msg = String((err as { message?: string })?.message || err || '');
+  const status = (err as { status?: number; statusCode?: number })?.status ??
+    (err as { statusCode?: number })?.statusCode;
+  return (
+    status === 403 ||
+    /\b403\b|PERMISSION_DENIED|free tier is not available|API_KEY_INVALID/i.test(msg)
+  );
+}
+
 function isQuotaError(err: unknown): boolean {
   const msg = String((err as { message?: string })?.message || err || '');
   const status = (err as { status?: number; statusCode?: number })?.status ??
@@ -269,6 +279,15 @@ export async function judgeVideoCandidates<T extends VideoJudgeCandidate>(
       });
       break;
     } catch (err) {
+      if (isPermissionOrBillingError(err)) {
+        if (!usingLocal) {
+          openAiCurationCooldown(opts.quotaCooldownMs ?? quotaCooldownMs);
+          console.warn('[VideoJudge] Gemini access denied (403/billing) — shared cooldown opened; check GEMINI_API_KEY/billing. Keeping candidates.');
+        } else {
+          console.warn('[VideoJudge] Local LLM access denied — keeping candidates.');
+        }
+        return keepAll(candidates, 'permission_denied');
+      }
       if (isQuotaError(err)) {
         if (!usingLocal) {
           // D5: the shared cooldown pauses text curation AND this judge for Gemini.
