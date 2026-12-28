@@ -134,8 +134,13 @@ function consumeYtSlot(slot: YtSlot): void {
  * didn't produce something good enough AND the card is worth the units
  * (high expected impressions, or a background ingest where latency is free).
  */
+/** True when YouTube calls are locally paused due to daily quota or 429 cooldown. */
+export function isYouTubeApiPaused(): boolean {
+  return Date.now() < ytDailyQuotaBlockedUntil || Date.now() < ytRateLimitCooldownUntil;
+}
+
 export function youtubeSpendAllowed(mode: 'ingest' | 'interactive', youtubePriority?: number): boolean {
-  if (Date.now() < ytDailyQuotaBlockedUntil || Date.now() < ytRateLimitCooldownUntil) return false;
+  if (isYouTubeApiPaused()) return false;
   if (!ytSlotAvailable(mode)) return false;
   const floor = Number(process.env.YOUTUBE_PRIORITY_FLOOR || 0.5);
   if (mode === 'interactive' && (youtubePriority ?? 0) < floor) return false;
@@ -164,12 +169,18 @@ export async function fetchYouTubeJson(url: string, label: string): Promise<{ da
   // Every failure return logs `yt_fetch_failed` (BUG-2026-12-10T16-35-00Z): the
   // adapter used to go silent on quota/cooldown/timeout, making "0 videos"
   // indistinguishable from "API broken" in production logs.
-  const fail = (status: YtFetchStatus): { data: null; status: YtFetchStatus } => {
-    logger.warn({ label, status }, 'yt_fetch_failed');
+  const fail = (status: YtFetchStatus, reason?: string): { data: null; status: YtFetchStatus } => {
+    logger.warn({ label, status, ...(reason ? { reason } : {}) }, 'yt_fetch_failed');
     return { data: null, status };
   };
-  if (Date.now() < ytDailyQuotaBlockedUntil) return fail('quota');
-  if (Date.now() < ytRateLimitCooldownUntil) return fail('rate_limited');
+  if (Date.now() < ytDailyQuotaBlockedUntil) {
+    logger.debug({ label, status: 'quota' }, 'yt_fetch_skipped_paused');
+    return { data: null, status: 'quota' };
+  }
+  if (Date.now() < ytRateLimitCooldownUntil) {
+    logger.debug({ label, status: 'rate_limited' }, 'yt_fetch_skipped_paused');
+    return { data: null, status: 'rate_limited' };
+  }
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     const controller = new AbortController();
@@ -224,7 +235,7 @@ export async function fetchYouTubeJson(url: string, label: string): Promise<{ da
         if (keyInvalid) {
           ytDailyQuotaBlockedUntil = Date.now() + 24 * 60 * 60 * 1000;
           console.warn('[YouTube] API key invalid; YouTube paused for this session.');
-          return fail('quota');
+          return fail('quota', 'invalid_key');
         }
         console.warn(`[YouTube] ${label} skipped (${res.status}: ${errorMsg})`);
         return fail('error');
@@ -527,11 +538,20 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
       };
       const searchUrl =
         `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&relevanceLanguage=en&videoDefinition=high&safeSearch=strict&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
-      const { data, status } = await enqueueYouTubeCall(() => fetchYouTubeJson(searchUrl, 'search'));
+      const { data, status, skipped } = await enqueueYouTubeCall(async () => {
+        if (Date.now() < ytDailyQuotaBlockedUntil) {
+          return { data: null, status: 'quota' as YtFetchStatus, skipped: true };
+        }
+        if (Date.now() < ytRateLimitCooldownUntil) {
+          return { data: null, status: 'rate_limited' as YtFetchStatus, skipped: true };
+        }
+        const res = await fetchYouTubeJson(searchUrl, 'search');
+        return { ...res, skipped: false };
+      });
       // Count every search.list call actually issued against the daily budget
-      // (a local cooldown skip never hit the API). Without this the budget
-      // file never advanced and the 80/day cap was never enforced.
-      if (status !== 'rate_limited') consumeYtSlot(ctx.mode ?? 'ingest');
+      // (skip local pause returns, rate-limit retries, and quota rejections).
+      // Without this the budget file never advanced and the daily cap was never enforced.
+      if (!skipped && status !== 'rate_limited' && status !== 'quota') consumeYtSlot(ctx.mode ?? 'ingest');
       if (!data) { logRound(0, 0, false); return { candidates: [], trueEmpty: false }; } // timeout/5xx/quota: NOT a miss
 
       const items: any[] = data.items || [];

@@ -22,7 +22,7 @@ import { DATA_DIR } from '../paths.js';
 import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
 import { logger } from '../logger.js';
-import { fetchYouTubeJson, enqueueYouTubeCall, getYouTubeConfig, parseYouTubeIsoDuration } from './youtube.js';
+import { fetchYouTubeJson, enqueueYouTubeCall, getYouTubeConfig, isYouTubeApiPaused, parseYouTubeIsoDuration } from './youtube.js';
 
 const SOURCES_FILE = path.resolve(DATA_DIR, 'youtubeSources.json');
 
@@ -151,8 +151,9 @@ export const youtubeCuratedAdapter: MediaSourceAdapter = {
 
     // 2) Curated channels — cheap playlistItems (needs the API key).
     const apiKey = (process.env.YOUTUBE_API_KEY || process.env.VITE_YOUTUBE_API_KEY || '').trim().replace(/^['"]|['"]$/g, '');
-    if (apiKey && apiKey !== 'MY_YOUTUBE_API_KEY' && apiKey.length >= 10) {
+    if (apiKey && apiKey !== 'MY_YOUTUBE_API_KEY' && apiKey.length >= 10 && !isYouTubeApiPaused()) {
       for (const ch of sources.channels) {
+        if (isYouTubeApiPaused()) break;
         if (!ch.channelId || matchScore(topic, ch.topics) < 0.2) continue;
         // uploads playlist = "UU" + the 22 chars after the "UC" prefix.
         const uploads = ch.channelId.startsWith('UC') ? `UU${ch.channelId.slice(2)}` : ch.channelId;
