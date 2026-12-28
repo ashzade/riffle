@@ -226,7 +226,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
             </p>
 
             <p className="font-sans font-normal text-[#10231A] leading-[1.5] text-[18px]">
-              To turn over pages or cards quickly and casually.
+              To turn over pages quickly and casually.
             </p>
 
             <div className="rounded-[20px] sm:rounded-[24px] bg-white/75 border border-[#10231A]/12 shadow-[0_8px_24px_rgba(16,35,26,0.06)] px-5 sm:px-6 py-4 mt-1">
@@ -239,7 +239,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                     <ArrowUp className="w-[22px] h-[22px] stroke-[2.2]" />
                   </span>
                   <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
-                    <span className="text-[#18623D] font-medium">Scroll</span> for a new topic. Skip what doesn&apos;t hook you.
+                    <span className="text-[#18623D] font-medium">Scroll</span> for a new topic.
                   </p>
                 </li>
 
@@ -251,7 +251,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                     <ArrowLeft className="w-[22px] h-[22px] stroke-[2.2]" />
                   </span>
                   <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
-                    <span className="text-[#18623D] font-medium">Swipe left</span> to go deeper.
+                    <span className="text-[#18623D] font-medium">Swipe</span> to go deeper.
                   </p>
                 </li>
 
@@ -263,7 +263,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                     <RotateCw className="w-[22px] h-[22px] stroke-[2.2]" />
                   </span>
                   <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
-                    <span className="text-[#18623D] font-medium">Your feed learns.</span> The more you flip, the better it gets.
+                    <span className="text-[#18623D] font-medium">Your feed learns</span> as you flip.
                   </p>
                 </li>
               </ul>
@@ -326,7 +326,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
 
           {/* Definition / Tagline */}
           <p className="mt-2.5 text-[17px] sm:text-[18px] font-sans font-normal text-[#10231A] leading-[1.45] w-full min-w-[min(400px,100%)] max-w-[460px]">
-            To turn over pages or cards quickly and casually.
+            To turn over pages quickly and casually.
           </p>
         </div>
 
@@ -346,11 +346,11 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 )}
               </span>
               <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-                <span className="text-[#18623D] font-medium">Scroll</span> for a new topic. Skip what doesn&apos;t hook you.
+                <span className="text-[#18623D] font-medium">Scroll</span> for a new topic.
               </p>
             </li>
 
-            {/* 2 — Swipe left */}
+            {/* 2 — Swipe */}
             <li className="flex items-center gap-4">
               <span
                 className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
@@ -359,7 +359,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
               </span>
               <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-                <span className="text-[#18623D] font-medium">Swipe left</span> to go deeper.
+                <span className="text-[#18623D] font-medium">Swipe</span> to go deeper.
               </p>
             </li>
 
@@ -372,19 +372,25 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 <RotateCw className="w-5 h-5 stroke-[2.2]" />
               </span>
               <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-                <span className="text-[#18623D] font-medium">Your feed learns.</span> The more you flip, the better it gets.
+                <span className="text-[#18623D] font-medium">Your feed learns</span> as you flip.
               </p>
             </li>
           </ul>
         </div>
 
-        {/* Bottom: principle chips first, then full-width primary CTA below them */}
+        {/* Bottom: principle labels first, then full-width primary CTA below them */}
         <div className="flex flex-col items-center gap-2.5">
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="px-3.5 py-1 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center leading-[1.45]">
+            <span className="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-[#5B6B61] whitespace-nowrap">
               Human-written, no AI summaries
             </span>
-            <span className="px-3.5 py-1 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+            <span
+              className="hidden min-[460px]:inline font-mono text-[12px] font-medium text-[#5B6B61]"
+              aria-hidden="true"
+            >
+              &middot;
+            </span>
+            <span className="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-[#5B6B61] whitespace-nowrap">
               Free, open media
             </span>
           </div>
