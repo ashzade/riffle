@@ -20,13 +20,13 @@ test that fails if the waiver quietly becomes a project-wide suppression
 | Surfaces | Every named surface is graded from painted pixels on every run. Four are declared: `flagship-hint@1280x800=text:flip cards`, `mobile-summary@390x844=text:Key Takeaways`, and `media-fallback` in the image-killed pass at **both** viewports (`+noimg`). Anchors are the **copy the reader sees**, never a colour class: e06 is paid to repaint these surfaces, and a class-string anchor would have stopped grading the hint on the commit that fixed it (`BUG-2026-12-01T16-15-00Z`). Targets are viewport-scoped because the markup is. A surface promised for a viewport and not measured **fails the run**, with the reason split in three: `no text carried this copy` (the words changed), `no node matched its selector` (the markup moved), `exists but never came on screen` (the run failed to reach it). |
 | Frames | The oracle shoots a pair of screenshots around one mutation, so it settles the page first: finite animations and transitions are finished, infinite ones paused. Measuring a fade at 12% opacity reported text as a 4.19:1 violation (`BUG-2026-12-01T20-00-00Z`). |
 | Side effects | The gate **observes; it does not edit.** Its image interception makes the viewer report a media failure, and the server answers that report by persisting the asset as broken and re-resolving the card; the drive's presses do the same through telemetry, metrics, bookmarks and media signals. Measured before the guard: one `bash scripts/a11y-audit.sh` rewrote `data/contentPool.json`, `mediaFailures.json`, `feedDecisions.json`, `analytics.json`, `metrics.json`, `mediaIndex.json` and `userSignals.json`. So the next run measured a deck the last run had edited — `feedDecisions.json` feeds the very ordering the next pass is served — and a developer running the gate at a desk wrote analytics for a device nobody owns. The six write endpoints are answered `204` at the protocol in every pass (`stateMutatingPatterns` in `scripts/lib/a11y-instrument.mjs`, method-checked so the `GET` half of `/api/bookmarks` still works); `a11y: ... state-mutating request(s) silenced` prints the count, and a run that silenced none has stopped guarding. |
-| Exit code with this baseline applied | **0** — the four findings below are carried by named owners; one new finding, one stale row, or one row whose route widens, is red. |
+| Exit code with this baseline applied | **0** when the gate reports no findings — no waivers are live, so any finding, stale row, or unmeasured surface is red. |
 | Commit under test | `7a24cdd`, against a `tsx server.ts` whose `DATA_DIR` was seeded only from the repo snapshot (74 cards), which is the same starting state CI will have. |
 | Date | 2026-12-01 |
 
 ## Waived findings
 
-Three rule/surface pairs, all pre-existing defects owned by another epic. A fourth — `target-size` at
+No rows are live (see the deletions recorded under "Waived findings" below). A former row — `target-size` at
 390x844, the slide dots — was deleted when e06s02 landed: the dots now measure 24x24 in the driven pass and
 nothing about them is waived any more. Deleting a row when its owner lands is how this table stays a record
 rather than a dump, and the instrument that proved the fix is the one described under "Measured hit boxes".
@@ -51,25 +51,18 @@ measurement: the gate now renders the page at 200% and reports what it measures 
 
 | # | Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |
 |---|------|---------|----------|----------|--------|-------|-------|
-| 1 | `nested-interactive` | 4.1.2 | any | 1 node — `div[aria-label="Play video"]` has focusable descendants | `src/components/media/RiffleMediaViewer.tsx:989` | /feed | e07 (obligation 6) |
-| 2 | `aria-required-children` | 1.3.1 | 390x844 | 3 nodes — `[role="tablist"]` with no `role="tab"` children | `src/components/TopicCardFooter.tsx:85` | /feed | e08 (obligation 5) |
 
-Row 2 is the one mapping that is judgement rather than quotation. Obligation 6 is written about the three
-overlays' focus containment and names `RiffleMediaViewer.tsx:1358`; it does not mention a `role="button"`
-that contains focusable children. It is still the closest obligation, because it is the one about whether
-these overlays are operable by keyboard at all, and `nested-interactive` is the same defect seen from the
-ARIA side. If e07 decides otherwise, the fix is to widen obligation 6's wording in the ADR, not to leave
-the row unowned — which is the mistake this table exists to prevent.
+No waivers are live. Both rows this table carried were deleted when the gate reported them stale on every
+viewport in a row — the finding left, the row followed.
 
-Row 1 stays scoped `any`, and the reason is a measurement, not a preference. e06s03's runs saw the video
-card's focusable descendants at `1280x800` on some runs and at `390x844` on others, because which slide the
-served deck lands on depends on the shuffle the server hands back. Scoping the row to the desktop viewport
-turns the narrow pass red the day the video card is served there — which is the same finding, waived at one
-size and counted at the other. The consequence is the opposite noise: a run in which no video card is served
-at a viewport prints `stale baseline row: nested-interactive … was not reported this run`. That warning is
-informational — it exits 0 — and it is the honest reading: the card was not on the deck, not that e07 fixed
-it. When the row goes stale on *every* viewport in a row, that is the moment to delete it, and the gate says
-so.
+Former row 1 (`nested-interactive`, `div[aria-label="Play video"]` with focusable descendants at
+`RiffleMediaViewer.tsx:989`) was deleted 2026-12-28: the gate reported the row stale in six consecutive
+local audits (three runs, both viewports, t_ae9ef923) and printed `clean — no WCAG AA findings` at each.
+The finding is gone, not waived. It was scoped `any` because which slide the served deck lands on depends
+on the server shuffle, so a viewport-scoped waiver would have turned the other pass red on the same
+defect; the stale-on-every-viewport signal is what made deletion safe.
+
+Former row 2 (`aria-required-children`, `[role="tablist"]` with no `role="tab"` children) was deleted 2026-12-28: the dot tablist it waived was replaced by the footer progress hairline, no `role="tablist"` exists anywhere in `src/`, and the gate reported the row stale in four consecutive local audits (t_ae9ef923). The finding is gone, not waived.
 
 ## Measured and passing
 

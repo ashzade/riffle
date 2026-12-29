@@ -53,14 +53,20 @@ export const parseRequiredControls = (specs, viewport) => {
   const parsed = [];
   for (const spec of specs) {
     const at = spec.indexOf("@");
-    const label = at < 0 ? spec : spec.slice(0, at);
+    const raw = at < 0 ? spec : spec.slice(0, at);
     const scope = at < 0 ? "" : spec.slice(at + 1);
     // `name@` and `@WxH` are declarations that lost their name or their viewport. Reading either as
     // unscoped would demand the control everywhere, which is the opposite of what the author asked for.
     if (at > 0 && !scope) continue;
     if (scope && scope !== viewport) continue;
-    if (!label) continue;
-    parsed.push({ label });
+    // `;` declares alternates of one control: the pinned hook slide renders
+    // `mediaCaption || title`, and NarrativeHookCard backfills the caption from
+    // a fact card sharing the lead image, so the same control is measured under
+    // either exact label depending on pool state. Each alternative is still an
+    // exact label — alternation never widens to a substring match.
+    const labels = raw.split(";").map((l) => l.trim()).filter(Boolean);
+    if (!labels.length) continue;
+    parsed.push({ label: labels[0], labels });
   }
   return parsed;
 };

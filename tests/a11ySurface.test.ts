@@ -132,14 +132,34 @@ test('the degraded pass cannot rewrite the feed it is grading', () => {
 // the product never renders at the other size.
 test('a declared control is demanded at every viewport it is not scoped away from', () => {
   const both = parseRequiredControls(['Save this topic on this device'], '390x844');
-  assert.deepEqual(both, [{ label: 'Save this topic on this device' }]);
+  assert.deepEqual(both, [{ label: 'Save this topic on this device', labels: ['Save this topic on this device'] }]);
   assert.deepEqual(parseRequiredControls(['Save this topic on this device'], '1280x800'), both,
     'an unscoped control is promised at both audited viewports');
   const arrows = ['Skip to the next topic@390x844', 'Skip to the next topic (↓)@1280x800'];
-  assert.deepEqual(parseRequiredControls(arrows, '390x844'), [{ label: 'Skip to the next topic' }],
+  assert.deepEqual(parseRequiredControls(arrows, '390x844'), [{ label: 'Skip to the next topic', labels: ['Skip to the next topic'] }],
     'the phone glyph is demanded of the phone run');
-  assert.deepEqual(parseRequiredControls(arrows, '1280x800'), [{ label: 'Skip to the next topic (↓)' }],
+  assert.deepEqual(parseRequiredControls(arrows, '1280x800'), [{ label: 'Skip to the next topic (↓)', labels: ['Skip to the next topic (↓)'] }],
     'the wide glyph is demanded of the wide run');
+});
+
+test('a required control may declare exact-label alternates with ;', () => {
+  // The pinned hook slide renders `mediaCaption || title`; NarrativeHookCard
+  // backfills the caption from a fact card sharing the lead image, so one
+  // control is measured under either exact label depending on pool state.
+  // `;` separates alternates because commas separate controls and the lead
+  // caption itself contains a comma.
+  const parsed = parseRequiredControls(
+    ['View full uncropped image: The Voynich Manuscript;View full uncropped image: A page from the mysterious Voynich manuscript , which is undeciphered to this day.'],
+    '1280x800');
+  assert.equal(parsed.length, 1, 'alternates are one control, not two demands');
+  assert.equal(parsed[0].label, 'View full uncropped image: The Voynich Manuscript');
+  assert.deepEqual(parsed[0].labels, [
+    'View full uncropped image: The Voynich Manuscript',
+    'View full uncropped image: A page from the mysterious Voynich manuscript , which is undeciphered to this day.',
+  ]);
+  assert.deepEqual(parseRequiredControls(['Save;;Details'], '390x844')[0].labels, ['Save', 'Details'],
+    'empty alternates are dropped, never guessed');
+  assert.deepEqual(parseRequiredControls([';'], '390x844'), [], 'an alternation of nothing demands nothing');
 });
 
 // story: t_ae9ef923 — the default declaration must describe controls the shipped card renders.
@@ -150,8 +170,8 @@ test('the default required controls name only controls the shipped card renders'
   const decl = script.match(/A11Y_DEFAULT_REQUIRED_CONTROLS='([^']*)'/)?.[1] ?? '';
   assert.ok(decl, 'the default declaration must exist');
   assert.doesNotMatch(decl, /Slide \d+ of \d+/, 'the dot tablist was removed in 91753466');
-  assert.match(decl, /View full uncropped image: The Voynich Manuscript/,
-    'the pinned-card media control stays declared');
+  assert.match(decl, /View full uncropped image: The Voynich Manuscript;View full uncropped image: A page from the mysterious Voynich manuscript , which is undeciphered to this day\./,
+    'the pinned-card media control stays declared, with both exact labels it renders under');
 });
 
 test('a malformed control declaration is dropped, never guessed', () => {

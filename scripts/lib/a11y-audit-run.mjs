@@ -25,6 +25,7 @@ import { pathToFileURL } from "node:url";
 import { loadBaseline, staleWaivers } from "./a11y-baseline.mjs";
 import { createReporter } from "./a11y-report.mjs";
 import { dismissOnboarding, driveFeed } from "./a11y-drive.mjs";
+import { COLUMN_PROBE, DECK_PROBE } from "./a11y-page-programs.mjs";
 import { AUDIT_STATE_MUTATING_PATHS, ZOOM_SCALE_FACTOR, createInstrument, textGrowth, mergePasses, mergeViolations, openPage, stateMutatingPatterns } from "./a11y-instrument.mjs";
 import { contrastViolation, collectContrastTargets, degradedTargetUrl, parseRequiredControls, parseTargetSpecs, seenSelectors } from "./a11y-surface.mjs";
 
@@ -85,6 +86,11 @@ const loadResolver = async () => {
 // because ADR-0001 obligation 8 says the product's targets pass "on an unenforced convention": the record
 // has to say how many were measured, or e06 inherits the assumption instead of the number.
 const splitList = (value) => (value || "").split(",").map((v) => v.trim()).filter(Boolean);
+// Required-control declarations only: a control label can itself contain a
+// comma (the pinned lead-image caption does), so split on a comma that starts
+// a new control — followed by a capital letter, as every declared label is —
+// never on a comma inside a label.
+const splitRequiredControls = (value) => (value || "").split(/,(?=[A-Z])/).map((v) => v.trim()).filter(Boolean);
 
 const PASS_REPORT = splitList(process.env.A11Y_AUDIT_PASS_REPORT || "target-size");
 
@@ -923,7 +929,7 @@ const gradeDegradedPass = async (mod, cdp, instrument, page, degradedSpecs, rest
 // controls that went unmeasured (folded into the ungraded count, so a miss exits 1 through the normal
 // path), or -1 when the run must stop rather than report.
 const checkRequiredControls = async (mod, cdp, instrument) => {
-  const specs = parseRequiredControls(splitList(process.env.A11Y_REQUIRED_CONTROLS), vp);
+  const specs = parseRequiredControls(splitRequiredControls(process.env.A11Y_REQUIRED_CONTROLS), vp);
   if (specs.length === 0) return 0;
   const feedUrl = process.env.A11Y_AUDIT_URL;
   const pinnedUrl = degradedTargetUrl(feedUrl, process.env.A11Y_AUDIT_FALLBACK_CARD);
@@ -967,9 +973,10 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
     }
     return rows;
   };
+  const missingLabels = () => missingNow().flatMap((s) => s.labels || [s.label]);
   const scrollMissingIntoView = async () => {
     await mod.evaluate(cdp, `(() => {
-      const labels = ${JSON.stringify(missingNow().map((s) => s.label))};
+      const labels = ${JSON.stringify(missingLabels())};
       for (const el of document.querySelectorAll('button, a, [role="button"], img[tabindex], [tabindex]')) {
         const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
         if (labels.includes(name)) el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
@@ -977,8 +984,33 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
       return true;
     })()`, 10_000).catch(() => false);
   };
+  // The hit-area probe refuses invisible controls (computed opacity 0), and the media
+  // control is exactly that until its image loads: it renders `loading="lazy"` while its
+  // slide is inactive and `opacity-0` until `onLoad` fires, then fades in over 500ms.
+  // Scrolling it into view and probing after a fixed 500ms therefore races the network —
+  // on a slow runner the drive finished with the image still unloaded, no probe row was
+  // ever produced, and the mid-drive re-probe never even saw an off-viewport row to
+  // act on (CI runs 52117309433, 52193834150, 52354932789). Wait for the located
+  // element itself to be loaded and visible, bounded, instead of guessing a settle.
+  const waitForControlReady = async (budgetMs = 4000) => {
+    const deadline = Date.now() + budgetMs;
+    while (Date.now() < deadline && missingNow().length > 0) {
+      const ready = await mod.evaluate(cdp, `(() => {
+        const labels = ${JSON.stringify(missingLabels())};
+        for (const el of document.querySelectorAll('button, a, [role="button"], img[tabindex], [tabindex]')) {
+          const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!labels.includes(name)) continue;
+          if (el.tagName === 'IMG' && !(el.complete && el.naturalWidth > 0)) return false;
+          if (Number(getComputedStyle(el).opacity) <= 0) return false;
+        }
+        return true;
+      })()`, 10_000).catch(() => false);
+      if (ready) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  };
   collect(res);
-  const missingNow = () => specs.filter((s) => !measuredLabels.has(s.label));
+  const missingNow = () => specs.filter((s) => !(s.labels || [s.label]).some((l) => measuredLabels.has(l)));
   // The pinned card's media pane mounts as its media loads, so the first probe read can land before the
   // image control exists — measured with and without a settle, the population differs. Poll until every
   // declared label is measured or the deadline passes, the same bounded shape the degraded pass uses:
@@ -1009,7 +1041,7 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
         continue;
       }
       await scrollMissingIntoView();
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await waitForControlReady();
       collect(await instrument.hitTargets().catch(() => null));
     }
   };
@@ -1026,23 +1058,69 @@ const checkRequiredControls = async (mod, cdp, instrument) => {
     await mod.waitForPage(cdp, "document.readyState === \"complete\"", 30000, "pinned card");
     await instrument.waitForDeck();
     await instrument.ensureInstrumented();
-    await driveFeed(mod, cdp, [], async () => {
-      const rows = collect(await instrument.hitTargets().catch(() => null));
+    // waitForDeck waits for the .snap-x element, not for it to have travel:
+    // the pinned page can report max=0 on both axes while lazy topics and
+    // slides are still laying out, and a drive that finds no travel returns
+    // with no axes and never probes. Wait for real travel before driving,
+    // rather than judging the pinned card on a page that had not laid out.
+    const waitForTravel = async () => {
+      const deadline = Date.now() + Number(process.env.A11Y_AUDIT_TRAVEL_TIMEOUT || 20000);
+      while (Date.now() < deadline) {
+        const deck = await mod.evaluate(cdp, DECK_PROBE).catch(() => null);
+        if (deck && deck.max > 0) return true;
+        const column = await mod.evaluate(cdp, COLUMN_PROBE + "()").catch(() => null);
+        if (column && column.max > 0) return true;
+        await new Promise((r) => setTimeout(r, 500));
+      }
+      return false;
+    };
+    await waitForTravel();
+    const drivePinned = () => driveFeed(mod, cdp, [], async () => {
+      const probeRes = await instrument.hitTargets().catch(() => null);
+      if (process.env.A11Y_AUDIT_TRACE) process.stderr.write(
+        "a11y trace: required-probe missing=" + missingNow().map((s) => s.label).join(" | ") +
+        " voynich-row=" + JSON.stringify(((probeRes && probeRes.report && probeRes.report.rows) || []).filter((r) => r.label.includes("Voynich"))) + "\n");
+      collect(probeRes);
       // The deck virtualises, so a slide is in the DOM for only a couple of presses. A missing label
-      // that the probe just saw off-viewport is here *now* and will be unmounted by the next press:
-      // scroll it into the fold and re-probe before the drive moves on, rather than hoping a later
-      // poll finds it still mounted. CI run 52193834150 lost the Voynich control exactly here —
-      // mobile landed on a media slide and measured it at rest; desktop saw it only off-viewport
-      // during the traversal and the post-drive poll probed a document that no longer contained it.
-      const presentOffFold = missingNow().filter((s) => rows.some((row) =>
-        row.label === s.label && (row.status === "off-viewport" || row.status === "unmeasurable")));
-      if (presentOffFold.length > 0) {
+      // that is in the document *now* will be unmounted by the next press: scroll it into the fold
+      // and re-probe before the drive moves on, rather than hoping a later poll finds it still
+      // mounted. CI run 52193834150 lost the Voynich control exactly here — mobile landed on a
+      // media slide and measured it at rest; desktop saw it only off-viewport during the traversal
+      // and the post-drive poll probed a document that no longer contained it.
+      // Two presence signals, either sufficient: a probe row carrying a missing label (the probe
+      // just proved it is in the document, off-viewport or not yet measurable), or a DOM check for
+      // a control the probe refused entirely (the media img is opacity-0 until its image loads, so
+      // on a slow runner it can produce no row at all). The DOM check alone is not enough — it
+      // returned false for two seconds straight while the img was mounted, because the virtualised
+      // slide is being re-rendered during the smooth scroll the probe was taken in.
+      const probeRows = (probeRes && probeRes.report && probeRes.report.rows) || [];
+      const seenInProbe = probeRows.some((r) => missingLabels().includes(r.label));
+      const presentNow = missingNow().length > 0 && await mod.evaluate(cdp, `(() => {
+        const labels = ${JSON.stringify(missingLabels())};
+        for (const el of document.querySelectorAll('button, a, [role="button"], img[tabindex], [tabindex]')) {
+          const name = (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (labels.includes(name)) return true;
+        }
+        return false;
+      })()`, 10_000).catch(() => false);
+      if (process.env.A11Y_AUDIT_TRACE) process.stderr.write("a11y trace: required-presentNow=" + presentNow + " seenInProbe=" + seenInProbe + "\n");
+      if (presentNow || seenInProbe) {
         await scrollMissingIntoView();
-        await new Promise((resolve) => setTimeout(resolve, 500));
-        collect(await instrument.hitTargets().catch(() => null));
+        await waitForControlReady();
+        const reProbe = await instrument.hitTargets().catch(() => null);
+        if (process.env.A11Y_AUDIT_TRACE) process.stderr.write(
+          "a11y trace: required-reprobe voynich-row=" + JSON.stringify(((reProbe && reProbe.report && reProbe.report.rows) || []).filter((r) => r.label.includes("Voynich"))) + "\n");
+        collect(reProbe);
       }
       return missingNow().length === 0;
     }, async () => []);
+    let drove = await drivePinned();
+    if (process.env.A11Y_AUDIT_TRACE) process.stderr.write("a11y trace: required-drive " + JSON.stringify({ drove: drove.drove, presses: drove.presses, axis: drove.axis, reason: drove.reason, stoppedBecause: drove.stoppedBecause }) + "\n");
+    if (!drove.drove && drove.presses === 0 && missingNow().length > 0) {
+      await new Promise((r) => setTimeout(r, 1000));
+      drove = await drivePinned();
+      if (process.env.A11Y_AUDIT_TRACE) process.stderr.write("a11y trace: required-drive-retry " + JSON.stringify({ drove: drove.drove, presses: drove.presses, axis: drove.axis, reason: drove.reason, stoppedBecause: drove.stoppedBecause }) + "\n");
+    }
     await pollMissing(waitMs / 2);
   }
   const missing = missingNow();

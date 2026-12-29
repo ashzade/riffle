@@ -110,7 +110,14 @@ A11Y_AUDIT_FALLBACK_CARD="${A11Y_AUDIT_FALLBACK_CARD-${A11Y_DEFAULT_FALLBACK_CAR
 # The Slide 1–5 of 8 dot declarations were removed with the dots: the footer
 # progress hairline (FooterProgressHairline) replaced the dot row and slide
 # counter, so no probe row can ever carry those labels. See the bug doc above.
-A11Y_DEFAULT_REQUIRED_CONTROLS='View full uncropped image: The Voynich Manuscript,Licensing details,Read the full source article on Wiki,Save this topic on this device,More options,Saved topics,Skip to the next topic@390x844,Advance to next slide@390x844,Skip to the next topic (↓)@1280x800,Advance to next slide (→)@1280x800'
+# The media control is declared with both exact labels it renders under: the
+# hook slide shows `mediaCaption || title`, and NarrativeHookCard backfills the
+# caption from a fact card sharing the lead image, so a fresh pool renders the
+# lead caption while a pool without that fact renders the title fallback. The
+# control is the same expand-media img either way; `;` is an exact-label
+# alternation (commas separate controls and one alternate contains a comma),
+# never a substring match. See the bug-doc addendum.
+A11Y_DEFAULT_REQUIRED_CONTROLS='View full uncropped image: The Voynich Manuscript;View full uncropped image: A page from the mysterious Voynich manuscript , which is undeciphered to this day.,Licensing details,Read the full source article on Wiki,Save this topic on this device,More options,Saved topics,Skip to the next topic@390x844,Advance to next slide@390x844,Skip to the next topic (↓)@1280x800,Advance to next slide (→)@1280x800'
 A11Y_REQUIRED_CONTROLS="${A11Y_REQUIRED_CONTROLS-$A11Y_DEFAULT_REQUIRED_CONTROLS}"; export A11Y_REQUIRED_CONTROLS
 # A content fixture cannot degrade its own media — every card in data/contentPool.json carries an imageUrl
 # and the viewer retries a failed proxy at the raw URL (RiffleMediaViewer.tsx:673) — so the only honest route

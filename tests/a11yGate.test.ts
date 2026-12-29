@@ -832,13 +832,13 @@ test('the shipped baseline parses, stays route-scoped, and owns every row', () =
   // The rule ids the live gate reports as *findings* against a snapshot-seeded server. If the gate starts
   // reporting one this list does not name, this fails and the record gets a row with a named owner.
   //
-  // `target-size` left this list when e06s02 landed, and not because the rule stopped being checked: the
-  // run prints `measured and passing: target-size — 83 node(s) met the threshold`, so there is no finding
-  // to waive. Keeping the row would have been the exact failure the gate warns about — `stale baseline row
-  // ... delete the row` — because a waiver outliving its finding is how a fixed defect starts passing by
-  // paperwork again. The 44px floor this epic added is enforced by `hit-area`, whose findings are graded
-  // from pixels and have no waiver row: the two floors are green on the served feed at both viewports.
-  const live = ['aria-required-children', 'nested-interactive'];
+  // Empty since 2026-12-28: `aria-required-children` (the dot tablist) and `nested-interactive` (the
+  // Play-video overlay) both left the record when the gate reported them stale on every viewport in a row
+  // — the findings were fixed, and a waiver outliving its finding is how a fixed defect starts passing by
+  // paperwork again. `target-size` left earlier, when e06s02 landed: the run prints `measured and passing:
+  // target-size`, so there is no finding to waive. The 44px floor is enforced by `hit-area`, whose findings
+  // are graded from pixels and have no waiver row.
+  const live: string[] = [];
   const rows = parsed.rows;
   assert.ok(rows.length >= live.length, `the record has ${rows.length} rows; the gate reports ${live.length} rule ids`);
   for (const rule of live) {
