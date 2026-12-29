@@ -106,7 +106,7 @@ export function EvalStudioApp() {
   if (authLoading) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-600 text-sm gap-2">
-        <Loader2 className="w-4 h-4 animate-spin text-[#18623D]" />
+        <Loader2 className="w-4 h-4 animate-spin riffle-motion text-[#18623D]" />
         Loading Eval Studio…
       </div>
     );
@@ -189,7 +189,7 @@ export function EvalStudioApp() {
       {/* Main Content */}
       {dataLoading && !stats ? (
         <div className="flex-1 flex items-center justify-center text-slate-600 text-sm gap-2">
-          <Loader2 className="w-4 h-4 animate-spin text-[#18623D]" />
+          <Loader2 className="w-4 h-4 animate-spin riffle-motion text-[#18623D]" />
           Loading topic catalog…
         </div>
       ) : dataError ? (

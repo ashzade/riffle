@@ -16,6 +16,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { DisputeLabel } from '../DisputeLabel';
 import {
   EVAL_DIMENSIONS,
   type DimensionScore,
@@ -611,9 +612,7 @@ export function EvalCurateView({
                     {activeSummary.disputeLabel && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-medium text-amber-700">
-                          {activeSummary.disputeLabel}
-                        </span>
+                        <DisputeLabel label={activeSummary.disputeLabel} variant="bare" />
                       </>
                     )}
                     {activeSummary.retiredAt && (
@@ -693,7 +692,7 @@ export function EvalCurateView({
               {detailLoading ? (
                 <div className="space-y-3">
                   {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-24 bg-white border border-slate-200 rounded-xl animate-pulse" />
+                    <div key={i} className="h-24 bg-white border border-slate-200 rounded-xl animate-pulse riffle-motion" />
                   ))}
                 </div>
               ) : detailError ? (
@@ -751,7 +750,7 @@ export function EvalCurateView({
                   className="h-9 px-3.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs font-medium text-slate-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   {judgingOne ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin riffle-motion" />
                   ) : (
                     <Scale className="w-3.5 h-3.5 text-[#18623D]" />
                   )}
@@ -886,7 +885,7 @@ export function EvalCurateView({
                   disabled={judgingOne || stats.humanRatedTotal === 0}
                   className="flex-1 min-h-[40px] px-3 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-800 inline-flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
-                  {judgingOne ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Scale className="w-3.5 h-3.5 text-[#18623D]" />}
+                  {judgingOne ? <Loader2 className="w-3.5 h-3.5 animate-spin riffle-motion" /> : <Scale className="w-3.5 h-3.5 text-[#18623D]" />}
                   LLM judge
                 </button>
                 <button

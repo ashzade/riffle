@@ -110,3 +110,25 @@ no longer matched `IntroCard.tsx` after that file's rewrite changed the
 principle chip's class string. Fix: repointed the control's `old`/`new` at
 the current exact string, preserving the down-shift mutation. Final local
 `npm run test:coverage` after all three fixes: exit 0, 81.69% lines.
+
+## Addendum — 2026-12-29 (Story: t_ae9ef923, coverage-gate tally red on ef69e438)
+
+CI run 52456643192 on land `ef69e438`: coverage 80.21% lines (gate passes) but
+tally guard `tests=1791 pass=1778 fail=10 skipped=3 cancelled=0`. Bisected every
+failing file on `ef69e438` and on its parent `a3fb0a48` (fresh mktemp
+DATA_DIR/LOG_DIR): **all 10 failures reproduce identically on the parent — none
+are land-induced.** The a11y land (`ef69e438`, 6 files, none of them the failing
+surfaces) is not the cause; the failures are base-red from the intervening
+`ea00d466` (eval-view rewrite) and `a3fb0a48` (video kill switch, default off).
+
+| # | Test | Base vs land | Root cause | Fix |
+|---|---|---|---|---|
+| 1–3 | `tests/adr0019CascadeOrder.test.ts` | base-red | `a3fb0a48` added `MEDIA_FLAG_VIDEOS` (default `false`); `resolveMediaForCard` forces `kinds: ['image']` when off, so the YouTube/Pixabay cascade never ran. Product behaviour is the intended kill switch; the harness never opted in. | Set `MEDIA_FLAG_VIDEOS=true` at module scope in the test file. |
+| 4–5 | `tests/feedAuditGate.test.ts` (FEED_AUDIT_BASELINE tiny-text row) | base-red | The counted row cited `NarrativeHookCard.tsx:439` for `text-[11px]`; the kicker line has since moved to 446. Declaration drift, not a product change. | Repointed the baseline citation (and the matching mutation control) 439 → 446, the line that carries `text-[11px]` today. |
+| 6 | `tests/interactiveMediaPriority.test.ts` | base-red | Same kill switch: with videos off the interactive resolve never reaches the YouTube search. | Set `MEDIA_FLAG_VIDEOS=true` at module scope. |
+| 7 | `tests/legibilityFloor.test.ts` (dispute label) | base-red | `ea00d466` rewrote `EvalCurateView` and re-inlined a dispute-label copy (`font-medium text-amber-700`) instead of the shared `DisputeLabel`. | Render `<DisputeLabel variant="bare" />` from the shared module. |
+| 8 | `tests/mediaAltPolicy.test.ts` (ADR-0002 surface count) | base-red | `ea00d466` added a real `<img>` (`SlideImage`) in `EvalCurateView` with no ADR-0002 row. Measured reality: 8 surfaces (6 `<img>` tags + 2 `createElement('img')`), not 7. | Added ADR-0002 row 7 (content — slide headline / `<title> slide <n>` fallback) and updated the guard's count/allowlist to 8. |
+| 9 | `tests/mediaRenderContract.test.ts` (failed video slide) | base-red | Two-layer: the client kill switch `VITE_VIDEOS_ENABLED` (default off) degrades the fixture's dead video to a still before any `<video>` mounts — and `isClientVideosEnabled()` read it via `import.meta?.env?.VITE_VIDEOS_ENABLED`, whose optional-chained form Vite's env replacement does not rewrite, so the switch read `undefined` in the browser even when set. | Set `VITE_VIDEOS_ENABLED=true` before creating the fixture's Vite server in the test's `before()`, and read `import.meta.env.VITE_VIDEOS_ENABLED` directly in `src/utils/mediaSlots.ts` (verified: Vite now injects `import.meta.env = { …, VITE_VIDEOS_ENABLED: "true" }`). |
+| 10 | `tests/motionPolicy.test.ts` (animate- escapes convention) | base-red | `ea00d466` added `animate-spin`/`animate-pulse` in the eval views without the `riffle-motion` convention class, so reduced-motion CSS never reached them. | Added `riffle-motion` to all 8 offending utilities. |
+
+No gate, threshold, assertion, or test was deleted, skipped, or relaxed.

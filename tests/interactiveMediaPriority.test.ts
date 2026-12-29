@@ -12,6 +12,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+process.env.MEDIA_FLAG_VIDEOS = 'true';
 process.env.YOUTUBE_API_KEY = ['bug', 'interactive', 'priority', '0123456789'].join('-');
 process.env.YOUTUBE_LICENSE_MODE = 'embeddable';
 

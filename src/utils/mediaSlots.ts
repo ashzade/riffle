@@ -27,7 +27,10 @@ import { extractYouTubeVideoId, isImageUrl, isVideoFileUrl } from './mediaIdenti
  */
 export function isClientVideosEnabled(): boolean {
   try {
-    const raw = (import.meta as { env?: Record<string, string | undefined> })?.env?.VITE_VIDEOS_ENABLED;
+    // Direct `import.meta.env.X` access only: Vite's env replacement does not rewrite
+    // the optional-chained form, so `import.meta?.env?.…` silently read undefined in
+    // the browser and the switch could never turn on.
+    const raw = import.meta.env.VITE_VIDEOS_ENABLED;
     if (raw === undefined || raw.trim() === '') return false;
     const v = raw.trim().toLowerCase();
     return v === '1' || v === 'true' || v === 'on' || v === 'yes';

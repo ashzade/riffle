@@ -227,7 +227,7 @@ export function EvalJudgeView({
                 className="h-9 px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-50 text-xs font-medium text-slate-800 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
                 {synthesizing ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin riffle-motion" />
                 ) : (
                   <Scale className="w-3.5 h-3.5 text-[#18623D]" />
                 )}
@@ -325,7 +325,7 @@ export function EvalJudgeView({
                   disabled={calibrating || stats.humanRatedTotal < 4}
                   className="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  {calibrating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  {calibrating && <Loader2 className="w-3.5 h-3.5 animate-spin riffle-motion" />}
                   Run calibration
                 </button>
               </div>
@@ -435,7 +435,7 @@ export function EvalJudgeView({
                     className="h-10 px-4 rounded-lg bg-[#18623D] hover:bg-[#134C2F] disabled:opacity-50 text-white text-sm font-medium inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     {startingBatch ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <Loader2 className="w-4 h-4 animate-spin riffle-motion" />
                     ) : (
                       <Play className="w-4 h-4" />
                     )}

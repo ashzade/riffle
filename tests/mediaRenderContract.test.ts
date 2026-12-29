@@ -173,6 +173,9 @@ describe('media render contract (e03s01)', { timeout: 45_000 + 8 * testTimeout(B
   let baseUrl: string;
 
   before(async () => {
+    // The fixture mounts a dead *video* slide; the client kill switch (default off)
+    // would degrade it to a still before any <video> mounts. Enable it for this server.
+    process.env.VITE_VIDEOS_ENABLED = 'true';
     // The real Vite pipeline serves the fixture, so the plate is compiled by the same
     // Tailwind pass the app ships. A pre-built `dist` would be a second thing to keep
     // in sync, and the coverage harness must not depend on build ordering.

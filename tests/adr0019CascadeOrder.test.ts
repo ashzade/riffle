@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+process.env.MEDIA_FLAG_VIDEOS = 'true';
 process.env.YOUTUBE_API_KEY = ['adr0019', 'cascade', '0123456789'].join('-');
 process.env.YOUTUBE_LICENSE_MODE = 'embeddable';
 process.env.PIXABAY_API_KEY = 'pixabay-test-key-12345678';
