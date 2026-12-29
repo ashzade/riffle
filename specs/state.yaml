@@ -34,7 +34,7 @@ git:
   branch: riffle/t_ae9ef923-a11y-ci
   head: 2e68858e
 release:
-  last_tag: v1.27.1
+  last_tag: v1.28.0
   tag_date: '2026-12-06'
   tag_note: Manual cut — cut before semantic-release was wired up. package.json bumped
     to 1.1.0, release-plan.yaml status flipped to released, tag v1.1.0 on main. semantic-release
