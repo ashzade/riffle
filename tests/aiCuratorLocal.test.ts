@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import {
   curateArticleWithAi,
@@ -70,6 +73,19 @@ function withEnv(overrides: Record<string, string | undefined>, fn: () => void |
   } catch (err) {
     restore();
     throw err;
+  }
+}
+
+async function withIsolatedDirs<T>(fn: () => Promise<T>): Promise<T> {
+  const savedData = process.env.DATA_DIR;
+  const savedLog = process.env.LOG_DIR;
+  process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'riffle-ai-curator-data-'));
+  process.env.LOG_DIR = mkdtempSync(join(tmpdir(), 'riffle-ai-curator-log-'));
+  try {
+    return await fn();
+  } finally {
+    if (savedData === undefined) delete process.env.DATA_DIR; else process.env.DATA_DIR = savedData;
+    if (savedLog === undefined) delete process.env.LOG_DIR; else process.env.LOG_DIR = savedLog;
   }
 }
 
@@ -307,4 +323,71 @@ test('adapter sends suppression once-probed, drops it on 400, and probes only on
   assert.equal('reasoning_effort' in chatBodies[1], false);
   await adapter.generateJson({ model: 'explicit', systemInstruction: 's', prompt: 'p', responseSchema: { type: 'OBJECT' } });
   assert.equal(modelsCalls, 1);
+});
+
+test('curateArticleWithAi retries after a timeout and succeeds on the second call', async () => {
+  await withIsolatedDirs(async () => {
+    const candidates = makeCandidates();
+    const payload = {
+      skip: false,
+      facts: [
+        { sourceCandidateIndex: 0, label: 'DISCOVERY', arcStage: 'background' },
+        { sourceCandidateIndex: 1, label: 'ORIGIN', arcStage: 'background' },
+        { sourceCandidateIndex: 2, label: 'DISCOVERY', arcStage: 'event' },
+        { sourceCandidateIndex: 3, label: 'MECHANISM', arcStage: 'event' },
+        { sourceCandidateIndex: 4, label: 'MECHANISM', arcStage: 'outcome' },
+        { sourceCandidateIndex: 5, label: 'DISCOVERY', arcStage: 'outcome' }      ],
+    };
+    let calls = 0;
+    const flakyAdapter = {
+      async generateJson() {
+        calls += 1;
+        if (calls === 1) throw Object.assign(new Error('Request timed out'), { code: 'ETIMEDOUT' });
+        return JSON.stringify(payload);
+      },
+    };
+    const baseBackoffMs = 1;
+    const started = Date.now();
+    const res = await curateArticleWithAi(
+      { articleTitle: 'Antikythera mechanism', leadSummary: 'Ancient Greek analogue computer recovered from a shipwreck.', candidates },
+      { forceEnable: true, adapter: flakyAdapter, maxRetries: 1, baseBackoffMs, maxRpm: 300 }
+    );
+    const elapsed = Date.now() - started;
+    assert.equal(calls, 2);
+    assert.equal(res.usedLlm, true);
+    assert.ok(res.facts.length > 0);
+    assert.ok(elapsed >= baseBackoffMs, `expected elapsed >= ${baseBackoffMs}ms, got ${elapsed}ms`);
+  });
+});
+
+test('unsupported backend sends no suppression field and logs the no-op', async () => {
+  await withIsolatedDirs(async () => {
+    _clearLocalModelCache();
+    let chatBody: Record<string, unknown> | undefined;
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/v1/models')) {
+        return new Response(JSON.stringify({ data: [{ id: 'm1' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      chatBody = JSON.parse(String(init?.body));
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"skip":false,"facts":[]}' } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+    const adapter = createLocalOpenAiAdapter('http://127.0.0.1:8000', { fetchImpl: mockFetch });
+    const captured: string[] = [];
+    const origInfo = console.info;
+    const origWarn = console.warn;
+    console.info = (...args: unknown[]) => { captured.push(args.map(String).join(' ')); };
+    console.warn = (...args: unknown[]) => { captured.push(args.map(String).join(' ')); };
+    try {
+      await adapter.generateJson({ model: '', systemInstruction: 'sys', prompt: 'usr', responseSchema: { type: 'OBJECT' } });
+    } finally {
+      console.info = origInfo;
+      console.warn = origWarn;
+    }
+    assert.ok(chatBody, 'expected a chat request');
+    assert.equal('reasoning_effort' in chatBody, false);
+    assert.equal('think' in chatBody, false);
+    assert.equal('chat_template_kwargs' in chatBody, false);
+    assert.match(captured.join('\n'), /no reasoning_effort, think, chat_template_kwargs.*sending no suppression field/i);
+  });
 });
