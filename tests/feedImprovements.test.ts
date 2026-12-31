@@ -886,7 +886,7 @@ test('Item 6: resurfaced go-deeper rate comparison auto-caps skipped slots from 
         deviceId: `dev_fresh_${i}`,
         cardId: `fresh_${i}`,
         topicId: `t_fresh_${i}`,
-        eventType: i % 2 === 0 ? 'GO_DEEPER_OPEN' : 'RELATED_TOPIC_CLICK',
+        eventType: i % 2 === 0 ? 'DEEP_DIVE_EXPAND' : 'RELATED_TOPIC_CLICK',
         timestamp: new Date(now).toISOString(),
       });
     }
@@ -903,7 +903,7 @@ test('Item 6: resurfaced go-deeper rate comparison auto-caps skipped slots from 
         deviceId: `dev_res_${i}`,
         cardId: `res_${i}`,
         topicId: `t_res_${i}`,
-        eventType: 'GO_DEEPER_OPEN',
+        eventType: 'DEEP_DIVE_EXPAND',
         timestamp: new Date(now).toISOString(),
       });
     }

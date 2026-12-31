@@ -1,12 +1,10 @@
 import dotenv from 'dotenv';
 import express from 'express';
 import http from 'http';
-import fs from 'fs';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import { isPageLoadRequest, limitMessage, LIMIT_POLICIES, resolveTrustProxy, type LimitScope } from './server/rateLimit.js';
-import { DATA_DIR } from './server/paths.js';
 
 // Load .env with override so the file's values win over any pre-existing
 // shell/deploy env vars (e.g. a stale YOUTUBE_API_KEY that would otherwise
@@ -47,7 +45,6 @@ import {
   meetsMinFacts,
   queueLiveTopicUpgrade,
   restoreLiveTopicUpgradeQueue,
-  ensureChaptersForTopic,
   hydratePoolChapters,
   sweepPoolSafety,
 } from './server/contentPool.js';
@@ -59,22 +56,17 @@ import {
 } from './server/deckPipeline/revisionWatcher.js';
 import {
   noteServedCardsForMedia,
-  noteServedChapters,
   runMediaGapPass,
   getMediaGapStats,
   getMediaCoverageStats,
   restoreMediaGapQueue,
   getQueuedGaps,
-  applyChapterMediaEnrichment,
 } from './server/mediaGaps.js';
-import type { ChapterFill } from './server/mediaGaps.js';
 import {
   getMediaGapIntervalMs,
   getPoolSafetySweepMs,
-  isMediaChapterMediaEnabled,
   isVideosEnabled,
 } from './server/mediaConfig.js';
-import { resolveArchiveTopicId } from './server/chapterExtraction.js';
 import {
   initArchiveStore,
   getArchiveStore,
@@ -155,91 +147,6 @@ if (process.env.NODE_ENV !== 'production') {
 function dbEnabledForReadiness(): boolean {
   return Boolean(process.env.SQL_HOST);
 }
-
-/**
- * V1 "Dive deeper" (docs/v2/phase_4 task 4): stamp how much of the article
- * remains past the initial deck onto the card's metadata so the client can
- * render the chapter CTA. No-op (0/absent) when the topic has no chapters.
- */
-function withChapterMetadata(card: RiffleCard): RiffleCard {
-  try {
-    const remaining = getArchiveStore().getTopicChapterCount(card.id);
-    if (remaining > 0) {
-      card.metadata = { ...card.metadata, chaptersRemaining: remaining };
-    }
-  } catch {
-    // Chapter count is best-effort; never block a card on it.
-  }
-  return card;
-}
-
-/**
- * V1 "Dive deeper" (docs/v2/phase_4 task 4): per-chapter media cache for
- * the on-demand enrichment in the chapters route (topic-appropriate,
- * attributed — never a generic image). Null = the cascade found nothing
- * (remembered miss). The media cache persists across server restarts via
- * `data/chapterMedia.json` (shaped identically to the in-memory map), so a
- * previously-missed chapter isn't re-queried forever and a resolved one
- * survives a restart (docs/v2/phase_6 task 3: the enrichment must be
- * cached, not per-request).
- */
-const CHAPTER_MEDIA_FILE = path.resolve(DATA_DIR, 'chapterMedia.json');
-const CHAPTER_MEDIA_TTL_MS = Math.max(
-  60_000,
-  Number(process.env.CHAPTER_MEDIA_TTL_MS || 12 * 60 * 60 * 1000)
-);
-/** How soon a MISS is worth retrying (a miss used to be cached for ever). */
-const CHAPTER_MEDIA_MISS_TTL_MS = Math.max(
-  60_000,
-  Number(process.env.CHAPTER_MEDIA_MISS_TTL_MS || 6 * 60 * 60 * 1000)
-);
-
-type ChapterMediaHit = { mediaUrl: string; mediaType: 'video' | 'image'; mediaAttribution: string | null };
-
-function loadChapterMediaCache(): Map<string, { hit: ChapterMediaHit | null; at: number }> {
-  const out = new Map<string, { hit: ChapterMediaHit | null; at: number }>();
-  try {
-    const raw = JSON.parse(fs.readFileSync(CHAPTER_MEDIA_FILE, 'utf-8')) as Record<string, unknown>;
-    // v2 shape: { entries: { key: { hit, at } } }. v1 was { key: hit | null }
-    // with no timestamp, i.e. a permanent negative cache - those entries are
-    // loaded as expired so every previously-missed chapter becomes eligible
-    // again.
-    const entries = (raw as any)?.entries;
-    if (entries && typeof entries === 'object') {
-      for (const [k, v] of Object.entries(entries as Record<string, any>)) {
-        out.set(k, { hit: (v?.hit ?? null) as ChapterMediaHit | null, at: Number(v?.at) || 0 });
-      }
-      return out;
-    }
-    for (const [k, v] of Object.entries(raw)) {
-      out.set(k, { hit: (v ?? null) as ChapterMediaHit | null, at: 0 });
-    }
-  } catch {
-    // First run / corrupt file — start empty.
-  }
-  return out;
-}
-
-const chapterMediaCache = loadChapterMediaCache();
-let chapterMediaSaveTimer: NodeJS.Timeout | null = null;
-function scheduleChapterMediaSave(): void {
-  if (chapterMediaSaveTimer) return; // coalesce bursts into one write
-  chapterMediaSaveTimer = setTimeout(() => {
-    chapterMediaSaveTimer = null;
-    const entries: Record<string, { hit: ChapterMediaHit | null; at: number }> = {};
-    chapterMediaCache.forEach((v, k) => (entries[k] = v));
-    fs.promises
-      .writeFile(CHAPTER_MEDIA_FILE, JSON.stringify({ version: 2, entries }), 'utf-8')
-      .catch((err) => console.warn('[Chapters] media cache persist failed:', (err as Error).message));
-  }, 2000);
-  chapterMediaSaveTimer.unref?.();
-}
-
-/** Cost of the last chapter-media fan-out, for the funnel endpoint. */
-let lastChapterBatchMs = 0;
-
-
-
 
 /**
  * Boot-time guard for startup dependencies.
@@ -853,12 +760,7 @@ async function startServer() {
   // archive decks) — the number the gap engine is trying to move.
   app.get('/api/media/coverage', requireAdminAuth, async (_req, res) => {
     try {
-      res.json({
-        ...(await getMediaCoverageStats(getCardsInPool())),
-        // Cost of the last chapter fan-out (ms), so a slow surface is visible
-        // next to the numbers rather than only in the request log.
-        chapterBatchMs: lastChapterBatchMs,
-      });
+      res.json(await getMediaCoverageStats(getCardsInPool()));
     } catch (err) {
       res.status(500).json({ error: (err as Error)?.message || 'coverage failed' });
     }
@@ -1192,14 +1094,11 @@ async function startServer() {
         /* queueing is best-effort; never affects the response */
       }
 
-      // V1 "Dive deeper" (docs/v2/phase_4 task 4): expose how much of the
-      // article remains past the initial deck so the client can render the
-      // chapter CTA. (Absent = the initial deck covers the article.)
       // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): stamp 3–5
       // resolved, valid, non-retired related topics for the end-of-deck list.
       const videosEnabled = isVideosEnabled();
       feedResult.cards = feedResult.cards.map((card) => {
-        const enriched = withRelatedTopics(withChapterMetadata(card));
+        const enriched = withRelatedTopics(card);
         if (videosEnabled) return enriched;
         return {
           ...stripVideoToStill(enriched),
@@ -1212,117 +1111,6 @@ async function startServer() {
     } catch (err: any) {
       console.error('Feed generation error:', err);
       res.status(500).json({ error: 'Failed to generate recommendation feed', message: err?.message });
-    }
-  });
-
-  // API Route (V1 "Dive deeper", docs/v2/phase_4 task 4): the next batch of
-  // chapters for a topic — the ordered post-deck sections of the source
-  // article (docs/v2/phase_2 task 2 ingestion), paginated by chapterIndex.
-  // The first media-less chapter in a batch is enriched on demand via the
-  // standard media cascade (topic-appropriate, attributed) and cached so a
-  // re-fetch of the same batch never re-hits the stock API.
-  app.get('/api/topics/:id/chapters', readLimiter, async (req, res) => {
-    const rawTopicId = String(req.params?.id || '');
-    if (!rawTopicId) {
-      res.status(400).json({ error: 'Missing topic id' });
-      return;
-    }
-    const afterIndex = Number(req.query?.afterIndex ?? -1);
-    const limit = Math.min(Math.max(Number(req.query?.limit ?? 10) || 10, 1), 40);
-    try {
-      const archive = getArchiveStore();
-      const topicId = resolveArchiveTopicId(
-        rawTopicId,
-        (id) => Boolean(archive.getTopic(id) || archive.getTopicChapterCount(id) > 0)
-      );
-
-      if (afterIndex < 0 && archive.getTopicChapterCount(topicId) === 0) {
-        await ensureChaptersForTopic(topicId);
-      }
-
-      const videosEnabled = isVideosEnabled();
-      const chapters = archive.getTopicChapters(topicId, afterIndex, limit).map((ch) => {
-        const hideVideo = !videosEnabled && ch.mediaType === 'video';
-        return {
-          chapterIndex: ch.chapterIndex,
-          sectionTitle: ch.sectionTitle,
-          passages: ch.passages,
-          mediaUrl: hideVideo ? null : ch.mediaUrl,
-          mediaType: (hideVideo ? null : ch.mediaType) as 'video' | 'image' | 'text_dominant' | null,
-          mediaAttribution: hideVideo ? null : ch.mediaAttribution,
-        };
-      });
-      const lastIndex = chapters.length > 0 ? chapters[chapters.length - 1].chapterIndex : afterIndex;
-      const hasMore = archive.getTopicChapterCount(topicId, lastIndex) > 0;
-
-      // Enrich the media-less chapters of this batch (docs/media-gap-engine.md).
-      // One ranked candidate search for the whole batch — the old shape ran a
-      // full cascade per chapter inside the response, and nothing was persisted,
-      // so `topic_chapters` held zero media rows. Hits go back to the store; a
-      // miss is remembered only for a short window, so a chapter is retried
-      // rather than lost.
-      const mediaT0 = Date.now();
-      const enrichChapters = isMediaChapterMediaEnabled();
-      const missing = enrichChapters ? chapters.filter((ch) => !ch.mediaUrl) : [];
-      const freshHoles = missing.filter((ch) => {
-        const entry = chapterMediaCache.get(`${topicId}:${ch.chapterIndex}`);
-        if (!entry) return true;
-        const ttl = entry.hit ? CHAPTER_MEDIA_TTL_MS : CHAPTER_MEDIA_MISS_TTL_MS;
-        return Date.now() - entry.at >= ttl;
-      });
-      if (freshHoles.length > 0) {
-        const row = archive.getTopic(topicId);
-        const topicTitle = row?.topic.title || getCardById(topicId)?.title || '';
-        const fills = await applyChapterMediaEnrichment(
-          topicTitle,
-          row?.topic.category || '',
-          freshHoles.map((ch) => ({
-            chapterIndex: ch.chapterIndex,
-            sectionTitle: ch.sectionTitle,
-            passages: ch.passages,
-          })),
-          { sensitiveSubject: Boolean(row?.topic.contentNote) }
-        ).catch(() => new Map<number, ChapterFill>());
-        for (const ch of freshHoles) {
-          const hit = fills.get(ch.chapterIndex) || null;
-          chapterMediaCache.set(`${topicId}:${ch.chapterIndex}`, { hit, at: Date.now() });
-          if (!hit) continue;
-          ch.mediaUrl = hit.mediaUrl;
-          ch.mediaType = hit.mediaType;
-          ch.mediaAttribution = hit.mediaAttribution;
-          await archive
-            .setChapterMedia(topicId, ch.chapterIndex, {
-              mediaType: hit.mediaType,
-              mediaUrl: hit.mediaUrl,
-              mediaAttribution: hit.mediaAttribution,
-            })
-            .catch(() => {});
-        }
-        scheduleChapterMediaSave();
-      }
-      const chapterMediaMs = Date.now() - mediaT0;
-      lastChapterBatchMs = Math.max(lastChapterBatchMs, chapterMediaMs);
-
-      // Demand signal (docs/media-fetching.md): the reader is *here*, in the
-      // chapters, so queue whatever is still missing. Background fill only.
-      try {
-        if (enrichChapters) noteServedChapters(
-          topicId,
-          chapters.filter((ch) => !ch.mediaUrl).map((ch) => ({
-            chapterIndex: ch.chapterIndex,
-            sectionTitle: ch.sectionTitle,
-            passages: ch.passages,
-          }))
-        );
-      } catch {
-        /* best effort */
-      }
-
-      res.setHeader('Content-Type', 'application/json');
-      res.json({ chapters, hasMore });
-    } catch (err: any) {
-      console.error('Chapters query error:', err);
-      res.status(500).json({ error: 'Failed to load chapters', message: err?.message });
     }
   });
 
@@ -1803,7 +1591,7 @@ async function startServer() {
     const rawCard = getCardById(cardId);
     if (rawCard && meetsMinFacts(rawCard)) {
       const { card } = stripReportedMediaFromCard(rawCard);
-      res.json({ card: withRelatedTopics(withChapterMetadata(card)), status: 'active' });
+      res.json({ card: withRelatedTopics(card), status: 'active' });
       return;
     }
 
@@ -1820,7 +1608,7 @@ async function startServer() {
         const archivedCard = await getArchiveStore().getTopicCardPayload(archive.topic.id);
         if (archivedCard && meetsMinFacts(archivedCard)) {
           const { card } = stripReportedMediaFromCard(archivedCard);
-          res.json({ card: withRelatedTopics(withChapterMetadata(card)), status: 'active' });
+          res.json({ card: withRelatedTopics(card), status: 'active' });
           return;
         }
       }

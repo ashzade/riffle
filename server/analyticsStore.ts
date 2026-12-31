@@ -336,7 +336,6 @@ function mapEventName(eventType: string): string | null {
       return 'deck_opened';
     case 'TOPIC_COMPLETE':
       return 'topic_complete';
-    case 'GO_DEEPER_OPEN':
     case 'DEEP_DIVE_EXPAND':
       return 'go_deeper_open';
     case 'GO_DEEPER_COMPLETE':
@@ -488,7 +487,7 @@ export function recordAnalyticsEvent(input: {
   if (canonical === 'topic_complete') store.funnel.deckCompleted += 1;
   switch (canonical) {
     case 'go_deeper_open':
-      // DEEP_DIVE_EXPAND / GO_DEEPER_OPEN = keep-reading expansion. DECK_OPENED has its
+      // DEEP_DIVE_EXPAND = keep-reading expansion. DECK_OPENED has its
       // own stage and is deliberately not credited here (e02s02).
       store.funnel.deeperKeepReading += 1;
       break;

@@ -269,7 +269,6 @@ describe('readLimiter registration (server.ts)', () => {
       '/api/topics/serving-groups',
       '/api/topics/curated',
       '/api/share/topic',
-      '/api/topics/:id/chapters',
     ]) {
       assert.match(
         registrationSignature(route),

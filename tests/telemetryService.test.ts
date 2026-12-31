@@ -15,7 +15,6 @@ import {
   saveUserSession,
   shouldRecordDeckOpen,
   deckOpenTriggerForAdvance,
-  buildDepthConversionEvent,
   buildDeckOpenEvent,
   markSessionFromShare,
   telemetryQueue,
@@ -116,18 +115,6 @@ test('deck-open helpers: only swipe/keyboard count; advance names keyboard', () 
 });
 
 test('builders: undefined fields are dropped, metadata omitted when empty', () => {
-  assert.deepEqual(buildDepthConversionEvent({ cardId: 'c1' }), {
-    cardId: 'c1',
-    topicId: undefined,
-    eventType: 'GO_DEEPER_OPEN',
-    metadata: undefined,
-  });
-  assert.deepEqual(buildDepthConversionEvent({ cardId: 'c1', topicId: 't1', pool: 'deep' }), {
-    cardId: 'c1',
-    topicId: 't1',
-    eventType: 'GO_DEEPER_OPEN',
-    metadata: { pool: 'deep' },
-  });
   assert.equal(buildDeckOpenEvent({ cardId: 'c1', isFirstVisit: true }).eventType, 'DECK_OPENED');
   assert.deepEqual(buildDeckOpenEvent({ cardId: 'c1', isFirstTopic: true }).metadata, {
     isFirstTopic: true,
@@ -189,16 +176,13 @@ test('queue: events after markSessionFromShare carry refShare', async () => {
   assert.equal(JSON.parse(calls[0]!.body).events[0].refShare, true);
 });
 
-test('queue: go-deeper + deck-open builders ride through record*', async () => {
+test('queue: deck-open builder rides through record*', async () => {
   installStorage();
-  telemetryQueue.recordGoDeeperOpen({ cardId: 'gd1', pool: 'deep' });
   telemetryQueue.recordDeckOpened({ cardId: 'do1', isFirstVisit: true });
   const { calls } = await flushCapture();
-  const [a, b] = JSON.parse(calls[0]!.body).events;
-  assert.equal(a.eventType, 'GO_DEEPER_OPEN');
-  assert.deepEqual(a.metadata, { pool: 'deep' });
-  assert.equal(b.eventType, 'DECK_OPENED');
-  assert.deepEqual(b.metadata, { isFirstVisit: true });
+  const [a] = JSON.parse(calls[0]!.body).events;
+  assert.equal(a.eventType, 'DECK_OPENED');
+  assert.deepEqual(a.metadata, { isFirstVisit: true });
 });
 
 test('queue: every record* method enqueues its event type', async () => {

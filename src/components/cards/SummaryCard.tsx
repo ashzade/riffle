@@ -7,7 +7,7 @@ import { CardMoreMenu } from '../CardMoreMenu';
 import { DisputeLabel } from '../DisputeLabel';
 import { telemetryQueue } from '../../services/telemetryService';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
-import { chapterPromiseCopy, endOfDeckCopy } from '../../utils/chapterPromise';
+import { END_NOTE_GENERIC } from '../../utils/chapterPromise';
 import { extractYouTubeVideoId, isVideoFileUrl, unwrapProxyUrl } from '../../utils/mediaIdentity';
 import { isMediaSuppressed } from '../../services/mediaSuppression';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
@@ -39,21 +39,6 @@ interface SummaryCardProps {
   totalCards?: number;
   onPrevFact?: () => void;
   isLoadingNextTopic?: boolean;
-  /**
-   * V1 "Dive deeper" (docs/v2/phase_4 task 4): the article continues past
-   * this deck — render the primary "Dive deeper — Next chapter" CTA.
-   */
-  hasMoreChapters?: boolean;
-  keepReadingLoading?: boolean;
-  keepReadingError?: string;
-  onKeepReading?: () => void;
-  /** The deck now covers the full article (no chapters remain). */
-  fullArticleCovered?: boolean;
-  /**
-   * e02s03: a dive deeper asked for chapters and the source had none. The deck
-   * ran out of supply — which is not the same claim as covering every chapter.
-   */
-  chaptersUnavailable?: boolean;
 }
 
 interface RelatedListItem {
@@ -138,12 +123,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   cardIndex = 0,
   onPrevFact,
   isLoadingNextTopic = false,
-  hasMoreChapters,
-  keepReadingLoading,
-  keepReadingError,
-  onKeepReading,
-  fullArticleCovered,
-  chaptersUnavailable,
   saved = false,
   onToggleSave,
 }) => {
@@ -293,81 +272,15 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     onScrollNextTopic();
   };
 
-  // Depth conversion owns the footer: when chapters remain, "Dive deeper"
-  // is the card's primary action. The redesigned summary keeps the Next-topic
-  // hero as the up-next surface; the CTA and its promise line render beneath it.
-  const hasDiveDeeper = Boolean(hasMoreChapters && onKeepReading);
-
-  const renderDiveDeeper = (wide: boolean) => (
-    <button
-      type="button"
-      onClick={onKeepReading}
-      disabled={keepReadingLoading}
-      className={`inline-flex items-center justify-center gap-2 min-h-[52px] px-6 rounded-full bg-[#18623D] hover:bg-[#134C2F] disabled:opacity-60 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-[0.99] shadow-xs disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2 flex-1 ${
-        wide ? 'max-w-[420px]' : 'min-w-0'
-      }`}
-      aria-label="Dive deeper — load the next chapter"
-    >
-      {keepReadingLoading ? (
-        <>
-          <span
-            className="w-4 h-4 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin riffle-motion"
-            aria-hidden
-          />
-          Loading chapter…
-        </>
-      ) : (
-        <>
-          <span>Dive deeper</span>
-          <ArrowRight className="w-4 h-4" />
-        </>
-      )}
-    </button>
-  );
-
-  // e02s03: `topic.chaptersRemaining` is already the server's count of chapters left
-  // AFTER this deck, so the serve-time promise is that number and cannot exceed the
-  // supply. The clamp for chapters actually consumed lives in App's dive deeper; here
-  // subtracting the deck length would silence the promise entirely (proved on a
-  // headless run: 8-card deck, 30 chapters left, nothing promised).
-  const promiseText = chapterPromiseCopy(topic?.chaptersRemaining ?? 0, Boolean(hasMoreChapters));
-  const chapterPromise = promiseText ? (
-    <p className="px-1.5 text-[11px] font-mono tracking-[0.02em] text-[#5B6B61] leading-[1.5]">
-      {promiseText}
-    </p>
-  ) : null;
-
-  const keepReadingErrorLine =
-    hasDiveDeeper && keepReadingError && !keepReadingLoading ? (
-      <p className="px-1.5 text-[12px] font-sans text-[#8A6420]" role="status">
-        {keepReadingError}
-      </p>
-    ) : null;
-
-  // One end-of-topic message family: earned coverage, exhausted supply, or a
-  // deck that never had a chapter supply (endOfDeckCopy picks between them).
-  // Suppressed while the dive-deeper CTA is on screen: a promise of more
-  // chapters and a closing coverage claim are contradictory (e02s03).
-  const endNote =
-    !hasDiveDeeper ? (
+  // ADR-0016: one end-of-deck line, true of every ending — where the reader
+  // is, not what the deck covered.
+  const keepReadingBlock = (
+    <div className="shrink-0 flex flex-col gap-1.5 pt-3">
       <p className="relative z-10 font-sans text-[14px] sm:text-[15px] leading-[1.6] text-[#5B6B61]">
-        {endOfDeckCopy({ fullArticleCovered, chaptersUnavailable })}
+        {END_NOTE_GENERIC}
       </p>
-    ) : null;
-
-  const keepReadingBlock =
-    hasDiveDeeper || endNote || keepReadingError ? (
-      <div className="shrink-0 flex flex-col gap-1.5 pt-3">
-        {endNote}
-        {hasDiveDeeper && (
-          <>
-            {renderDiveDeeper(false)}
-            {chapterPromise}
-            {keepReadingErrorLine}
-          </>
-        )}
-      </div>
-    ) : null;
+    </div>
+  );
 
   const renderHeaderRow = (wide: boolean) => (
     <div className={`flex items-center justify-between shrink-0 ${wide ? 'gap-4 mb-6' : 'gap-3 mb-5'}`}>

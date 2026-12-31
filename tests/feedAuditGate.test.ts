@@ -588,7 +588,6 @@ test('the cream waiver does not widen: the file set carrying the value is frozen
     'src/components/cards/IntroCard.tsx',
     'src/components/cards/NarrativeHookCard.tsx',
     'src/components/cards/StatementTwistCard.tsx',
-    'src/components/cards/SummaryCard.tsx',
     'src/components/media/RiffleMediaViewer.tsx',
     'src/index.css',
     'src/utils/categoryGradients.ts',

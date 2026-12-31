@@ -47,7 +47,6 @@ export interface RawTelemetryEvent {
     | 'DEEP_DIVE_EXPAND'
     | 'CITATION_CLICK'
     | 'TOPIC_SAVE'
-    | 'GO_DEEPER_OPEN'
     | 'GO_DEEPER_COMPLETE'
     // Section 1, 4, & 5 events (docs/riffle-improvements.md)
     | 'SHARE'
@@ -112,7 +111,6 @@ function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEven
     case 'SWIPE':
       return 'swipe';
     case 'DEEP_DIVE_EXPAND':
-    case 'GO_DEEPER_OPEN':
       return 'goDeeper';
     case 'RELATED_TOPIC_CLICK':
       // Related-topic trail clicks are destination (depth) signals — V1 rule.
@@ -153,7 +151,6 @@ function mapToUserEvent(eventType: RawTelemetryEvent['eventType']): UserSignalEv
     case 'SWIPE':
       return 'swipe';
     case 'DEEP_DIVE_EXPAND':
-    case 'GO_DEEPER_OPEN':
       return 'goDeeper';
     case 'RELATED_TOPIC_CLICK':
       return 'relatedTopicClick';
@@ -376,7 +373,6 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
     // the funnel, not credited as depth.
     if (
       event.eventType === 'DEEP_DIVE_EXPAND' ||
-      event.eventType === 'GO_DEEPER_OPEN' ||
       event.eventType === 'RELATED_TOPIC_CLICK' ||
       event.eventType === 'TOPIC_COMPLETE' ||
       event.eventType === 'TOPIC_SAVE' ||
