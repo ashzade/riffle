@@ -7,6 +7,7 @@
  */
 
 import { GoogleGenAI, Type } from '@google/genai';
+import { recordUpstreamCall } from './upstreamMetrics.js';
 import { FLASH, type FlashModel, resolveFlashModel } from './aiModels.js';
 import {
   AI_CURATION_MAX_SHORTLIST,
@@ -991,16 +992,22 @@ function createDefaultGeminiAdapter(): AiGenerateAdapter | null {
 
   return {
     async generateJson({ model, systemInstruction, prompt, responseSchema }) {
-      const response = await ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: {
-          systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema,
-        },
-      });
-      return response.text || '';
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            systemInstruction,
+            responseMimeType: 'application/json',
+            responseSchema,
+          },
+        });
+        recordUpstreamCall('gemini', 'ok');
+        return response.text || '';
+      } catch (err) {
+        recordUpstreamCall('gemini', 'error');
+        throw err;
+      }
     },
   };
 }

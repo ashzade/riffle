@@ -25,6 +25,7 @@ import { initAnalyticsStore, getAnalyticsDashboardMetrics, flushAnalyticsStore }
 import { applyEnvOverrides } from './server/qualityScore.js';
 import { applyFeedConfigEnvOverrides, getFeedConfig } from './src/config/feedConfig.js';
 import { startTrendRefresh, getCachedTrendSnapshot } from './server/trendBooster.js';
+import { getUpstreamMetricsSnapshot } from './server/upstreamMetrics.js';
 import { startLiveEditListener, getLiveEditStatus } from './server/liveEditBooster.js';
 import { startTrendAggregatorRefresh } from './server/trendAggregator.js';
 import {
@@ -1619,7 +1620,7 @@ async function startServer() {
   app.use('/api/eval', createEvalRouter());
 
   app.get('/healthz', (_req, res) => {
-    res.status(200).json({ status: 'ok', uptime: process.uptime() });
+    res.status(200).json({ status: 'ok', uptime: process.uptime(), upstream: getUpstreamMetricsSnapshot() });
   });
 
   // Readiness: dependencies are usable. When the DB layer is active we issue a

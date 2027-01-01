@@ -6,6 +6,8 @@
 const DEFAULT_WIKIMEDIA_USER_AGENT =
   'Riffle/1.0 (Riffle; https://scrollriffle.com; mailto:ash@ashzade.com)';
 
+import { recordUpstreamCall } from './upstreamMetrics.js';
+
 export const WIKIMEDIA_USER_AGENT =
   process.env.WIKIMEDIA_USER_AGENT?.trim() || DEFAULT_WIKIMEDIA_USER_AGENT;
 
@@ -111,6 +113,7 @@ export async function fetchWikimedia(
   opts: { timeoutMs?: number } = {}
 ): Promise<Response> {
   if (isWikiRateLimited()) {
+    recordUpstreamCall('wikimedia', 'rate_limited');
     return new Response(null, {
       status: 429,
       statusText: 'Too Many Requests (local cooldown)',
@@ -118,18 +121,28 @@ export async function fetchWikimedia(
   }
   await waitForWikiSlot();
   if (isWikiRateLimited()) {
+    recordUpstreamCall('wikimedia', 'rate_limited');
     return new Response(null, {
       status: 429,
       statusText: 'Too Many Requests (local cooldown)',
     });
   }
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const res = await fetch(url, {
-    ...init,
-    signal: init.signal ?? AbortSignal.timeout(timeoutMs),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...init,
+      signal: init.signal ?? AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    recordUpstreamCall('wikimedia', 'error');
+    throw err;
+  }
   if (res.status === 429) {
     recordWikiRateLimit(res.headers.get('retry-after'));
+    recordUpstreamCall('wikimedia', 'rate_limited');
+  } else {
+    recordUpstreamCall('wikimedia', res.ok ? 'ok' : 'error');
   }
   return res;
 }

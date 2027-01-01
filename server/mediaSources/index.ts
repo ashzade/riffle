@@ -17,6 +17,7 @@
 
 import { MediaCandidate, MediaOutcome, MediaTraceStep, RiffleMediaTier, TopicProfile } from '../types.js';
 import { WIKIMEDIA_USER_AGENT } from '../wikimediaShared.js';
+import { recordUpstreamCall } from '../upstreamMetrics.js';
 
 export interface AdapterBudget {
   /** AbortSignal for the whole resolution (mode-dependent deadline). */
@@ -187,8 +188,10 @@ export async function runAdapter(
       rejected,
       ms: Date.now() - t0,
     };
+    recordUpstreamCall(`media:${adapter.id}`, 'ok');
     return { step, candidates };
   } catch (err: any) {
+    recordUpstreamCall(`media:${adapter.id}`, 'error');
     const status: MediaOutcome = err?.name === 'AbortError' ? 'timeout' : 'error';
     return {
       step: { tier: adapter.tier, source: adapter.id, status, candidates: 0, rejected, ms: Date.now() - t0 },
