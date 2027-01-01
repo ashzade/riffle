@@ -105,6 +105,20 @@ export function pixabaySpendAllowed(mode: 'ingest' | 'interactive', youtubePrior
   return true;
 }
 
+const SPECIFIC_INCIDENT_TITLE_RE =
+  /\b(?:flight|mission|expedition|operation|hurricane|cyclone|typhoon|earthquake|tsunami|apollo|soyuz|uss|hms|rms|mv|ss|pan\s+am|route|highway)\b/i;
+
+/**
+ * True when a title names a specific numbered event or historical incident
+ * (e.g. "Pan Am Flight 7", "Apollo 13", "2012 phenomenon") where stock
+ * footage libraries return misleading generic clips.
+ */
+export function isSpecificIncidentOrNumberedTitle(title: string): boolean {
+  const trimmed = (title || '').trim();
+  if (!trimmed) return false;
+  return /\d/.test(trimmed) || SPECIFIC_INCIDENT_TITLE_RE.test(trimmed);
+}
+
 // ---------------------------------------------------------------------------
 // API fetch with bounded 429 cooldown (the hourly limit surfaces as 429).
 // ---------------------------------------------------------------------------
@@ -159,11 +173,12 @@ export const pixabayAdapter: MediaSourceAdapter = {
     if (!pixabaySpendAllowed(ctx.mode ?? 'ingest', topic.youtubePriority)) return [];
 
     // Stock-footage libraries almost never contain specific disambiguated
-    // entities (e.g. "Aurora (aircraft)") and instead match the bare noun
-    // ("aurora borealis"). Skip Pixabay so Wikipedia/Commons/YouTube or the
-    // article image win cleanly.
+    // entities (e.g. "Aurora (aircraft)") or specific numbered/named incidents
+    // (e.g. "Pan Am Flight 7") and instead return generic stock clips. Skip
+    // Pixabay so Wikipedia/Commons/YouTube or the article image win cleanly.
     const disambTokens = topic.disambiguator ? tokenizeTopic(topic.disambiguator) : [];
     if (disambTokens.length > 0) return [];
+    if (isSpecificIncidentOrNumberedTitle(topic.title)) return [];
 
     const cleanTitle = effectiveSearchQuery(topic) || topic.title;
     const cacheKey = `${cleanTitle}\u0000${topic.summary ? 'ctx' : 'plain'}`;
@@ -175,7 +190,7 @@ export const pixabayAdapter: MediaSourceAdapter = {
 
     const minDurationS = Number(process.env.PIXABAY_MIN_DURATION_S || 30);
     const maxDurationS = Number(process.env.PIXABAY_MAX_DURATION_S || 600);
-    const minRelevance = Number(process.env.PIXABAY_MIN_RELEVANCE || 0.5);
+    const minRelevance = Number(process.env.PIXABAY_MIN_RELEVANCE || 0.75);
     const perPage = 20;
 
     const url =

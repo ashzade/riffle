@@ -108,3 +108,12 @@ test('orderFactsChronologically sorts same-stage facts by first year', () => {
     ['earlier', 'later']
   );
 });
+
+test('orderFactsChronologically anchors background facts to earliest origin year over modern citation', () => {
+  const ordered = orderFactsChronologically([
+    fact('modern-book', 'In 1995 the idea gained wider attention after a popular paperback was released.'),
+    fact('mayan-root', 'In 1995 scholars revisited the 1520 Mayan calendar tradition behind the ancient myth.'),
+  ]);
+  assert.equal(ordered[0].id, 'mayan-root');
+  assert.equal(ordered[0].arcStage, 'background');
+});

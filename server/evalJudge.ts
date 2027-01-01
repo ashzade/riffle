@@ -329,7 +329,24 @@ export async function judgeTopicWithExamples(
     throw new Error(`${active.provider === 'local' ? 'Local LLM' : 'Gemini'} returned an empty judgment response.`);
   }
   const parsed = JSON.parse(rawText) as Record<string, unknown>;
-  const verdict: EvalVerdict = parsed.verdict === 'down' ? 'down' : 'up';
+  if (parsed.verdict !== 'up' && parsed.verdict !== 'down') {
+    throw new Error(
+      `${active.provider === 'local' ? 'Local LLM' : 'Gemini'} returned an invalid judgment payload (missing verdict).`
+    );
+  }
+  const rawDims =
+    parsed.dimensions && typeof parsed.dimensions === 'object' && !Array.isArray(parsed.dimensions)
+      ? (parsed.dimensions as Record<string, unknown>)
+      : null;
+  const hasAnyDim = rawDims ? DIMENSION_KEYS.some((k) => Number.isFinite(Number(rawDims[k]))) : false;
+  const reasoning = typeof parsed.reasoning === 'string' ? parsed.reasoning.trim().slice(0, 1200) : '';
+  if (!hasAnyDim && !reasoning) {
+    throw new Error(
+      `${active.provider === 'local' ? 'Local LLM' : 'Gemini'} returned an incomplete judgment payload (missing dimensions and reasoning).`
+    );
+  }
+
+  const verdict: EvalVerdict = parsed.verdict;
   const confidence = Number.isFinite(Number(parsed.confidence))
     ? Math.max(0, Math.min(1, Number(parsed.confidence)))
     : 0.5;
@@ -339,12 +356,9 @@ export async function judgeTopicWithExamples(
       ? 7
       : 4;
 
-  const rawDims = (parsed.dimensions && typeof parsed.dimensions === 'object'
-    ? (parsed.dimensions as Record<string, unknown>)
-    : {}) as Record<string, unknown>;
   const dimensions = {} as Record<EvalDimensionKey, DimensionScore>;
   for (const key of DIMENSION_KEYS) {
-    dimensions[key] = clampDim(rawDims[key]);
+    dimensions[key] = clampDim(rawDims?.[key]);
   }
 
   const rawAction = parsed.suggestedAction;
@@ -362,7 +376,7 @@ export async function judgeTopicWithExamples(
     confidence: Number(confidence.toFixed(3)),
     overallScore,
     dimensions,
-    reasoning: typeof parsed.reasoning === 'string' ? parsed.reasoning.trim().slice(0, 1200) : '',
+    reasoning,
     matchedSignals: Array.isArray(parsed.matchedSignals)
       ? parsed.matchedSignals
           .map((s) => String(s).trim())

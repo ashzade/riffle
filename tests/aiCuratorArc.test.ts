@@ -554,3 +554,83 @@ test('curateArticleWithAi rejects bad hook candidates and falls back to leadSumm
   assert.equal(res.hookText, undefined, 'bad hook falls back to Wikipedia leadSummary');
   assert.ok(res.rejectedByGrounding.some((r) => r.reason === 'invalid_hook_gate:too_short_hook'));
 });
+
+test('28-topic eval regressions: validateHookCandidate rejects bare anaphoric, mid-story, and description-only hooks', () => {
+  assert.deepEqual(
+    validateHookCandidate(
+      'The idea was first put forward in 1995 by Nancy Lieder, founder of the website ZetaTalk.',
+      'Nibiru cataclysm',
+      { sectionTitle: 'History', sourceKind: 'wikipedia_html' }
+    ),
+    { passed: false, rejectReason: 'anaphoric_hook_opener' }
+  );
+  assert.deepEqual(
+    validateHookCandidate(
+      'The crash killed all 36 passengers and eight crew members aboard the aircraft.',
+      'Pan Am Flight 7',
+      { sectionTitle: 'Accident', sourceKind: 'wikipedia_html' }
+    ),
+    { passed: false, rejectReason: 'anaphoric_hook_opener' }
+  );
+  assert.deepEqual(
+    validateHookCandidate(
+      "Eventually, when Lancelot's adulterous affair with Guinevere was discovered by Mordred, civil war erupted across Camelot.",
+      'Lancelot',
+      { sectionTitle: 'Legend', sourceKind: 'wikipedia_html' }
+    ),
+    { passed: false, rejectReason: 'mid_narrative_opener' }
+  );
+  assert.deepEqual(
+    validateHookCandidate(
+      'Canning was described as a plump 18-year-old girl wearing a purple gown and grey shawl.',
+      'Elizabeth Canning',
+      { sectionTitle: 'Background', sourceKind: 'wikipedia_html' }
+    ),
+    { passed: false, rejectReason: 'weak_description_hook' }
+  );
+  assert.deepEqual(
+    validateHookCandidate(
+      'Ehman discovered the anomaly a few days later while reviewing computer printouts from the telescope.',
+      'Wow! signal',
+      { sectionTitle: 'Discovery', sourceKind: 'wikipedia_html' }
+    ),
+    { passed: false, rejectReason: 'relative_time_reference' }
+  );
+
+  // Locally anchored definitional openers continue to pass.
+  assert.deepEqual(
+    validateHookCandidate(
+      'The idea that an unseen planet would strike Earth in 2003 became known as the Nibiru cataclysm.',
+      'Nibiru cataclysm',
+      { sectionTitle: 'Lead', sourceKind: 'wikipedia_summary' }
+    ),
+    { passed: true }
+  );
+});
+
+test('28-topic eval regressions: validateNarrativeContext rejects bare "the play" when unintroduced', () => {
+  const hook = 'La Llorona is a famous ghost figure in Latin American folklore who mourns her lost children.';
+  const err = validateNarrativeContext(
+    hook,
+    [
+      { text: 'Folklorists traced early versions of the weeping woman story across colonial Mexico.' },
+      { text: 'Critics praised the play for bringing the haunting folklore motif to modern theater audiences.' },
+    ],
+    'La Llorona'
+  );
+  assert.ok(err, 'bare "the play" should fail local-context validation');
+  assert.match(err.detail, /the play/i);
+
+  // Locally defined phrase passes.
+  assert.equal(
+    validateNarrativeContext(
+      hook,
+      [
+        { text: 'Folklorists traced early versions of the weeping woman story across colonial Mexico.' },
+        { text: 'Critics praised the play titled "The Weeping Woman" for adapting the folklore motif.' },
+      ],
+      'La Llorona'
+    ),
+    null
+  );
+});

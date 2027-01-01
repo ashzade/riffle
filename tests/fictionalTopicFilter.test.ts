@@ -237,3 +237,64 @@ test('negative controls: ARGs, mythology, urban legends, and historical articles
     assert.equal(elig.ok, true, `expected eligible topic to pass: ${item.title} (${elig.reasons.join(',')})`);
   }
 });
+
+test('28-topic eval regressions: rejects SCP Foundation, Treehouse of Horror, and Sasuke Uchiha while preserving eval UPs', () => {
+  const rejected: Array<{ title: string; text: string; categories: string[] }> = [
+    {
+      title: 'SCP Foundation',
+      text: 'The SCP Foundation is a fictional secret organization and the premise of the SCP Wiki, a wiki-based collaborative fiction project launched in 2008.',
+      categories: ['Category:Urban legends', 'Category:Collaborative fiction'],
+    },
+    {
+      title: 'SCP Foundation',
+      text: 'The SCP Foundation is a fictional secret organization and the premise of the SCP Wiki, a wiki-based collaborative fiction project launched in 2008.',
+      categories: [],
+    },
+    {
+      title: 'Treehouse of Horror',
+      text: "In addition to parodies of horror, science fiction, and fantasy films, episodes include the recurring alien characters Kang and Kodos, unique opening sequences, and 'scary' pseudonyms in the credits.",
+      categories: ['Category:Curses'],
+    },
+    {
+      title: 'Treehouse of Horror',
+      text: 'An annual anthology special.',
+      categories: ['Category:The Simpsons episodes', 'Category:Halloween television specials'],
+    },
+    {
+      title: 'Sasuke Uchiha',
+      text: "Despite becoming empathetic toward his teammates, Sasuke's feelings of powerlessness force him to abandon his home.",
+      categories: ['Category:Defectors', 'Category:Naruto characters', 'Category:Fictional ninja'],
+    },
+  ];
+  for (const item of rejected) {
+    const verdict = evaluateFictionalOrPopCulture(item);
+    assert.equal(verdict.excluded, true, `expected eval down rejected: ${item.title}`);
+  }
+
+  const preserved: Array<{ title: string; text: string; categories: string[] }> = [
+    {
+      title: 'The Backrooms',
+      text: 'The Backrooms is an urban legend originating from a 2019 4chan post about an endless maze of empty office rooms.',
+      categories: ['Category:Urban legends', 'Category:Creepypastas'],
+    },
+    {
+      title: 'Herobrine',
+      text: 'Herobrine is an urban legend and creepypasta from the sandbox game Minecraft depicting a ghostly figure with white eyes.',
+      categories: ['Category:Urban legends', 'Category:Creepypastas'],
+    },
+    {
+      title: 'Liminal space',
+      text: 'A liminal space is a place or state of transition that feels eerie or uncanny when empty.',
+      categories: ['Category:Internet aesthetics'],
+    },
+    {
+      title: 'Lancelot',
+      text: 'Lancelot is a legendary knight of the Round Table in Arthurian legend.',
+      categories: ['Category:Arthurian characters', 'Category:Legendary knights'],
+    },
+  ];
+  for (const item of preserved) {
+    const verdict = evaluateFictionalOrPopCulture(item);
+    assert.equal(verdict.excluded, false, `expected eval UP preserved: ${item.title} (${verdict.reason}:${verdict.rule})`);
+  }
+});

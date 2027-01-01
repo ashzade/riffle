@@ -39,6 +39,8 @@ import type { RiffleCard } from './types.js';
 import { getArchiveStore, type SlideMediaWrite } from './archiveStore.js';
 import { MIN_FACTS } from './textUtils.js';
 import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
+import { singularize, tokenizeTopic } from './mediaQuery.js';
+import type { MediaCandidate } from './types.js';
 import {
   resolveMediaForCard,
   searchMediaCandidates,
@@ -588,15 +590,17 @@ async function fillTopic(topicId: string, targets: MediaGapTarget[]): Promise<To
       facts.length + chapters.length + 3
     );
 
-    let remaining = [...candidates];
+    const remaining = [...candidates];
     for (const t of facts) {
-      const write = remaining.length > 0 ? candidateToWrite(remaining[0]) : null;
+      const pickedIdx = pickBestCandidateForContext(remaining, t.context || '');
+      const pick = pickedIdx >= 0 ? remaining[pickedIdx] : undefined;
+      const write = pick ? candidateToWrite(pick) : null;
       if (!write) {
         result.failed++;
         markAttempt(t);
         continue;
       }
-      remaining = remaining.slice(1);
+      remaining.splice(pickedIdx, 1);
       if (await writeSlide(store, topicId, t.slotIndex, write)) {
         result.filled++;
         used.add(write.mediaUrl || '');
@@ -635,6 +639,45 @@ async function fillTopic(topicId: string, targets: MediaGapTarget[]): Promise<To
     console.warn(`[MediaGaps] fact fill failed for "${head.title}":`, (err as Error)?.message);
   }
   return result;
+}
+
+/**
+ * Picks the candidate index whose title, description, and categories share the
+ * most tokens with a specific slide's context sentence. Falls back to index 0
+ * (highest-ranked unused candidate) when no candidate overlaps, preserving media
+ * density while eliminating avoidable contextual mismatches.
+ */
+export function pickBestCandidateForContext(
+  candidates: ReadonlyArray<Pick<MediaCandidate, 'title' | 'description' | 'categories'>>,
+  context: string
+): number {
+  if (candidates.length === 0) return -1;
+  const ctxTokens = tokenizeTopic(context || '');
+  if (ctxTokens.length === 0) return 0;
+  const ctxSet = new Set([...ctxTokens, ...ctxTokens.map(singularize)]);
+
+  let bestIdx = 0;
+  let bestOverlap = 0;
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    const candTokens = tokenizeTopic(`${c.title} ${c.description || ''} ${(c.categories || []).join(' ')}`);
+    if (candTokens.length === 0) continue;
+    const seen = new Set<string>();
+    let overlap = 0;
+    for (const tok of candTokens) {
+      const stem = singularize(tok);
+      if (seen.has(stem)) continue;
+      if (ctxSet.has(tok) || ctxSet.has(stem)) {
+        seen.add(stem);
+        overlap++;
+      }
+    }
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
 }
 
 /**

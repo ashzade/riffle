@@ -214,13 +214,13 @@ const CURATION_SYSTEM_INSTRUCTION = [
   `From the provided Wikipedia candidate passages, select a compelling Hook (Card 0) and ${MIN_FACTS} to ${MAX_FACTS} body cards strictly by sourceCandidateIndex. NEVER write, paraphrase, shorten, or alter any Wikipedia wording — the server copies each selected candidate verbatim.`,
   'Rules:',
   '1. Return ONLY candidate indices (`sourceCandidateIndex`). Do NOT return a `text` field.',
-  '2. Card 0 (`hook`) must be a standalone, context-complete introduction that names or clearly introduces the topic, gives the essential setup (who/what it is and why it is intriguing), and makes complete sense to a reader who knows nothing yet. NEVER pick a mid-story detail, conviction/outcome spoiler, short fragment (< 12 words / 70 chars), causal/subordinate opener ("Because...", "Instead...", "After that...", "The last..."), relative time phrase ("10 days earlier", "the next morning"), or unresolved pronoun ("he", "she", "they", "it") as `hook`. If no single candidate passage serves as a strong self-contained hook, OMIT `hook` so the server uses the Wikipedia lead summary. Never reuse the hook index in `facts`.',
+  '2. Card 0 (`hook`) must be a standalone, context-complete introduction that names or clearly introduces the topic, gives the essential setup (who/what it is and why it is intriguing), and makes complete sense to a reader who knows nothing yet. NEVER pick a mid-story detail, bare anaphoric opener ("The idea...", "The crash...", "The photo..."), physical-description-only opener ("X was described as..."), conviction/outcome/death-toll spoiler, short fragment (< 12 words / 70 chars), causal/subordinate opener ("Because...", "Instead...", "After that...", "The last...", "Eventually..."), relative time phrase ("10 days earlier", "a few days later", "the next morning"), or unresolved pronoun ("he", "she", "they", "it") as `hook`. If no single candidate passage serves as a strong self-contained hook, OMIT `hook` so the server uses the Wikipedia lead summary. Never reuse the hook index in `facts`.',
   `3. Follow the 3-act storytelling rule across \`facts\` using as many cards as necessary per act (${MIN_FACTS}–${MAX_FACTS} total body cards):`,
-  '   - Act I (`"arcStage": "background"`): Setup — origin, stakes, or baseline context. At least 1 card required.',
+  '   - Act I (`"arcStage": "background"`): Setup — origin, founding, earliest cultural/historical root, stakes, or baseline context (before later bans, investigations, or modern theories). At least 1 card required.',
   '   - Act II (`"arcStage": "event"`): Confrontation / Turning Point — discovery, anomaly, conflict, or escalation. At least 1 card required.',
   '   - Act III (`"arcStage": "outcome"`): Resolution / Outcome — answer, consequence, or legacy. At least 1 card required.',
   '   Stages MUST be non-decreasing (`background` -> `event` -> `outcome`) and explicit dates/years MUST move forward chronologically without jumping backward. The order in your response is the final published order.',
-  '4. Local Context Rule: Every non-hook card MUST be understandable using ONLY its own text, Card 0 (`hook`), or the immediately preceding card (`facts[i-1]`). Do NOT pick a card with pronouns ("he", "she", "it", "they", "him", "this", "that", "the former"), reactive mid-scene predicates ("Utnapishtim could only reveal..."), or definite references ("the signal", "the secret", "the plant") that were not introduced on that card, on the hook, or on the immediately preceding card.',
+  '4. Local Context Rule: Every non-hook card MUST be understandable using ONLY its own text, Card 0 (`hook`), or the immediately preceding card (`facts[i-1]`). Do NOT pick a card with pronouns ("he", "she", "it", "they", "him", "this", "that", "the former"), reactive mid-scene predicates ("Utnapishtim could only reveal..."), or definite references ("the signal", "the secret", "the plant", "the play", "the photo", "the idea") that were not introduced on that card, on the hook, or on the immediately preceding card.',
   '5. Do NOT select episode counts, broadcast schedules, birth/death lists, or generic boilerplate.',
   `6. Set skip=true if the article lacks at least ${MIN_FACTS} genuinely interesting, verbatim, context-complete passages that form a full 3-act arc.`,
   '7. Assign each fact a short uppercase label from: DISCOVERY, ANOMALY, MYSTERY, CONTROVERSY, MISCONCEPTION, MECHANISM, ORIGIN, TURNING POINT, LEGACY, or FACT.',
@@ -353,6 +353,10 @@ const ANAPHORIC_STORY_NOUNS = new Set([
   'evacuation', 'takeover', 'resignation', 'dismissal', 'defection',
   'surrender', 'withdrawal', 'invasion', 'blockade', 'embargo', 'breakup',
   'finding',
+  'play', 'film', 'movie', 'novel', 'poem', 'song', 'show', 'episode',
+  'photo', 'photograph', 'picture', 'image', 'painting', 'statue',
+  'idea', 'theory', 'concept', 'claim', 'report', 'article', 'essay',
+  'paper', 'study', 'book', 'speech', 'account', 'version', 'document',
 ]);
 
 const LOCALLY_DEFINED_FOLLOW_RE = /^(?:of|called|named|who|which|that|whose|known|titled|labeled|describing|showing)\b/i;
@@ -637,6 +641,12 @@ const MIN_HOOK_WORDS = 12;
 const HOOK_MID_NARRATIVE_OPENER_RE =
   /^(?:because\b|since\s+(?!(?:\d{3,4}|the\s+\d{3,4}|early|late|mid-|ancient|medieval|modern)\b)|as\s+a\s+result\b|consequently\b|for\s+this\s+reason\b|in\s+response\b|in\s+return\b|instead(?:\s+of)?\b|by\s+then\b|after\s+(?:that|this|these|those|which)\b|afterwards?\b|eventually\b|ultimately\b|later\b|earlier\b|soon\s+after\b|following\s+(?:this|that|these|those)\b|meanwhile\b|on\s+the\s+other\s+hand\b|that\s+same\s+(?:day|night|morning|week|month|year|century)\b|the\s+(?:last|final|next|previous|prior|following|other|same)\b)/i;
 
+const HOOK_ANAPHORIC_OPENER_RE =
+  /^the\s+(?:idea|concept|theory|crash|accident|wreck|disaster|story|tale|photo|photograph|picture|pictures|image|images|painting|film|movie|book|play|report|document|article|study|finding|discovery|anomaly|effect|phenomenon|mystery|case|incident|claim|belief|project|plan|method|experiment|event|trial|hearing|verdict|affair)\b(?!\s+(?:of|that|which|who|called|named|titled|known)\b)/i;
+
+const HOOK_PHYSICAL_DESC_OPENER_RE =
+  /^[A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+)?\s+was\s+described\s+as\b/;
+
 const HOOK_RELATIVE_TIME_RE =
   /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|several|many|a\s+few)\s+(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|decades?)\s+(?:earlier|later|beforehand|afterwards?|previously)\b|\bthe\s+(?:previous|following|next)\s+(?:day|morning|afternoon|evening|night|week|month|year)\b/i;
 
@@ -693,6 +703,14 @@ export function validateHookCandidate(
 
   if (HOOK_MID_NARRATIVE_OPENER_RE.test(text)) {
     return { passed: false, rejectReason: 'mid_narrative_opener' };
+  }
+
+  if (HOOK_ANAPHORIC_OPENER_RE.test(text)) {
+    return { passed: false, rejectReason: 'anaphoric_hook_opener' };
+  }
+
+  if (HOOK_PHYSICAL_DESC_OPENER_RE.test(text)) {
+    return { passed: false, rejectReason: 'weak_description_hook' };
   }
 
   const relMatch = HOOK_RELATIVE_TIME_RE.exec(text);
@@ -1627,9 +1645,9 @@ export const CURATION_EVAL_RESPONSE_SCHEMA = {
 const EVALUATION_SYSTEM_INSTRUCTION = [
   'You are a strict editorial quality gate for Riffle.',
   'Evaluate whether a curated topic deck satisfies ALL THREE rules before it may be saved:',
-  'Rule 1 (hookPass): Card 0 (the intro card) must be a compelling, standalone hook that gets a reader interested in the topic. Fail if it is dry metadata, a fragment, a mid-story spoiler, or assumes unstated prior knowledge.',
-  'Rule 2 (threeActPass): Every card after Card 0 must follow a coherent 3-act narrative arc — Act I (background/setup), Act II (event/turning point), Act III (outcome/resolution/legacy) — in forward chronological order with all three acts clearly present.',
-  'Rule 3 (contextPass): Every non-hook card must have enough context on its own, OR any relative reference (pronoun, definite event phrase, proper noun back-reference, or relative date) must explicitly appear in Card 0 (hook) or the immediately preceding card (card i-1). Cards i-2 and earlier do NOT count. For example, if Card 2 says "After the Gibraltar hearings, Mary Celeste continued in service..." and Card 1 never mentioned Gibraltar hearings (and neither did the hook), contextPass MUST be false and failingCardIndex must be 1.',
+  'Rule 1 (hookPass): Card 0 (the intro card) must be a compelling, standalone hook that clearly introduces what the topic is and gets a reader interested. Fail if it is dry metadata, a fragment, a mid-story spoiler, a bare anaphoric opener ("The idea...", "The crash..."), a physical description with no setup, or assumes unstated prior knowledge.',
+  'Rule 2 (threeActPass): Every card after Card 0 must follow a coherent 3-act narrative arc — Act I (background/setup/origin), Act II (event/turning point), Act III (outcome/resolution/legacy) — in forward chronological order with all three acts clearly present.',
+  'Rule 3 (contextPass): Every non-hook card must have enough context on its own, OR any relative reference (pronoun, definite event/media phrase like "the play" or "the photo", proper noun back-reference, or relative date) must explicitly appear in Card 0 (hook) or the immediately preceding card (card i-1). Cards i-2 and earlier do NOT count. For example, if Card 2 says "After the Gibraltar hearings, Mary Celeste continued in service..." and Card 1 never mentioned Gibraltar hearings (and neither did the hook), contextPass MUST be false and failingCardIndex must be 1.',
   'Be strict: if ANY rule fails, set that rule boolean to false and explain the exact phrase or card at fault.',
 ].join('\n');
 

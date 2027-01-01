@@ -81,3 +81,38 @@ test('ADR-0019: empty YouTube falls through to Pixabay (other sources)', async (
     assert.equal(r.videoUrl, 'https://cdn.pixabay.com/video/42.mp4');
   } finally { restore(); }
 });
+
+test('Pixabay guard skips numbered/specific incidents and stock video loses to trusted image', async () => {
+  const { isSpecificIncidentOrNumberedTitle } = await import('../server/mediaSources/pixabay.js');
+  const { scoreCandidate } = await import('../server/mediaScoring.js');
+
+  assert.equal(isSpecificIncidentOrNumberedTitle('Pan Am Flight 7'), true);
+  assert.equal(isSpecificIncidentOrNumberedTitle('Apollo 13'), true);
+  assert.equal(isSpecificIncidentOrNumberedTitle('2012 phenomenon'), true);
+  assert.equal(isSpecificIncidentOrNumberedTitle('USS Eldridge'), true);
+  assert.equal(isSpecificIncidentOrNumberedTitle('Zephyrmine Quartzport Lanternhill Fallback'), false);
+
+  const topic = { title: 'Pan Am Flight 7', tokens: ['pan', 'am', 'flight', '7'] };
+  const wikiImg: MediaCandidate = {
+    source: 'wikipedia', tier: 1, kind: 'image',
+    url: 'https://upload.wikimedia.org/panam7.jpg',
+    title: 'Pan Am Flight 7 Clipper Romance of the Skies',
+    license: 'CC0', attribution: 'Wikimedia Commons',
+    features: { relevance: 0.9, quality: 0.7, visual: 0.7 },
+    provenance: { query: 'entity', rung: 0, rank: 0 },
+    keys: ['https://upload.wikimedia.org/panam7.jpg'],
+  };
+  const pixabayClip: MediaCandidate = {
+    source: 'pixabay', tier: 3, kind: 'video',
+    url: 'https://cdn.pixabay.com/video/airplane.mp4',
+    title: 'Pan Am Flight 7 airplane',
+    license: 'Pixabay Content License', attribution: 'Pixabay',
+    features: { relevance: 0.9, quality: 0.9, visual: 0.8 },
+    provenance: { query: 'Pan Am Flight 7', rung: 0, rank: 0 },
+    keys: ['pixabay:999'],
+  };
+  assert.ok(
+    scoreCandidate(wikiImg, topic) > scoreCandidate(pixabayClip, topic),
+    'real Wikipedia/Commons subject image should outrank generic Pixabay stock clip'
+  );
+});

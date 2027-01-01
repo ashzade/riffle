@@ -457,7 +457,13 @@ export function scoreCandidate(c: MediaCandidate, topic: TopicProfile, weights?:
     : computedRelevance;
   const visual = c.features.visual ?? computeVisualScore(c);
   const kind = c.kind === 'video' ? w.kindBonus : 0;
-  return w.relevance * relevance + w.quality * (c.features.quality ?? 0) + w.visual * visual + kind;
+  // Generic stock-footage clips (Pixabay) should lose to real subject photos
+  // or archival media when both exist, while still filling otherwise barren slots.
+  const stockPenalty = c.source === 'pixabay' && c.kind === 'video' ? 0.25 : 0;
+  return Math.max(
+    0,
+    w.relevance * relevance + w.quality * (c.features.quality ?? 0) + w.visual * visual + kind - stockPenalty
+  );
 }
 
 /**

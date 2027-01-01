@@ -382,3 +382,24 @@ test('a fresh store still builds a complete deck (no gap engine coupling)', asyn
   assert.equal(slides.length, MIN_FACTS + 1);
   assert.equal(slides.filter((sl) => !sl.mediaUrl).length, 0, 'every slide carries media');
 });
+
+test('pickBestCandidateForContext matches each slide to its closest contextual candidate and falls back to 0', () => {
+  const cands = [
+    { title: 'Scottish loch landscape', description: 'Calm waters in the Highlands', categories: ['Scotland'] },
+    { title: 'Water horse sculpture', description: 'Bronze kelpie statue in Falkirk', categories: ['Sculpture', 'Kelpie'] },
+    { title: 'Antique woodcut print', description: 'Illustrated horse emerging from river', categories: ['Folklore'] },
+  ];
+  assert.equal(
+    gaps.pickBestCandidateForContext(cands, 'The famous bronze kelpie sculpture stands in Falkirk.'),
+    1
+  );
+  assert.equal(
+    gaps.pickBestCandidateForContext(cands, 'An antique woodcut illustrated the folklore creature near a river.'),
+    2
+  );
+  assert.equal(
+    gaps.pickBestCandidateForContext(cands, 'No shared vocabulary whatsoever zzz qqq.'),
+    0
+  );
+  assert.equal(gaps.pickBestCandidateForContext([], 'anything'), -1);
+});

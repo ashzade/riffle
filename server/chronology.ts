@@ -61,9 +61,9 @@ export function extractTemporalMarkers(sentence: string): TemporalMarkers {
 }
 
 const BACKGROUND_PATTERNS: RegExp[] = [
-  /\b(built|founded|established|originated|created|developed|designed|constructed|began|started|initially|originally|recovered|unearthed|excavated|origin)\b/i,
+  /\b(built|founded|established|originated|created|developed|designed|constructed|began|started|initially|originally|recovered|unearthed|excavated|origin|myth|legend|folklore|tradition|civilization|calendar|first\s+(?:described|recorded|mentioned|documented|predicted|reported|proposed|appeared))\b/i,
   /\b(in|from)\s+the\s+(\d+|first|second|third|fourth|fifth|medieval|ancient)\s?century\b/i,
-  /\b(ancient|medieval|roman|greek|egyptian|viking|prehistoric)\b/i,
+  /\b(ancient|medieval|roman|greek|egyptian|viking|prehistoric|maya|mayan|aztec|incan|babylonian|sumerian|mesopotamian|celtic|norse)\b/i,
 ];
 
 const EVENT_PATTERNS: RegExp[] = [
@@ -120,7 +120,8 @@ function chronologyBucket(stage: ArcStage, firstYear: number): number {
 export function orderFactsChronologically(facts: RiffleFact[]): RiffleFact[] {
   const staged = facts.map((fact, index) => {
     const stage = classifyArcStage(fact.text, positionalStage(index, facts.length));
-    const firstYear = extractTemporalMarkers(fact.text).years[0] ?? NO_YEAR;
+    const years = extractTemporalMarkers(fact.text).years;
+    const firstYear = years.length === 0 ? NO_YEAR : stage === 'background' ? Math.min(...years) : years[0];
     return {
       fact,
       stage,
