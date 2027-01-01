@@ -168,6 +168,21 @@ export function getMediaGapIntervalMs(): number {
   return minutes * 60 * 1000;
 }
 
+/** Hours between archive sweeps when the demand queue is empty (MEDIA_GAP_SWEEP_INTERVAL_HOURS). */
+export function getMediaGapSweepIntervalMs(): number {
+  const hours = Math.max(1, readNumEnv('MEDIA_GAP_SWEEP_INTERVAL_HOURS', 8));
+  return hours * 60 * 60 * 1000;
+}
+
+/**
+ * Demand-driven gate for the scheduled media-gap tick: a non-empty queue
+ * always runs; an empty queue only runs to re-sweep the archive on the
+ * sweep cadence, so idle clocks stop scanning archive gaps.
+ */
+export function shouldRunMediaGapTick(queued: number, sinceLastSweepMs: number, sweepIntervalMs: number): boolean {
+  return queued > 0 || sinceLastSweepMs >= sweepIntervalMs;
+}
+
 /** Concurrent resolutions inside one gap pass (MEDIA_GAP_CONCURRENCY). */
 /**
  * How many TOPICS one gap pass may touch. The pass budget is expressed in

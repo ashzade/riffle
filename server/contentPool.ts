@@ -1112,6 +1112,22 @@ export interface FetchWikipediaCardOptions {
   evalAdapter?: AiGenerateAdapter;
 }
 
+// In-memory TTL cache for successful harvests: the same title is re-fetched
+// across pool refresh, upgrades, and pre-narrated passes, and Wikipedia
+// content changes slowly relative to harvest cadence. Successes only;
+// callers with side-effect options (chapter store / custom adapters) bypass.
+const wikiCardCache = new Map<string, { at: number; card: RiffleCard }>();
+function wikiCardCacheTtlMs(): number {
+  // Tests re-stub upstream fetches per case under the same title; caching
+  // would serve a stale fixture. Production has no NODE_TEST_CONTEXT.
+  if (process.env.NODE_TEST_CONTEXT) return 0;
+  const raw = Number(process.env.WIKI_CARD_CACHE_TTL_MS);
+  return Number.isFinite(raw) && raw >= 0 ? raw : 6 * 60 * 60 * 1000;
+}
+export function __clearWikiCardCacheForTesting(): void {
+  wikiCardCache.clear();
+}
+
 export async function fetchWikipediaCard(
   pageTitle: string,
   narrativeGroup: NarrativeGroup,
@@ -1119,6 +1135,12 @@ export async function fetchWikipediaCard(
   precomputedMeta?: BatchTopicMetadata,
   options: FetchWikipediaCardOptions = {}
 ): Promise<RiffleCard | null> {
+  const cacheable =
+    wikiCardCacheTtlMs() > 0 && !options.deferChapterStore && !options.onChaptersBuilt && !options.aiAdapter && !options.evalAdapter;
+  if (cacheable) {
+    const hit = wikiCardCache.get(pageTitle);
+    if (hit && Date.now() - hit.at < wikiCardCacheTtlMs()) return hit.card;
+  }
   try {
     // 1. Fetch Summary for image & base extract.
     // The summary endpoint resolves REDIRECTS: when `pageTitle` is a redirect
@@ -1540,6 +1562,10 @@ export async function fetchWikipediaCard(
       }
     }
 
+    if (cacheable) {
+      if (wikiCardCache.size >= 500) wikiCardCache.clear();
+      wikiCardCache.set(pageTitle, { at: Date.now(), card: finishedCard });
+    }
     return finishedCard;
   } catch {
     return null;

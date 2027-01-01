@@ -36,12 +36,12 @@ services:
         value: "100"
       - key: MEDIA_GAP_INTERVAL_MIN
         value: "60"
-      - key: PRE_NARRATED_REFRESH_HOURS
-        value: "12"
-      - key: SOURCING_REFRESH_HOURS
-        value: "12"
-      - key: MEDIA_UPGRADE_INTERVAL_HOURS
-        value: "12"
+      - key: BACKGROUND_REFRESH_HOURS
+        value: "12" # coalesced pre-narrated + sourcing + weak-media + fact backfill
+      - key: MEDIA_GAP_SWEEP_INTERVAL_HOURS
+        value: "8" # archive re-sweep only when the demand queue is empty
+      - key: TREND_AGGREGATOR_INTERVAL_HOURS
+        value: "24" # pageviews/featured TTL is 24h; 3-6h bonus signals go stale
       # Secrets / environment-specific values — set these in the Render
       # dashboard (Environment tab), NOT here. Listed for documentation.
       # - key: JWT_SECRET        # required (openssl rand -hex 32)

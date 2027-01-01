@@ -31,7 +31,11 @@ jobs:
       # silently skips is how a blank deck ships green. GitHub-hosted ubuntu runners
       # ship Chrome, so this normally costs one line of log; the install is the
       # fallback for an image that stops providing it.
+      # Browser + a11y gate only on pushes to main: feature branches still get
+      # lint/typecheck/coverage/deploy-check/build; the browser pass is the
+      # slowest step and lands on main via land-branch.sh anyway.
       - name: Ensure a headless browser for the render contract
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
           node --input-type=module -e "
             import { findChrome } from './scripts/lib/headless-browser.mjs';
@@ -55,6 +59,7 @@ jobs:
       # three non-green paths must fail this step. `|| rc=$?` re-exits with the gate's own code instead of
       # letting a harness failure look like a verdict — the e04 post-deploy-smoke failure, in a new place.
       - name: Accessibility audit (WCAG 2.2 AA)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
           DATA_DIR="${RUNNER_TEMP}/a11y-data" LOG_DIR="${RUNNER_TEMP}/a11y-logs" \
             npx tsx server.ts >"${RUNNER_TEMP}/a11y-server.log" 2>&1 &

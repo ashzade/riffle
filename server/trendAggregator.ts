@@ -990,9 +990,10 @@ export function startTrendAggregatorRefresh(getCatalogTitles: () => string[]): v
   loadTrendAggregatorFromDisk();
   void refreshTrendAggregator(getCatalogTitles).catch(() => undefined);
   if (refreshTimer) return;
+  const intervalHours = Math.max(1, Number(process.env.TREND_AGGREGATOR_INTERVAL_HOURS ?? 1));
   refreshTimer = setInterval(() => {
     void refreshTrendAggregator(getCatalogTitles).catch(() => undefined);
-  }, 60 * 60 * 1000); // check hourly; each source enforces its own TTL
+  }, intervalHours * 60 * 60 * 1000); // each source enforces its own TTL, so a daily tick only stales the 3–6h bonus signals
   refreshTimer.unref?.();
 }
 

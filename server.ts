@@ -64,6 +64,8 @@ import {
 } from './server/mediaGaps.js';
 import {
   getMediaGapIntervalMs,
+  getMediaGapSweepIntervalMs,
+  shouldRunMediaGapTick,
   getPoolSafetySweepMs,
   isVideosEnabled,
 } from './server/mediaConfig.js';
@@ -365,41 +367,21 @@ async function startServer() {
     revCheckTimer.unref();
   }
 
-  // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD /
-  // Wikipedia-DYK rotate on the PRD's 6h cadence, independent of the 24h
-  // Wikipedia harvest.
-  const PRE_NARRATED_REFRESH_HOURS = Math.max(1, Number(process.env.PRE_NARRATED_REFRESH_HOURS ?? 6));
-  const preNarratedTimer = setInterval(() => {
-    refreshPreNarrated().catch((err) => console.error('[Pool] scheduled pre-narrated refresh failed:', err?.message || err));
-  }, PRE_NARRATED_REFRESH_HOURS * 60 * 60 * 1000);
-  preNarratedTimer.unref();
-
-  // Content Sourcing pipeline (docs/content_sourcing_prd.md §5): verbatim
-  // passages from Simple Wikipedia + Cleveland Museum of Art (and, once
-  // enabled, English Wikipedia). Runs on its own cadence, independent of the
-  // 24h Wikipedia harvest; a failed upstream source degrades to zero new items.
-  const SOURCING_REFRESH_HOURS = Math.max(1, Number(process.env.SOURCING_REFRESH_HOURS ?? 6));
-  const sourcingTimer = setInterval(() => {
-    refreshSourcedContent().catch((err) => console.error('[Sourcing] scheduled refresh failed:', err?.message || err));
-  }, SOURCING_REFRESH_HOURS * 60 * 60 * 1000);
-  sourcingTimer.unref();
-
-  // Weak-media upgrade pass (docs/media-improvements.md Phase 1.2): re-resolve
-  // tier-4 / text-dominant cards on a bounded, backoff-scheduled pass so
-  // topics that had no video at ingest get another shot as sources improve.
-  // Cadence is 6h, not 24h: the pass is cheap when nothing is due (the
-  // backoff filter rejects a card before any network call), so a shorter clock
-  // mostly costs idle candidates that just became eligible.
+  // Coalesced background refresh (pre-narrated APOD/DYK, sourcing pipeline,
+  // weak-media upgrades, fact-media backfill): one tick, one interval
+  // (BACKGROUND_REFRESH_HOURS, default 12), instead of four independent
+  // clocks. Each pass is cheap when nothing is due (backoff filters reject
+  // before any network call); the boot-time passes below handle first fill.
   const restoredUpgrades = restoreLiveTopicUpgradeQueue();
   if (restoredUpgrades > 0) console.log(`[Server] ${restoredUpgrades} live topic upgrade(s) survived the restart.`);
-  const UPGRADE_INTERVAL_HOURS = Math.max(
-    0.25,
-    Number(process.env.MEDIA_UPGRADE_INTERVAL_HOURS ?? 6)
-  );
-  const upgradeTimer = setInterval(() => {
+  const BACKGROUND_REFRESH_HOURS = Math.max(1, Number(process.env.BACKGROUND_REFRESH_HOURS ?? 12));
+  const backgroundRefreshTimer = setInterval(() => {
+    refreshPreNarrated().catch((err) => console.error('[Pool] scheduled pre-narrated refresh failed:', err?.message || err));
+    refreshSourcedContent().catch((err) => console.error('[Sourcing] scheduled refresh failed:', err?.message || err));
     upgradeWeakMedia().catch((err) => console.error('[Pool] scheduled weak-media upgrade failed:', err?.message || err));
-  }, UPGRADE_INTERVAL_HOURS * 60 * 60 * 1000);
-  upgradeTimer.unref();
+    backfillFactMedia().catch((err) => console.error('[Pool] scheduled fact-media backfill failed:', err?.message || err));
+  }, BACKGROUND_REFRESH_HOURS * 60 * 60 * 1000);
+  backgroundRefreshTimer.unref();
 
   // Media-gap engine (docs/media-fetching.md): the pool passes above only see
   // the ~100 hot cards, while the feed serves pool + archive decks. This pass
@@ -407,7 +389,14 @@ async function startServer() {
   // that ships a media-less deck queues its slots), and runs on a 15-minute
   // clock so a gap the reader just saw is usually filled before the next visit.
   const restoredGaps = restoreMediaGapQueue();
+  let lastMediaGapSweepAt = 0;
   const mediaGapTick = () => {
+    // Demand-driven: run on the clock only when the demand queue is non-empty;
+    // with an empty queue, only re-sweep the archive on the sweep cadence.
+    if (!shouldRunMediaGapTick(getMediaGapStats().queued, Date.now() - lastMediaGapSweepAt, getMediaGapSweepIntervalMs())) {
+      return;
+    }
+    lastMediaGapSweepAt = Date.now();
     runMediaGapPass({ poolCards: getCardsInPool() }).catch((err) =>
       console.error('[MediaGaps] scheduled pass failed:', (err as Error)?.message || err)
     );
@@ -437,10 +426,6 @@ async function startServer() {
   setTimeout(() => {
     hydratePoolChapters().catch((err) => console.warn('[Chapters] boot hydration warning:', err?.message || err));
   }, 4 * 60_000);
-  const factBackfillTimer = setInterval(() => {
-    backfillFactMedia().catch((err) => console.error('[Pool] scheduled fact-media backfill failed:', err?.message || err));
-  }, UPGRADE_INTERVAL_HOURS * 60 * 60 * 1000);
-  factBackfillTimer.unref();
 
   // Proxy disk-cache eviction (docs/media-improvements.md Phase 7): drop stale
   // cached media entries on a 6h cadence.
