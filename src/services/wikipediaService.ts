@@ -189,36 +189,32 @@ function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
   return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
 }
 
-async function wikimediaFetch(endpoint: string): Promise<Response> {
+export async function wikimediaFetch(endpoint: string): Promise<Response> {
+  // Single-path only: the server-side /api/wikimedia proxy (paced, 429-cooldown,
+  // one Wikimedia identity). A direct client→Wikipedia fallback would split
+  // traffic across two IPs and re-trigger the throttling the proxy exists to
+  // prevent, so on any proxy failure the caller degrades instead (all callers
+  // already handle !ok / catch).
+  let proxyRes: Response;
   try {
-    const proxyRes = await fetchWithTimeout(
+    proxyRes = await fetchWithTimeout(
       `/api/wikimedia?url=${encodeURIComponent(endpoint)}`,
       WIKIMEDIA_FETCH_TIMEOUT_MS
     );
-    // A 502/403 from our own middleware means the proxy route isn't present or
-    // rejected the host. A 200 whose body is the SPA's index.html means the
-    // route is missing and the fallback caught the path — detect it via
-    // content-type so we never parse HTML as JSON.
-    const contentType = proxyRes.headers.get('content-type') || '';
-    const looksLikeJson = contentType.includes('json') || contentType.includes('sparql');
-    // A refusal from our own limiter, or a throttled Wikimedia answer relayed through the proxy.
-    // Not "the route is missing": falling back to a direct call here would send the same burst at
-    // Wikipedia from a second direction, which is the behaviour that got the IP throttled. The
-    // refusal is what the caller sees; its parse fails, that hop is skipped and the pass steps back.
-    if (proxyRes.status === 429 || proxyRes.status === 503) {
-      console.warn(`[Wikimedia] Proxy refused ${new URL(endpoint).hostname} (HTTP ${proxyRes.status}).`);
-      return proxyRes;
-    }
-    const proxyUnreachable = proxyRes.status === 502 || proxyRes.status === 403 || proxyRes.status === 404;
-    if (!proxyUnreachable && looksLikeJson) {
-      return proxyRes;
-    }
-    // Not a valid JSON/SPARQL proxy response — discard it and go direct.
-    await proxyRes.body?.cancel().catch(() => {});
   } catch {
-    // Middleware unreachable or timed out (network / no server) — use the direct path below.
+    return new Response(null, { status: 502, statusText: 'Bad Gateway' });
   }
-  return fetchWithTimeout(endpoint, WIKIMEDIA_FETCH_TIMEOUT_MS);
+  const contentType = proxyRes.headers.get('content-type') || '';
+  const looksLikeJson = contentType.includes('json') || contentType.includes('sparql');
+  if ((proxyRes.status === 429 || proxyRes.status === 503) && looksLikeJson) {
+    console.warn(`[Wikimedia] Proxy refused ${new URL(endpoint).hostname} (HTTP ${proxyRes.status}).`);
+    return proxyRes;
+  }
+  if (proxyRes.ok && looksLikeJson) return proxyRes;
+  // Proxy unreachable, rejected the host, or returned the SPA shell instead of
+  // JSON — degrade, never go direct.
+  await proxyRes.body?.cancel().catch(() => {});
+  return new Response(null, { status: 502, statusText: 'Bad Gateway' });
 }
 
 /**

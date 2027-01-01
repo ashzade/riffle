@@ -40,3 +40,7 @@ Derived by `map-codebase` on 2026-11-25 from a cold scan of HEAD (`be40096`). Th
 - **No DESIGN.md yet** — visual system is open to change per PRODUCT.md; extract one before beta design work.
 - **Accessibility posture undefined** (PRODUCT.md "Undecided") — reduced-motion + keyboard care exist ad hoc; needs an explicit commitment before public beta.
 - **Brand:** "Riffle" binding; "smartscroll" is the retired directory name only.
+
+## Changelog
+
+- 2027-01-01 — External-API / hosting-cost audit (`perf/background-api-cadence`): client `wikimediaFetch` is now proxy-only (no direct client→Wikipedia fallback, which split Wikimedia traffic across two IPs); scheduled pool refresh skips while `POOL_REFRESH_MIN_CARDS` (default 100) cards are in pool; boot backfill/hydration passes staggered to 4–5 min; media-resolver stage 2/3 adapter timeouts 15 s → 8 s. Render defaults raised: pool refresh 24 h → 72 h, media-gap 15 → 60 min, pre-narrated/sourcing/weak-media upgrade 6 h → 12 h.

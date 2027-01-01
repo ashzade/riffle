@@ -231,7 +231,15 @@ async function startServer() {
   // Scheduled 24-hour pool REFRESH (docs/v2/phase_1: no rotation/eviction —
   // the harvest only adds new topics to the permanent archive).
   const POOL_REFRESH_HOURS = Math.max(0.01, Number(process.env.POOL_REFRESH_INTERVAL_HOURS ?? 24));
+  // Harvests are the most expensive background work (Wikipedia HTML + optional
+  // Gemini per topic). Skip the tick while the pool is already healthy; the
+  // harvest is additive, so a full pool gains little from a re-run.
+  const POOL_REFRESH_MIN_CARDS = Math.max(0, Number(process.env.POOL_REFRESH_MIN_CARDS ?? 100));
   const rotationTimer = setInterval(() => {
+    if (getCardsInPool().length >= POOL_REFRESH_MIN_CARDS) {
+      console.log(`[Server] Skipping ${POOL_REFRESH_HOURS}h pool refresh: pool has ${getCardsInPool().length} cards (>= ${POOL_REFRESH_MIN_CARDS}).`);
+      return;
+    }
     console.log(`[Server] Triggering scheduled ${POOL_REFRESH_HOURS}h pool refresh...`);
     refreshContentPool().catch((err) => console.error('[Pool] scheduled refresh failed:', err?.message || err));
   }, POOL_REFRESH_HOURS * 60 * 60 * 1000);
@@ -267,7 +275,7 @@ async function startServer() {
       console.warn('[SafetySweep] pool sweep failed:', (err as Error)?.message || err)
     );
   };
-  const safetySweepTimer = setTimeout(poolSafetyTick, 15_000);
+  const safetySweepTimer = setTimeout(poolSafetyTick, 120_000);
   safetySweepTimer.unref();
   // Then on a clock (MEDIA_POOL_SAFETY_SWEEP_HOURS, default daily): a pool card
   // harvested before the living-person probes shipped gains signals only when a
@@ -410,7 +418,7 @@ async function startServer() {
   // and only when there is something to do.
   setTimeout(() => {
     mediaGapTick();
-  }, 30_000).unref();
+  }, 120_000).unref();
   void restoredGaps;
 
   // Live gap state is exposed with the other media routes below (read-only;
@@ -423,12 +431,12 @@ async function startServer() {
   // text-only-fact card, so it stays quiet once the pool is topped up.
   setTimeout(() => {
     backfillFactMedia().catch((err) => console.error('[Pool] fact-media backfill failed:', err?.message || err));
-  }, 5000);
+  }, 5 * 60_000);
   // Dive-deeper chapters backfill (docs/v2/phase_4 task 4): ensure pool cards
   // loaded from JSON also have their post-deck Wikipedia chapters populated.
   setTimeout(() => {
     hydratePoolChapters().catch((err) => console.warn('[Chapters] boot hydration warning:', err?.message || err));
-  }, 4000);
+  }, 4 * 60_000);
   const factBackfillTimer = setInterval(() => {
     backfillFactMedia().catch((err) => console.error('[Pool] scheduled fact-media backfill failed:', err?.message || err));
   }, UPGRADE_INTERVAL_HOURS * 60 * 60 * 1000);

@@ -7,7 +7,7 @@ process.env.YOUTUBE_LICENSE_MODE = 'embeddable';
 process.env.PIXABAY_API_KEY = 'pixabay-test-key-12345678';
 
 const { resolveMediaForCard } = await import('../server/mediaResolver.js');
-import type { MediaCandidate } from '../server/types.js';
+import type { MediaCandidate, TopicProfile } from '../server/types.js';
 
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -92,7 +92,10 @@ test('Pixabay guard skips numbered/specific incidents and stock video loses to t
   assert.equal(isSpecificIncidentOrNumberedTitle('USS Eldridge'), true);
   assert.equal(isSpecificIncidentOrNumberedTitle('Zephyrmine Quartzport Lanternhill Fallback'), false);
 
-  const topic = { title: 'Pan Am Flight 7', tokens: ['pan', 'am', 'flight', '7'] };
+  const topic: TopicProfile = {
+    title: 'Pan Am Flight 7', category: 'history', clean: 'Pan Am Flight 7',
+    tokens: ['pan', 'am', 'flight', '7'], aliases: [],
+  };
   const wikiImg: MediaCandidate = {
     source: 'wikipedia', tier: 1, kind: 'image',
     url: 'https://upload.wikimedia.org/panam7.jpg',

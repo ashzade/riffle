@@ -667,7 +667,7 @@ export async function resolveMediaForCard(
     }
     try { if (isAdapterEnabled(youtubeCuratedAdapter.id) && youtubeCuratedAdapter.applies(profile)) stage2.push(youtubeCuratedAdapter); } catch { /* routing is advisory */ }
     if (stage2.length > 0) {
-      const results = await Promise.all(stage2.map((a) => runAdapter(a, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000)));
+      const results = await Promise.all(stage2.map((a) => runAdapter(a, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 8000)));
       for (const r of results) {
         if (r.step.status === 'error' && r.candidates.length === 0 && r.step.source === 'youtube') r.step.status = 'quota';
         pushStep(trace, r.step);
@@ -687,7 +687,7 @@ export async function resolveMediaForCard(
     if (videosEnabled && pixabaySpendAllowed(mode, opts.youtubePriority)) stage3.push(pixabayAdapter);
     else pushStep(trace, { tier: 3, source: 'pixabay', status: 'skipped', candidates: 0, rejected: [rej('not_gated', videosEnabled ? 'selective spend' : 'videos disabled')], ms: 0 });
     if (stage3.length > 0) {
-      const results = await runStage(stage3, 15000);
+      const results = await runStage(stage3, 8000);
       const scored = await scoreStage(results);
       pooled = [...pooled, ...scored];
       best = stageWinner(scored);
