@@ -46,3 +46,9 @@ allure-results/
 # Local Python virtualenvs (G-11: the venv gate has required these since it was vendored)
 .venv/
 venv/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.cloudflare/
