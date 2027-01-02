@@ -87,6 +87,48 @@ test('openverseAdapter reports the authenticated rate limit when credentials are
   assert.deepEqual(openverseAdapter.rateLimit, { qps: 1.5, dailyBudget: 10000 });
 });
 
+// Authenticated path, driven deterministically: the client fetches a
+// client-credentials token, then images with the Bearer token. Previously
+// this only ran when a developer's .env carried real credentials (a boot
+// test loading dotenv), so CI — no .env — measured the vendor client at
+// 6.5% and the coverage gate swung with the checkout, not the code.
+function stubAuthedFetch(imagesBody: unknown, imagesStatus = 200): string[] {
+  const calls: string[] = [];
+  Object.defineProperty(globalThis, 'fetch', {
+    value: async (url: unknown, init?: { method?: string }) => {
+      const u = String(url);
+      calls.push(u);
+      if (u.includes('/v1/auth_tokens/token/')) {
+        assert.equal(init?.method, 'POST');
+        return { ok: true, status: 200, headers: new Headers(), json: async () => ({ access_token: 'tok', expires_in: 3600 }) };
+      }
+      return { ok: imagesStatus < 400, status: imagesStatus, headers: new Headers(), json: async () => imagesBody };
+    },
+    writable: true,
+    configurable: true,
+  });
+  return calls;
+}
+
+test('search: authenticated client fetches a token then images with Bearer auth', async () => {
+  process.env.OPENVERSE_CLIENT_ID = 'id';
+  process.env.OPENVERSE_CLIENT_SECRET = 'secret';
+  const calls = stubAuthedFetch({ results: [result()] });
+  const out = await openverseAdapter.search(topic(), ctx);
+  assert.equal(out.length, 1);
+  assert.equal(out[0]?.source, 'openverse');
+  assert.ok(calls.some((u) => u.includes('/v1/auth_tokens/token/')), `token call missing: ${calls}`);
+  assert.ok(calls.some((u) => u.startsWith('https://api.openverse.org/v1/images/')), `images call missing: ${calls}`);
+  assert.ok(!calls.some((u) => u.includes('api_key=')), 'authed path must not send api_key');
+});
+
+test('search: authenticated client throws on an HTTP error from the images endpoint', async () => {
+  process.env.OPENVERSE_CLIENT_ID = 'id';
+  process.env.OPENVERSE_CLIENT_SECRET = 'secret';
+  stubAuthedFetch({ results: [] }, 500);
+  await assert.rejects(openverseAdapter.search(topic(), ctx), /HTTP 500/);
+});
+
 test('search: empty results yield no candidates', async () => {
   nextBody = { results: [] };
   assert.deepEqual(await openverseAdapter.search(topic(), ctx), []);
