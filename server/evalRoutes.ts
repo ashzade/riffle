@@ -14,6 +14,7 @@ import {
 import {
   clearHumanEvaluation,
   computeEvalStats,
+  evalTopicExists,
   getEvalTopicDetail,
   listEvalTopics,
   loadLastCalibration,
@@ -159,8 +160,8 @@ export function createEvalRouter(): express.Router {
         res.status(400).json({ error: 'Invalid topic id' });
         return;
       }
-      const existing = await getEvalTopicDetail(id);
-      if (!existing) {
+      const exists = await evalTopicExists(id);
+      if (!exists) {
         res.status(404).json({ error: 'Topic not found' });
         return;
       }

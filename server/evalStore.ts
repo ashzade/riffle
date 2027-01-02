@@ -41,6 +41,13 @@ const DEFAULT_RUBRIC: EvalRubricState = {
 
 let evalTableBackend: 'unknown' | 'pg' | 'file' = 'unknown';
 
+const EVAL_TOPICS_CACHE_TTL_MS = Math.max(0, Number(process.env.EVAL_TOPICS_CACHE_TTL_MS) || 60_000);
+let evalTopicsCache: { at: number; items: EvalTopicSummary[] } | null = null;
+
+export function invalidateEvalTopicsCache(): void {
+  evalTopicsCache = null;
+}
+
 function isMissingOrDeniedTableError(err: unknown): boolean {
   const code = (err as { code?: string })?.code;
   return code === '42501' || code === '42P01';
@@ -235,6 +242,7 @@ export async function saveHumanEvaluation(
          updated_at = EXCLUDED.updated_at`,
       [topicId, human.verdict, JSON.stringify(human.dimensions), human.notes, now],
     );
+    invalidateEvalTopicsCache();
     return human;
   }
 
@@ -247,6 +255,7 @@ export async function saveHumanEvaluation(
     updatedAt: now,
   };
   writeLocalEvalMap(local);
+  invalidateEvalTopicsCache();
   return human;
 }
 
@@ -263,6 +272,7 @@ export async function clearHumanEvaluation(topicId: string): Promise<void> {
        WHERE topic_id = $1`,
       [topicId, now],
     );
+    invalidateEvalTopicsCache();
     return;
   }
   const local = readLocalEvalMap();
@@ -270,6 +280,7 @@ export async function clearHumanEvaluation(topicId: string): Promise<void> {
     local[topicId].human = null;
     local[topicId].updatedAt = now;
     writeLocalEvalMap(local);
+    invalidateEvalTopicsCache();
   }
 }
 
@@ -318,6 +329,7 @@ export async function saveLlmJudgment(topicId: string, judgment: LlmJudgment): P
         now,
       ],
     );
+    invalidateEvalTopicsCache();
     return judgment;
   }
 
@@ -330,6 +342,7 @@ export async function saveLlmJudgment(topicId: string, judgment: LlmJudgment): P
     updatedAt: now,
   };
   writeLocalEvalMap(local);
+  invalidateEvalTopicsCache();
   return judgment;
 }
 
@@ -365,26 +378,10 @@ export async function saveLastCalibration(report: CalibrationReport): Promise<vo
   await writeEvalSetting(CALIBRATION_KEY, report);
 }
 
-function readQualityScore(metadata: unknown): number | null {
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
-  const m = metadata as Record<string, unknown>;
-  const candidates = [m.topicQualityScore, m.qualityScore];
-  for (const c of candidates) {
-    const num = Number(c);
-    if (Number.isFinite(num) && num >= 0) return Number(num.toFixed(3));
-  }
-  const deckExtras = m.deckExtras;
-  if (deckExtras && typeof deckExtras === 'object' && !Array.isArray(deckExtras)) {
-    const num = Number((deckExtras as Record<string, unknown>).topicQualityScore);
-    if (Number.isFinite(num) && num >= 0) return Number(num.toFixed(3));
-  }
-  return null;
-}
-
-function readParentCategory(metadata: unknown): string | null {
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
-  const m = metadata as Record<string, unknown>;
-  return typeof m.parentCategory === 'string' && m.parentCategory.trim() ? m.parentCategory.trim() : null;
+function parseQualityScore(raw: unknown): number | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  const num = Number(raw);
+  return Number.isFinite(num) && num >= 0 ? Number(num.toFixed(3)) : null;
 }
 
 function sortTopicsForCohort(a: EvalTopicSummary, b: EvalTopicSummary): number {
@@ -403,12 +400,33 @@ function sortTopicsForCohort(a: EvalTopicSummary, b: EvalTopicSummary): number {
   return a.id.localeCompare(b.id);
 }
 
-export async function listEvalTopics(opts: { includeRetired?: boolean } = {}): Promise<EvalTopicSummary[]> {
+export async function evalTopicExists(topicId: string): Promise<boolean> {
+  if (evalTopicsCache && Date.now() - evalTopicsCache.at < EVAL_TOPICS_CACHE_TTL_MS) {
+    if (evalTopicsCache.items.some((t) => t.id === topicId)) return true;
+  }
+  if (pool) {
+    const res = await pool.query(`SELECT 1 FROM topics WHERE id = $1 LIMIT 1`, [topicId]);
+    return res.rows.length > 0;
+  }
+  return getCardsInPool().some((c) => c.id === topicId);
+}
+
+export async function listEvalTopics(opts: { includeRetired?: boolean; forceRefresh?: boolean } = {}): Promise<EvalTopicSummary[]> {
+  if (
+    !opts.forceRefresh &&
+    EVAL_TOPICS_CACHE_TTL_MS > 0 &&
+    evalTopicsCache &&
+    Date.now() - evalTopicsCache.at < EVAL_TOPICS_CACHE_TTL_MS
+  ) {
+    return opts.includeRetired
+      ? evalTopicsCache.items
+      : evalTopicsCache.items.filter((t) => !t.retiredAt);
+  }
+
   const evalMap = await loadAllEvalRecords();
   const summaries: EvalTopicSummary[] = [];
 
   if (pool) {
-    const whereClause = opts.includeRetired ? '' : '';
     const res = await pool.query(`
       SELECT
         t.id,
@@ -423,7 +441,12 @@ export async function listEvalTopics(opts: { includeRetired?: boolean } = {}): P
         t.source_url,
         t.dispute_label,
         t.content_note,
-        t.metadata,
+        NULLIF(btrim(t.metadata->>'parentCategory'), '') AS parent_category,
+        COALESCE(
+          t.metadata->>'topicQualityScore',
+          t.metadata->>'qualityScore',
+          t.metadata->'deckExtras'->>'topicQualityScore'
+        ) AS quality_score_raw,
         t.published_at,
         t.retired_at,
         COALESCE(c.fact_count, 0)::int AS fact_count
@@ -434,7 +457,6 @@ export async function listEvalTopics(opts: { includeRetired?: boolean } = {}): P
         WHERE card_type = 'fact'
         GROUP BY topic_id
       ) c ON c.topic_id = t.id
-      ${whereClause}
     `);
 
     for (const row of res.rows as Array<Record<string, unknown>>) {
@@ -446,7 +468,7 @@ export async function listEvalTopics(opts: { includeRetired?: boolean } = {}): P
         inFirstCohort: false,
         title: String(row.title ?? ''),
         category: String(row.category ?? 'UNCATEGORIZED'),
-        parentCategory: readParentCategory(row.metadata),
+        parentCategory: typeof row.parent_category === 'string' ? row.parent_category : null,
         sourceName: typeof row.source_name === 'string' ? row.source_name : null,
         sourceUrl: typeof row.source_url === 'string' ? row.source_url : null,
         extract: typeof row.extract === 'string' ? row.extract : '',
@@ -457,7 +479,7 @@ export async function listEvalTopics(opts: { includeRetired?: boolean } = {}): P
         contentNote: typeof row.content_note === 'string' ? row.content_note : null,
         wordCount: Number.isFinite(Number(row.word_count)) ? Number(row.word_count) : 0,
         factCount: Number.isFinite(Number(row.fact_count)) ? Number(row.fact_count) : 0,
-        qualityScore: readQualityScore(row.metadata),
+        qualityScore: parseQualityScore(row.quality_score_raw),
         publishedAt: toIsoOrNull(row.published_at),
         retiredAt: toIsoOrNull(row.retired_at),
         human: evalRec?.human ?? null,
@@ -507,12 +529,20 @@ export async function listEvalTopics(opts: { includeRetired?: boolean } = {}): P
     }
   }
 
+  if (EVAL_TOPICS_CACHE_TTL_MS > 0) {
+    evalTopicsCache = { at: Date.now(), items: summaries };
+  }
+
   return opts.includeRetired ? summaries : summaries.filter((t) => !t.retiredAt);
 }
 
-export async function getEvalTopicDetail(topicId: string): Promise<EvalTopicDetail | null> {
-  const all = await listEvalTopics({ includeRetired: true });
-  const summary = all.find((t) => t.id === topicId);
+export async function getEvalTopicDetail(
+  topicId: string,
+  preloadedSummary?: EvalTopicSummary,
+): Promise<EvalTopicDetail | null> {
+  const summary =
+    preloadedSummary ??
+    (await listEvalTopics({ includeRetired: true })).find((t) => t.id === topicId);
   if (!summary) return null;
 
   let slides: EvalTopicSlide[] = [];
@@ -569,11 +599,14 @@ export async function getEvalTopicDetail(topicId: string): Promise<EvalTopicDeta
   return { ...summary, slides };
 }
 
-export async function getEvalTopicDetailsBatch(topicIds: string[]): Promise<Map<string, EvalTopicDetail>> {
+export async function getEvalTopicDetailsBatch(
+  topicIds: string[],
+  preloadedSummaries?: EvalTopicSummary[],
+): Promise<Map<string, EvalTopicDetail>> {
   const out = new Map<string, EvalTopicDetail>();
   if (topicIds.length === 0) return out;
 
-  const all = await listEvalTopics({ includeRetired: true });
+  const all = preloadedSummaries ?? (await listEvalTopics({ includeRetired: true }));
   const wanted = new Set(topicIds);
   const summaryMap = new Map<string, EvalTopicSummary>();
   for (const t of all) {
@@ -658,6 +691,7 @@ export async function setTopicRetiredState(topicId: string, retired: boolean): P
   if (res.rows.length === 0) {
     return { ok: false, retiredAt: null };
   }
+  invalidateEvalTopicsCache();
   return { ok: true, retiredAt: now };
 }
 

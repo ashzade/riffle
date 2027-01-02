@@ -557,10 +557,85 @@ export class ArchiveStore {
   private memorySlides = new Map<string, ArchiveDeckSlide[]>();
   /** Raw metadata jsonb equivalent, memory mode (deckExtras + harvest meta). */
   private metadataById = new Map<string, Record<string, unknown>>();
-  /** topicId -> ordered chapters. */
+  /** topicId -> ordered chapters (loaded lazily in DB mode; full set in memory mode). */
   private chaptersByTopic = new Map<string, ArchiveTopicChapter[]>();
+  /** topicId -> total chapter count (populated cheaply during DB hydrate). */
+  private chapterCountsByTopic = new Map<string, number>();
+  /** Bounded LRU/TTL cache for topic_cards slides fetched from Postgres. */
+  private slideCache = new Map<string, { at: number; slides: ArchiveDeckSlide[] }>();
+  /** Bounded LRU/TTL cache for topics.metadata fetched from Postgres. */
+  private metadataCache = new Map<string, { at: number; metadata: Record<string, unknown> | null }>();
   /** 'YYYY-MM-DD' (UTC) -> featured topicId. */
   private dailyByDate = new Map<string, string>();
+
+  private cacheTtlMs(): number {
+    const raw = Number(process.env.ARCHIVE_CACHE_TTL_MS);
+    return Number.isFinite(raw) && raw >= 0 ? raw : 10 * 60_000;
+  }
+
+  private cacheMaxEntries(): number {
+    const raw = Number(process.env.ARCHIVE_CACHE_MAX);
+    return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 1000;
+  }
+
+  private readSlideCache(topicId: string): ArchiveDeckSlide[] | undefined {
+    const ttl = this.cacheTtlMs();
+    if (ttl <= 0) return undefined;
+    const hit = this.slideCache.get(topicId);
+    if (!hit) return undefined;
+    if (Date.now() - hit.at >= ttl) {
+      this.slideCache.delete(topicId);
+      return undefined;
+    }
+    this.slideCache.delete(topicId);
+    this.slideCache.set(topicId, hit);
+    return hit.slides;
+  }
+
+  private writeSlideCache(topicId: string, slides: ArchiveDeckSlide[]): void {
+    const ttl = this.cacheTtlMs();
+    if (ttl <= 0) return;
+    const max = this.cacheMaxEntries();
+    if (this.slideCache.has(topicId)) this.slideCache.delete(topicId);
+    this.slideCache.set(topicId, { at: Date.now(), slides });
+    while (this.slideCache.size > max) {
+      const oldest = this.slideCache.keys().next().value;
+      if (oldest === undefined) break;
+      this.slideCache.delete(oldest);
+    }
+  }
+
+  private readMetadataCache(topicId: string): { hit: true; value: Record<string, unknown> | null } | { hit: false } {
+    const ttl = this.cacheTtlMs();
+    if (ttl <= 0) return { hit: false };
+    const hit = this.metadataCache.get(topicId);
+    if (!hit) return { hit: false };
+    if (Date.now() - hit.at >= ttl) {
+      this.metadataCache.delete(topicId);
+      return { hit: false };
+    }
+    this.metadataCache.delete(topicId);
+    this.metadataCache.set(topicId, hit);
+    return { hit: true, value: hit.metadata };
+  }
+
+  private writeMetadataCache(topicId: string, metadata: Record<string, unknown> | null): void {
+    const ttl = this.cacheTtlMs();
+    if (ttl <= 0) return;
+    const max = Math.max(this.cacheMaxEntries(), this.byId.size);
+    if (this.metadataCache.has(topicId)) this.metadataCache.delete(topicId);
+    this.metadataCache.set(topicId, { at: Date.now(), metadata });
+    while (this.metadataCache.size > max) {
+      const oldest = this.metadataCache.keys().next().value;
+      if (oldest === undefined) break;
+      this.metadataCache.delete(oldest);
+    }
+  }
+
+  private invalidateTopicCache(topicId: string): void {
+    this.slideCache.delete(topicId);
+    this.metadataCache.delete(topicId);
+  }
 
   constructor(dbEnabled: boolean = isDbEnabled()) {
     this.dbEnabled = dbEnabled;
@@ -617,44 +692,63 @@ export class ArchiveStore {
    */
   async hydrate(): Promise<number> {
     if (!this.dbEnabled) return 0;
-    const rows = await db.select().from(topics);
-    for (const r of rows) this.byId.set(r.id, dbRowToArchive(r));
+    const rows = await db
+      .select({
+        id: topics.id,
+        title: topics.title,
+        category: topics.category,
+        extract: topics.extract,
+        sectionTitle: topics.sectionTitle,
+        wordCount: topics.wordCount,
+        sectionCount: topics.sectionCount,
+        mediaUrl: topics.mediaUrl,
+        mediaType: topics.mediaType,
+        mediaSource: topics.mediaSource,
+        relatedTopicIds: topics.relatedTopicIds,
+        sourceName: topics.sourceName,
+        sourceLabel: topics.sourceLabel,
+        sourceUrl: topics.sourceUrl,
+        disputeLabel: topics.disputeLabel,
+        contentNote: topics.contentNote,
+        tags: topics.tags,
+        metadata: topics.metadata,
+        publishedAt: topics.publishedAt,
+        retiredAt: topics.retiredAt,
+        createdAt: topics.createdAt,
+      })
+      .from(topics);
+    this.slideCache.clear();
+    this.metadataCache.clear();
+    this.chaptersByTopic.clear();
+    for (const r of rows) {
+      this.byId.set(r.id, dbRowToArchive(r));
+      const meta = r.metadata && typeof r.metadata === 'object' ? (r.metadata as Record<string, unknown>) : null;
+      this.writeMetadataCache(r.id, meta);
+    }
 
-    // Card counts for the backfill's targeting (docs/v2/phase_6 task 1) and
-    // the archive serving index's deck gate (V1 gap F-01): the fact-slide
-    // count is what decides whether a topic can actually be served.
+    // Single aggregate scan for both total slide counts and fact-slide counts
+    // (halves topic_cards scan work compared to two separate GROUP BY queries).
     const countRows = await db
-      .select({ topicId: topicCards.topicId, n: count() })
+      .select({
+        topicId: topicCards.topicId,
+        n: count(),
+        factN: sql<number>`count(*) filter (where ${topicCards.cardType} = 'fact')::int`,
+      })
       .from(topicCards)
       .groupBy(topicCards.topicId);
-    this.cardCountsById = new Map(countRows.map((r) => [r.topicId, r.n]));
-    const factRows = await db
-      .select({ topicId: topicCards.topicId, n: count() })
-      .from(topicCards)
-      .where(eq(topicCards.cardType, 'fact'))
-      .groupBy(topicCards.topicId);
-    const factCounts = new Map(factRows.map((r) => [r.topicId, r.n]));
+    this.cardCountsById = new Map(countRows.map((r) => [r.topicId, Number(r.n) || 0]));
+    const factCounts = new Map(countRows.map((r) => [r.topicId, Number(r.factN) || 0]));
     for (const row of this.byId.values()) {
       row.factCount = factCounts.get(row.id) ?? 0;
     }
 
-    const chapters = await db
-      .select()
+    // Load only chapter counts at boot (not all passages JSONB) — full chapter
+    // content is fetched lazily per topic via `loadTopicChapters`.
+    const chapterCountRows = await db
+      .select({ topicId: topicChapters.topicId, n: count() })
       .from(topicChapters)
-      .orderBy(asc(topicChapters.topicId), asc(topicChapters.chapterIndex));
-    for (const c of chapters) {
-      const list = this.chaptersByTopic.get(c.topicId) || [];
-      list.push({
-        topicId: c.topicId,
-        chapterIndex: c.chapterIndex,
-        sectionTitle: c.sectionTitle,
-        passages: Array.isArray(c.passages) ? (c.passages as string[]) : [],
-        mediaUrl: c.mediaUrl,
-        mediaType: c.mediaType,
-        mediaAttribution: c.mediaAttribution,
-      });
-      this.chaptersByTopic.set(c.topicId, list);
-    }
+      .groupBy(topicChapters.topicId);
+    this.chapterCountsByTopic = new Map(chapterCountRows.map((r) => [r.topicId, Number(r.n) || 0]));
 
     const features = await db.select().from(dailyFeatures);
     for (const f of features) this.dailyByDate.set(f.featureDate, f.topicId);
@@ -720,7 +814,7 @@ export class ArchiveStore {
       this.memorySlides.set(card.id, cardToDeckSlides(card));
       // Merge, don't overwrite: the dedupe stamp lives in the metadata blob
       // and must survive a re-sync (BUG-2026-12-10).
-      this.metadataById.set(card.id, {
+      const mergedMeta = {
         ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
         ...mergeRetirementProvenance(
           (card.metadata as unknown) as Record<string, unknown> | undefined,
@@ -728,7 +822,9 @@ export class ArchiveStore {
         ),
         topicQualityScore: row.qualityScore,
         deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
-      });
+      };
+      this.metadataById.set(card.id, mergedMeta);
+      this.invalidateTopicCache(card.id);
     }
 
     if (this.dbEnabled) {
@@ -993,15 +1089,51 @@ export class ArchiveStore {
   }
 
   /**
+   * Lazy chapter loader (avoids downloading all chapter passages at boot):
+   * returns cached/in-memory chapters if available, otherwise fetches one
+   * topic's chapters from Postgres and caches them.
+   */
+  async loadTopicChapters(topicId: string, afterIndex = -1, limit = 10): Promise<ArchiveTopicChapter[]> {
+    if (!this.chaptersByTopic.has(topicId) && this.dbEnabled) {
+      const knownCount = this.chapterCountsByTopic.get(topicId);
+      if (knownCount === 0) {
+        this.chaptersByTopic.set(topicId, []);
+      } else {
+        const rows = await db
+          .select()
+          .from(topicChapters)
+          .where(eq(topicChapters.topicId, topicId))
+          .orderBy(asc(topicChapters.chapterIndex));
+        const loaded: ArchiveTopicChapter[] = rows.map((c) => ({
+          topicId: c.topicId,
+          chapterIndex: c.chapterIndex,
+          sectionTitle: c.sectionTitle,
+          passages: Array.isArray(c.passages) ? (c.passages as string[]) : [],
+          mediaUrl: c.mediaUrl,
+          mediaType: c.mediaType,
+          mediaAttribution: c.mediaAttribution,
+        }));
+        this.chaptersByTopic.set(topicId, loaded);
+        this.chapterCountsByTopic.set(topicId, loaded.length);
+      }
+    }
+    return this.getTopicChapters(topicId, afterIndex, limit);
+  }
+
+  /**
    * Query 4b: how many chapters remain after `afterIndex` (Phase 4 "Keep
    * reading" availability — the feed/share payloads expose this so the
    * client knows the article continues past the initial deck).
    */
   getTopicChapterCount(topicId: string, afterIndex = -1): number {
-    const list = this.chaptersByTopic.get(topicId) || [];
-    let n = 0;
-    for (const c of list) if (c.chapterIndex > afterIndex) n += 1;
-    return n;
+    if (this.chaptersByTopic.has(topicId)) {
+      const list = this.chaptersByTopic.get(topicId) || [];
+      let n = 0;
+      for (const c of list) if (c.chapterIndex > afterIndex) n += 1;
+      return n;
+    }
+    if (afterIndex < 0) return this.chapterCountsByTopic.get(topicId) ?? 0;
+    return 0;
   }
 
   /**
@@ -1017,6 +1149,7 @@ export class ArchiveStore {
       else list.push(ch);
       list.sort((a, b) => a.chapterIndex - b.chapterIndex);
       this.chaptersByTopic.set(ch.topicId, list);
+      this.chapterCountsByTopic.set(ch.topicId, Math.max(this.chapterCountsByTopic.get(ch.topicId) ?? 0, list.length));
     }
 
     if (this.dbEnabled) {
@@ -1210,6 +1343,7 @@ export class ArchiveStore {
       else list.push(ch);
       list.sort((a, b) => a.chapterIndex - b.chapterIndex);
       this.chaptersByTopic.set(ch.topicId, list);
+      this.chapterCountsByTopic.set(ch.topicId, list.length);
     }
   }
 
@@ -1254,6 +1388,7 @@ export class ArchiveStore {
       ...(patch.personEntity !== undefined ? { personEntity: patch.personEntity } : {}),
       ...(patch.safetyVerdict ? { safety: patch.safetyVerdict } : {}),
     });
+    this.invalidateTopicCache(id);
     await pool!.query(
       `UPDATE topics SET metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb WHERE id = $1`,
       [id, json]
@@ -1283,7 +1418,17 @@ export class ArchiveStore {
         })
         .where(eq(topics.id, id));
     }
+    this.invalidateTopicCache(id);
     return true;
+  }
+
+  /** Mirror a duplicate retirement into the in-memory index without re-hydrating the whole DB. */
+  markDedupeRetiredInMemory(id: string, keptId: string, retiredAtMs = Date.now()): void {
+    const row = this.byId.get(id);
+    if (!row) return;
+    row.retiredAt = retiredAtMs;
+    row.retireReason = `duplicate_of_${keptId}`;
+    this.invalidateTopicCache(id);
   }
 
   /**
@@ -1306,6 +1451,7 @@ export class ArchiveStore {
         )
         .catch(() => {});
     }
+    this.invalidateTopicCache(id);
     return true;
   }
 
@@ -1322,13 +1468,16 @@ export class ArchiveStore {
    * long decks off mid-narrative).
    */
   async getTopicSlides(topicId: string): Promise<ArchiveDeckSlide[]> {
-    if (!this.dbEnabled) return this.memorySlides.get(topicId) || [];
+    if (this.memorySlides.has(topicId)) return this.memorySlides.get(topicId)!;
+    if (!this.dbEnabled) return [];
+    const cached = this.readSlideCache(topicId);
+    if (cached) return cached;
     const rows = await db
       .select()
       .from(topicCards)
       .where(eq(topicCards.topicId, topicId))
       .orderBy(topicCards.slideIndex);
-    return rows.map((r) => ({
+    const slides: ArchiveDeckSlide[] = rows.map((r) => ({
       slideIndex: r.slideIndex,
       cardType: (r.cardType || 'fact') as ArchiveDeckSlide['cardType'],
       headline: r.headline,
@@ -1340,6 +1489,8 @@ export class ArchiveStore {
       sourceLabel: r.sourceLabel,
       sourceUrl: r.sourceUrl,
     }));
+    this.writeSlideCache(topicId, slides);
+    return slides;
   }
 
   /**
@@ -1367,13 +1518,23 @@ export class ArchiveStore {
       topicIds = topicIds.filter((id) => !this.testDeckOverrides?.has(id));
       if (topicIds.length === 0) return out;
     }
+    const stillMissing: string[] = [];
+    for (const id of topicIds) {
+      const cached = this.readSlideCache(id);
+      if (cached) out.set(id, cached);
+      else stillMissing.push(id);
+    }
+    topicIds = stillMissing;
+    if (topicIds.length === 0) return out;
     const rows = await db
       .select()
       .from(topicCards)
       .where(inArray(topicCards.topicId, topicIds))
       .orderBy(asc(topicCards.topicId), asc(topicCards.slideIndex));
+    const fetched = new Map<string, ArchiveDeckSlide[]>();
+    for (const id of topicIds) fetched.set(id, []);
     for (const r of rows) {
-      const list = out.get(r.topicId) || [];
+      const list = fetched.get(r.topicId) || [];
       list.push({
         slideIndex: r.slideIndex,
         cardType: (r.cardType || 'fact') as ArchiveDeckSlide['cardType'],
@@ -1386,20 +1547,29 @@ export class ArchiveStore {
         sourceLabel: r.sourceLabel,
         sourceUrl: r.sourceUrl,
       });
-      out.set(r.topicId, list);
+      fetched.set(r.topicId, list);
+    }
+    for (const [id, slides] of fetched) {
+      this.writeSlideCache(id, slides);
+      out.set(id, slides);
     }
     return out;
   }
 
   /** Raw `topics.metadata` jsonb for a topic (deck fidelity + harvest meta). */
   async getTopicMetadata(topicId: string): Promise<Record<string, unknown> | null> {
-    if (!this.dbEnabled) return this.metadataById.get(topicId) ?? null;
+    if (this.metadataById.has(topicId)) return this.metadataById.get(topicId) ?? null;
+    if (!this.dbEnabled) return null;
+    const cached = this.readMetadataCache(topicId);
+    if (cached.hit) return cached.value;
     const rows = await db
       .select({ metadata: topics.metadata })
       .from(topics)
       .where(eq(topics.id, topicId))
       .limit(1);
-    return (rows[0]?.metadata as Record<string, unknown> | null) ?? null;
+    const meta = (rows[0]?.metadata as Record<string, unknown> | null) ?? null;
+    this.writeMetadataCache(topicId, meta);
+    return meta;
   }
 
   /** Batch `topics.metadata` loader (see {@link getTopicSlidesBatch}). */
@@ -1420,14 +1590,30 @@ export class ArchiveStore {
       topicIds = topicIds.filter((id) => !this.metadataById.has(id));
       if (topicIds.length === 0) return out;
     }
+    const stillMissing: string[] = [];
+    for (const id of topicIds) {
+      const cached = this.readMetadataCache(id);
+      if (cached.hit) {
+        if (cached.value) out.set(id, cached.value);
+      } else {
+        stillMissing.push(id);
+      }
+    }
+    topicIds = stillMissing;
+    if (topicIds.length === 0) return out;
     const rows = await db
       .select({ id: topics.id, metadata: topics.metadata })
       .from(topics)
       .where(inArray(topics.id, topicIds));
+    const foundIds = new Set<string>();
     for (const r of rows) {
-      if (r.metadata && typeof r.metadata === 'object') {
-        out.set(r.id, r.metadata as Record<string, unknown>);
-      }
+      foundIds.add(r.id);
+      const meta = r.metadata && typeof r.metadata === 'object' ? (r.metadata as Record<string, unknown>) : null;
+      this.writeMetadataCache(r.id, meta);
+      if (meta) out.set(r.id, meta);
+    }
+    for (const id of topicIds) {
+      if (!foundIds.has(id)) this.writeMetadataCache(id, null);
     }
     return out;
   }
@@ -1570,7 +1756,10 @@ export class ArchiveStore {
           .where(eq(topics.id, topicId));
       }
     }
-    this.metadataById.set(topicId, { ...metadata, deckExtras: extras });
+    const nextMeta = { ...metadata, deckExtras: extras };
+    this.metadataById.set(topicId, nextMeta);
+    this.writeMetadataCache(topicId, nextMeta);
+    this.slideCache.delete(topicId);
     return true;
   }
 

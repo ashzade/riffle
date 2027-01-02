@@ -400,8 +400,7 @@ async function collectArchiveGaps(limit: number, skipIds: Set<string>): Promise<
   if (out.length < limit && isMediaChapterMediaEnabled() && getMediaGapChapterSlots() > 0) {
     for (const row of rows.filter((t) => t.hasMedia).slice(0, Math.max(4, limit))) {
       if (out.length >= limit) break;
-      for (const ch of store
-        .getTopicChapters(row.id, -1, 40)
+      for (const ch of (await store.loadTopicChapters(row.id, -1, 40))
         .filter((c) => !c.mediaUrl)
         .slice(0, getMediaGapChapterSlots())) {
         out.push({
@@ -1011,8 +1010,7 @@ export async function hydrateMissingChapterMedia(
     (a, b) => b.qualityScore - a.qualityScore || a.id.localeCompare(b.id)
   )) {
     if (topics >= topicCap || chapters >= chapterCap) break;
-    const missing = store
-      .getTopicChapters(row.id, -1, 60)
+    const missing = (await store.loadTopicChapters(row.id, -1, 60))
       .filter((c) => !c.mediaUrl)
       .slice(0, Math.max(1, chapterCap - chapters));
     if (missing.length === 0) continue;

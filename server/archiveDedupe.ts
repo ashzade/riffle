@@ -34,6 +34,7 @@ import { db } from '../src/db/index.ts';
 import { topics, topicCards, topicChapters, cards } from '../src/db/schema.ts';
 import { normalizeTopicKey } from './textUtils.ts';
 import { getArchiveStore } from './archiveStore.ts';
+import { invalidateServingIndex } from './servingIndex.ts';
 
 export interface DedupeRetiredRow {
   id: string;
@@ -108,7 +109,7 @@ export async function dedupeActiveTopics(opts: { by?: string } = {}): Promise<De
       id: topics.id,
       title: topics.title,
       publishedAt: topics.publishedAt,
-      quality: topics.metadata,
+      quality: sql<number | null>`CASE WHEN jsonb_typeof(${topics.metadata}->'topicQualityScore') = 'number' THEN (${topics.metadata}->>'topicQualityScore')::double precision ELSE NULL END`,
     })
     .from(topics)
     .where(isNull(topics.retiredAt));
@@ -134,10 +135,7 @@ export async function dedupeActiveTopics(opts: { by?: string } = {}): Promise<De
   for (const r of rows) {
     const key = normalizeTopicKey(r.title);
     if (!key) continue;
-    const quality =
-      typeof (r.quality as Record<string, unknown> | null)?.topicQualityScore === 'number'
-        ? (r.quality as Record<string, unknown>).topicQualityScore as number
-        : 0;
+    const quality = typeof r.quality === 'number' && Number.isFinite(r.quality) ? r.quality : 0;
     const cand: DedupeCandidate & { title: string } = {
       id: r.id,
       title: r.title,
@@ -177,10 +175,14 @@ export async function dedupeActiveTopics(opts: { by?: string } = {}): Promise<De
     }
   }
 
-  // Re-sync the in-memory index so this process stops seeing the twins.
+  // Re-sync the in-memory index so this process stops seeing the twins
+  // without re-downloading the entire archive from Postgres.
   const store = getArchiveStore();
   if (store.dbEnabled && retired.length > 0) {
-    await store.hydrate();
+    for (const r of retired) {
+      store.markDedupeRetiredInMemory(r.id, r.keptId);
+    }
+    invalidateServingIndex();
   }
 
   if (groupCount > 0) {

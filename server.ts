@@ -1338,7 +1338,10 @@ async function startServer() {
           deviceId: userBookmarks.deviceId,
           topicId: userBookmarks.topicId,
           createdAt: userBookmarks.createdAt,
-          topic: topics,
+          topic: {
+            title: topics.title,
+            category: topics.category,
+          },
         })
         .from(userBookmarks)
         .leftJoin(topics, eq(userBookmarks.topicId, topics.id))

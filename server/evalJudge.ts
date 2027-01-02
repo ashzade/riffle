@@ -397,8 +397,7 @@ export async function synthesizeRubricFromHumanEvals(): Promise<EvalRubricState>
     throw new Error('Rate at least 3 topics before synthesizing a rubric.');
   }
 
-  const detailsMap = await getEvalTopicDetailsBatch(rated.slice(0, 60).map((t) => t.id));
-  const examples = Array.from(detailsMap.values());
+  const examples = rated.slice(0, 60);
   const stats = computeEvalStats(all);
   const active = getActiveJudgeConfig();
 
@@ -494,7 +493,7 @@ export async function runCalibrationCheck(sampleSize = 10): Promise<CalibrationR
     }
   }
 
-  const allDetails = await getEvalTopicDetailsBatch(rated.map((t) => t.id));
+  const allDetails = await getEvalTopicDetailsBatch(rated.map((t) => t.id), all);
   const rubric = await loadRubricState();
 
   let agreementCount = 0;
@@ -555,12 +554,16 @@ export async function runCalibrationCheck(sampleSize = 10): Promise<CalibrationR
 
 export async function judgeSingleTopicById(topicId: string): Promise<LlmJudgment> {
   const all = await listEvalTopics({ includeRetired: true });
-  const target = await getEvalTopicDetail(topicId);
+  const targetSummary = all.find((t) => t.id === topicId);
+  if (!targetSummary) {
+    throw new Error('Topic not found.');
+  }
+  const target = await getEvalTopicDetail(topicId, targetSummary);
   if (!target) {
     throw new Error('Topic not found.');
   }
   const humanIds = all.filter((t) => t.human && t.id !== topicId).map((t) => t.id);
-  const detailsMap = await getEvalTopicDetailsBatch(humanIds);
+  const detailsMap = await getEvalTopicDetailsBatch(humanIds, all);
   const rubric = await loadRubricState();
   const judgment = await judgeTopicWithExamples(target, Array.from(detailsMap.values()), rubric);
   return saveLlmJudgment(topicId, judgment);
@@ -637,7 +640,7 @@ export async function startBatchJudge(opts: {
     throw new Error('No matching unjudged topics left to evaluate.');
   }
 
-  const humanDetails = Array.from((await getEvalTopicDetailsBatch(humanIds)).values());
+  const humanDetails = Array.from((await getEvalTopicDetailsBatch(humanIds, all)).values());
   const rubric = await loadRubricState();
 
   batchState.running = true;
@@ -660,7 +663,7 @@ export async function startBatchJudge(opts: {
       const next = queue.shift();
       if (!next) break;
       try {
-        const detail = await getEvalTopicDetail(next.id);
+        const detail = await getEvalTopicDetail(next.id, next);
         if (!detail) continue;
         const judgment = await judgeTopicWithExamples(detail, humanDetails, rubric);
         await saveLlmJudgment(next.id, judgment);
