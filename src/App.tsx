@@ -113,15 +113,10 @@ function pickSeedWarmTopics(recentTitles: string[], excludedIds: Set<string>): T
 /**
  * Boot reveal grace period (V1 audit, Decision 4 follow-up).
  *
- * Warm-start rows are never painted while the first live /api/feed batch is in
- * flight — the reader sees the loading screen instead of a story that is about
- * to be swapped out. If the request hangs past this timeout we un-gate and show
- * the cached rows, so the loading screen can never strand the visitor.
+ * Warm-start rows paint immediately (e13s01) — the swap guard on
+ * warmStartTouchedRef, not a hidden first paint, keeps slot 0 stable once the
+ * reader touches the feed.
  */
-const BOOT_FEED_REVEAL_GRACE_MS = 6000;
-
-/** Stable empty feed for the gated first paint (avoids re-allocating props). */
-const NO_TOPICS: TopicDirectoryItem[] = [];
 const NO_TOPIC_GROUPS: readonly NarrativeGroup[] = [];
 
 /** e12s04: the onboarding picker always starts from an empty selection —
@@ -278,14 +273,10 @@ export default function App() {
   useEffect(() => {
     warmStartIdsRef.current = new Set(initialWarmTopics.map((t) => t.id));
   }, [initialWarmTopics]);
-  // Boot reveal gate: true while the first live /api/feed batch is in flight.
-  // The warm-start rows above are held back (the feed renders the loading
-  // screen) so slot 0 never visibly swaps under the reader. Deep links are
-  // excluded — the shared topic is pinned at slot 0 and already revealed by
-  // `deepLinkLoading`.
-  const [bootFeedPending, setBootFeedPending] = useState(
-    () => deepLink.cardId === null && initialWarmTopics.length > 0
-  );
+  // e13s01: warm-start rows paint immediately (the former reveal gate held
+  // them back until the first live batch settled, which made "Start
+  // scrolling" land on the loader slide). The warmStartTouchedRef
+  // guard below still prevents slot 0 swapping under a touched feed.
   const [, setActiveTopic] = useState<TopicDirectoryItem>(initialWarmTopics[0]);
   // Current active topic (for related-click telemetry source attribution).
   const activeTopicRef = useRef<TopicDirectoryItem | null>(null);
@@ -502,63 +493,17 @@ export default function App() {
   // and fetch the initial personalized/randomized feed batch.
   useEffect(() => {
     let cancelled = false;
-    // Un-gate slot 0 the moment the first live batch settles (batched into the
-    // same paint as the `setTopics` below, so loading → story is one transition).
-    const revealFeed = () => {
-      if (!cancelled) setBootFeedPending(false);
-    };
-    const revealGrace = setTimeout(revealFeed, BOOT_FEED_REVEAL_GRACE_MS);
+    // e13s01: warm-start rows paint immediately, so there is nothing to reveal.
+    // The device handshake and the first feed
+    // batch are independent — fire the handshake fire-and-forget and proceed
+    // to the feed at once instead of serializing the feed behind it. Bookmark
+    // rehydration runs through the single-flight loadDeviceSavedIds effect
+    // above (one /api/bookmarks round trip, metadata upsert included).
+    void initDeviceHandshake().catch((err) =>
+      console.warn('Auto-auth handshake initialization notice:', err)
+    );
     (async () => {
       try {
-        try {
-          const { deviceId, token } = await initDeviceHandshake();
-          if (!cancelled && deviceId) {
-            // Bookmark sync is independent of the first feed batch (its
-            // exclusions come from local session state), so it runs in the
-            // background instead of adding another round trip to the loading
-            // screen before slot 0 can paint.
-            // GA: bookmarks are a private per-device resource; the server
-            // authenticates via the Bearer token, not a query-string deviceId.
-            void (async () => {
-              const res = await fetch('/api/bookmarks', {
-                headers: token ? { Authorization: `Bearer ${token}` } : {},
-              });
-              if (!cancelled && res.ok) {
-                const serverBookmarks: Array<{
-                  topicId?: string;
-                  topic?: { title?: string | null; category?: string | null } | null;
-                }> = await res.json();
-                if (Array.isArray(serverBookmarks) && serverBookmarks.length > 0) {
-                  const ids = new Set(
-                    serverBookmarks.map((b) => b.topicId).filter((id): id is string => Boolean(id)),
-                  );
-                  setUserSession((prev) => {
-                    const missing = [...ids].filter((id) => !prev.savedCards.includes(id));
-                    if (missing.length === 0) return prev;
-                    const updated = { ...prev, savedCards: [...prev.savedCards, ...missing] };
-                    saveUserSession(updated);
-                    return updated;
-                  });
-                  // V1 (docs/v2/phase_5 task 3): the Saved drawer needs a title
-                  // per saved topic — record/repair metadata from the server's
-                  // joined topic row for every bookmark (empty titles keep the
-                  // existing metadata, so rehydrated rows stop showing the
-                  // neutral "Saved story" fallback once the title is known).
-                  serverBookmarks.forEach((b) => {
-                    if (b.topicId) {
-                      upsertSavedMeta(b.topicId, b.topic?.title ?? '', b.topic?.category ?? null);
-                    }
-                  });
-                  setSavedMetaVersion((v) => v + 1);
-                }
-              }
-            })().catch((err) =>
-              console.warn('Bookmark sync initialization notice:', err)
-            );
-          }
-        } catch (err) {
-          console.warn('Auto-auth handshake initialization notice:', err);
-        }
 
         if (cancelled) return;
 
@@ -669,22 +614,18 @@ export default function App() {
         // If the server pool had fewer than 4 topics (e.g. fresh deploy or a
         // returning user who exhausted the pool), proactively start resolving
         // 1-3 live topics in the background right away rather than waiting for
-        // the user to hit the loading screen. Hidden/undelivered warm-start rows
-        // don't count — the reader can only reach the live batch.
-        const visibleWarmRows = warmStartTouchedRef.current ? initialWarmTopics.length : 0;
-        if (!cancelled && addedInitialCount + visibleWarmRows < 4) {
+        // the user to hit the loading screen. Warm rows are visible from first
+        // paint, so they count toward the visible floor once revealed.
+        if (!cancelled && addedInitialCount + initialWarmTopics.length < 4) {
           void handleLoadMoreTopicsRef.current();
         }
-        revealFeed();
       } catch (err) {
         console.warn('Initial recommendation feed prefetch notice:', err);
         setDeepLinkLoading(false);
-        revealFeed();
       }
     })();
     return () => {
       cancelled = true;
-      clearTimeout(revealGrace);
     };
   }, [markTopicsSeen, deepLink.cardId, initialRecentTitles, initialWarmTopics, buildFeedExclusionArgs, batchSeedBase]);
 
@@ -1294,7 +1235,7 @@ export default function App() {
         /* Full-width on Desktop / Tablet (landscape & portrait), Centered Column on Mobile */
         <div className={frameClassName}>
           <FeedContainer
-            topics={bootFeedPending ? NO_TOPICS : topics}
+            topics={topics}
             savedCardIds={savedCardIds}
             onSaveToggle={handleSaveToggle}
             onLoadMoreTopics={handleLoadMoreTopics}

@@ -18,6 +18,7 @@ import {
   buildDeckOpenEvent,
   markSessionFromShare,
   telemetryQueue,
+  __resetDeviceCacheForTesting,
 } from '../src/services/telemetryService.js';
 import type { FeedCard } from '../src/types';
 
@@ -44,6 +45,7 @@ function restoreGlobals() {
 test.afterEach(() => restoreGlobals());
 
 test('getDeviceId/getDeviceToken: stored values win (module cache set on first read)', () => {
+  __resetDeviceCacheForTesting();
   installStorage({ riffle_device_id: 'dev-1', riffle_device_jwt: 'tok-1' });
   assert.equal(getDeviceId(), 'dev-1');
   assert.equal(getDeviceToken(), 'tok-1');
@@ -53,6 +55,10 @@ test('getDeviceId/getDeviceToken: stored values win (module cache set on first r
 });
 
 test('getDeviceId: cached value wins even when localStorage throws', () => {
+  __resetDeviceCacheForTesting();
+  installStorage({ riffle_device_id: 'dev-1', riffle_device_jwt: 'tok-1' });
+  assert.equal(getDeviceId(), 'dev-1'); // populate module cache first
+  assert.equal(getDeviceToken(), 'tok-1');
   (globalThis as Record<string, unknown>).localStorage = {
     getItem: () => {
       throw new Error('denied');
@@ -63,6 +69,7 @@ test('getDeviceId: cached value wins even when localStorage throws', () => {
 });
 
 test('handshake success: caches + persists token/deviceId, returns them', async () => {
+  __resetDeviceCacheForTesting();
   const map = installStorage();
   const calls: unknown[] = [];
   globalThis.fetch = (async (url: unknown, init?: Record<string, unknown>) => {
@@ -77,8 +84,10 @@ test('handshake success: caches + persists token/deviceId, returns them', async 
 });
 
 test('handshake: non-ok / bad payload / network error fall back to stored values', async () => {
-  // The success test above cached dev-9/jwt-9 in the module; the fallback
-  // path returns exactly those cached values.
+  // e13s01: a cached token is returned immediately (no network call), so
+  // seed the stored values explicitly instead of relying on prior-test cache.
+  __resetDeviceCacheForTesting();
+  installStorage({ riffle_device_id: 'dev-9', riffle_device_jwt: 'jwt-9' });
   globalThis.fetch = (async () => ({ ok: false, json: async () => ({}) })) as unknown as typeof fetch;
   assert.deepEqual(await initDeviceHandshake(), { deviceId: 'dev-9', token: 'jwt-9' });
 
@@ -132,8 +141,8 @@ async function flushCapture(): Promise<{ calls: Array<{ url: unknown; body: stri
 }
 
 test('queue: record* methods enqueue shaped events with deviceId + timestamp', async () => {
-  // Module-level device-id cache (set by the handshake tests) wins over storage.
-  installStorage({ riffle_device_id: 'dev-q' });
+  __resetDeviceCacheForTesting();
+  installStorage({ riffle_device_id: 'dev-9' });
   telemetryQueue.recordImpression('c1', 't1', 250);
   telemetryQueue.recordSwipe('c1', 't1');
   telemetryQueue.recordDwellTime('c1', 99); // capped at 30s

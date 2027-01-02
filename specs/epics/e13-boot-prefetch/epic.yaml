@@ -1,0 +1,12 @@
+id: e13
+title: Boot Prefetch — concurrent boot + warm-row reveal
+initiative: i05-mobile-user-test-2026-12-31
+status: active
+stories:
+  - id: e13s01
+    title: 'Single bookmarks load, concurrent feed/handshake, reveal warm rows immediately'
+    status: implemented
+    delta: ADDED
+scope_source: specs/verifications/MOBILE-USER-TEST-2026-12-31.md (findings 3 and 4)
+decision_record: none (behavioral fix; preserves ADR-0013 D10 suppression window and the warmStartTouched swap guard)
+maps_to_obligations: []

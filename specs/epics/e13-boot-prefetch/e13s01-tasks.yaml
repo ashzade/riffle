@@ -1,0 +1,30 @@
+story: e13s01
+tasks:
+  - id: e13s01-t1
+    title: 'RED: handshake fast-path + single-flight tests (telemetryService)'
+    verify: 'npm test -- tests/bootHandshake.test.ts'
+    status: passing
+  - id: e13s01-t2
+    title: 'GREEN: cached-token fast path + persistent single-flight in initDeviceHandshake'
+    verify: 'npm test -- tests/bootHandshake.test.ts'
+    status: passing
+  - id: e13s01-t3
+    title: 'RED: single bookmarks load + feed-not-gated-on-handshake tests (App boot)'
+    verify: 'npm test -- tests/bootFeedConcurrency.test.ts'
+    status: passing
+  - id: e13s01-t4
+    title: 'GREEN: remove inline bookmarks fetch; fire feed concurrently with handshake'
+    verify: 'npm test -- tests/bootFeedConcurrency.test.ts'
+    status: passing
+  - id: e13s01-t5
+    title: 'RED: warm-row reveal + constants tests (bootFeedPending gate removed, counts 4/16)'
+    verify: 'npm test -- tests/bootWarmReveal.test.ts'
+    status: passing
+  - id: e13s01-t6
+    title: 'GREEN: reveal warm rows immediately; WARM_START_TOPIC_COUNT=4, FRESH_CACHE_MAX_ITEMS=16'
+    verify: 'npm test -- tests/bootWarmReveal.test.ts'
+    status: passing
+  - id: e13s01-t7
+    title: 'Preflight + mobile re-drive: Start scrolling lands on a topic; handshake/bookmarks once'
+    verify: 'npm run typecheck && npm run lint && npm test'
+    status: passing

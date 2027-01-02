@@ -25,6 +25,21 @@ export function getDeviceId(): string {
   return 'anonymous_client';
 }
 
+/** Drops the cached device token (e.g. after a 401) so the next handshake re-mints one. */
+export function invalidateDeviceToken(): void {
+  cachedToken = null;
+  try {
+    localStorage.removeItem(STORAGE_KEY_TOKEN);
+  } catch {}
+}
+
+/** Test-only: drops the module-level token/device cache so each test starts cold. */
+export function __resetDeviceCacheForTesting(): void {
+  cachedToken = null;
+  cachedDeviceId = null;
+  handshakePromise = null;
+}
+
 export function getDeviceToken(): string | null {
   if (cachedToken) return cachedToken;
   try {
@@ -39,6 +54,12 @@ export function getDeviceToken(): string | null {
  * Initializes anonymous device JWT handshake with backend (PRD § 2 & § 3.1)
  */
 export async function initDeviceHandshake(): Promise<{ deviceId: string; token: string }> {
+  // e13s01: a cached token is valid for 30 days — return it immediately
+  // instead of re-handshaking on every cold load (measured 1.7 s, and the
+  // boot effect awaited it before fetching the feed). A 401 on a later
+  // authed call re-handshakes through the retry path in bookmarkService.
+  const cached = getDeviceToken();
+  if (cached) return { deviceId: getDeviceId(), token: cached };
   if (handshakePromise) return handshakePromise;
 
   handshakePromise = (async () => {

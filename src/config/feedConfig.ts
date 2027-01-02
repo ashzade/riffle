@@ -23,9 +23,9 @@ export const INTRO_RETURN_MS = INTRO_RETURN_DAYS * 24 * 60 * 60 * 1000;
 // ---------------------------------------------------------------------------
 // Plan Decision 4: Fresh Warm-Start Cache
 // ---------------------------------------------------------------------------
-export const FRESH_CACHE_MAX_ITEMS = 10;
+export const FRESH_CACHE_MAX_ITEMS = 16;
 export const FRESH_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-export const WARM_START_TOPIC_COUNT = 2;
+export const WARM_START_TOPIC_COUNT = 4;
 
 // ---------------------------------------------------------------------------
 // Section 4: Improved Thumbs-Down Algorithm (Layers A & B)

@@ -1,4 +1,4 @@
-import { getDeviceId, getDeviceToken, initDeviceHandshake } from './telemetryService';
+import { getDeviceId, getDeviceToken, initDeviceHandshake, invalidateDeviceToken } from './telemetryService';
 
 /**
  * V1 device-only bookmarks (docs/v2/phase_5 tasks 2–3).
@@ -103,7 +103,19 @@ export function markFirstSaveSeen(): void {
  * mirror records (server rows may survive a local cache clear on the same
  * device). Returns the merged set; App folds it into `userSession.savedCards`.
  */
-export async function loadDeviceSavedIds(localSavedIds: Iterable<string>): Promise<Set<string>> {
+// e13s01: single-flight guard — boot runs two effects that both rehydrate
+// saved ids; concurrent callers must share one /api/bookmarks round trip.
+let loadDeviceSavedIdsPromise: Promise<Set<string>> | null = null;
+
+export function loadDeviceSavedIds(localSavedIds: Iterable<string>): Promise<Set<string>> {
+  if (loadDeviceSavedIdsPromise) return loadDeviceSavedIdsPromise;
+  loadDeviceSavedIdsPromise = loadDeviceSavedIdsOnce(localSavedIds).finally(() => {
+    loadDeviceSavedIdsPromise = null;
+  });
+  return loadDeviceSavedIdsPromise;
+}
+
+async function loadDeviceSavedIdsOnce(localSavedIds: Iterable<string>): Promise<Set<string>> {
   const merged = new Set(localSavedIds);
   try {
     let deviceId = getDeviceId();
@@ -193,6 +205,10 @@ export async function mirrorBookmarkMutation(
     let token = await ensureDeviceToken();
     let res = await bookmarkFetch(method, topicId, token);
     if (res.status === 401) {
+      // e13s01: the token was rejected, so invalidate it first — the
+      // handshake's cached-token fast path would otherwise return the
+      // same stale token and the retry would 401 again.
+      invalidateDeviceToken();
       const hs = await initDeviceHandshake();
       token = hs.token || null;
       res = await bookmarkFetch(method, topicId, token);
