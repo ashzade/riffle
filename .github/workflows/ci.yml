@@ -14,7 +14,14 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          # Node 26, not 22: Node 22's coverage reporter counts TypeScript
+          # type/interface declarations as uncovered lines, so the
+          # test:coverage gate measured ~79.3% on 22 and 80.66% on 26 for
+          # the identical tree and test tally. Pinning CI to the Node 26
+          # baseline the gate was calibrated on. (Verified 2027-01-02:
+          # server/upstreamMetrics.ts alone scores 77.65% under 22,
+          # 90.59% under 26, same 3 tests.)
+          node-version: '26'
           cache: 'npm'
 
       - name: Install dependencies
@@ -117,9 +124,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          # semantic-release 26 declares engines node >=26.13; this job runs nothing but
-          # `npx semantic-release`, so the bump is contained here while `check` stays on 22
+          # semantic-release 26 declares engines node >=26.13
           # (BUG-2026-12-09T03-15-00Z: wired with ^26.0.1 on Node 22 and unrunnable from day one).
+          # The `check` job is also on Node 26 since 2027-01-02 (coverage
+          # attribution), so this is no longer the only 26 job.
           node-version: '26'
           cache: 'npm'
 
