@@ -10,9 +10,9 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 
-test('PREFETCH_TOPIC_THRESHOLD is 1 (last fetched topic only)', () => {
+test('PREFETCH_TOPIC_THRESHOLD is 3 (prefetch ahead of the end-of-feed slide)', () => {
   const fc = read('src/components/FeedContainer.tsx');
-  assert.match(fc, /^const PREFETCH_TOPIC_THRESHOLD = 1;$/m);
+  assert.match(fc, /^const PREFETCH_TOPIC_THRESHOLD = 3;$/m);
 });
 
 test('prefetch triggers require at least 4 topics (boot floor stays App-owned)', () => {
@@ -25,10 +25,10 @@ test('prefetch triggers require at least 4 topics (boot floor stays App-owned)',
   assert.match(fc, /topics\.length >= 4 &&\s*\n\s*\(totalCardsRemaining <= PREFETCH_CARD_THRESHOLD/);
 });
 
-test('TARGET_BATCH_SIZE is a module-scope constant of 4', () => {
+test('TARGET_BATCH_SIZE is a module-scope constant of 6', () => {
   const app = read('src/App.tsx');
-  assert.match(app, /^export const TARGET_BATCH_SIZE = 4;$/m);
-  assert.ok(!app.includes('const TARGET_BATCH_SIZE = 6;'), 'old in-function batch size must be gone');
+  assert.match(app, /^export const TARGET_BATCH_SIZE = 6;$/m);
+  assert.ok(!app.includes('const TARGET_BATCH_SIZE = 4;'), 'old smaller batch size must be gone');
 });
 
 test('boot batch fetches 6 topics (initial and retry), not 10', () => {

@@ -760,6 +760,91 @@ function feedRequestKey(
   return JSON.stringify(keyParts);
 }
 
+const STARTER_CLIENT_TTL_MS = 5 * 60 * 1000;
+const STARTER_CLIENT_MAX_ENTRIES = 16;
+const starterClientCache = new Map<string, { expiresAt: number; topics: TopicDirectoryItem[] }>();
+const inFlightStarterRequests = new Map<string, Promise<TopicDirectoryItem[]>>();
+
+function starterCacheKey(groups?: readonly NarrativeGroup[]): string {
+  if (!groups || groups.length === 0) return 'all';
+  return Array.from(new Set(groups)).sort().join(',');
+}
+
+/**
+ * Synchronously read cached starter topics for a group selection (null if
+ * missing or expired). Safe to call while the topic overlay is open because
+ * starter fetches are stateless and never log impressions.
+ */
+export function getCachedStarterTopics(
+  groups?: readonly NarrativeGroup[]
+): TopicDirectoryItem[] | null {
+  const key = starterCacheKey(groups);
+  const entry = starterClientCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    starterClientCache.delete(key);
+    return null;
+  }
+  return entry.topics;
+}
+
+/**
+ * Fetch the shared, CDN-cacheable GET /api/feed/starter snapshot.
+ * Deliberately bypasses POST /api/feed and impression tracking so it can warm
+ * localStorage on cold boot and prefetch filtered topics during onboarding
+ * without violating the D10 overlay suppression rule.
+ */
+export async function fetchStarterFeed(
+  options: { limit?: number; groups?: readonly NarrativeGroup[] } = {}
+): Promise<TopicDirectoryItem[]> {
+  const limit = Math.min(20, Math.max(1, Math.floor(options.limit ?? 12)));
+  const groups = options.groups && options.groups.length > 0 ? options.groups : undefined;
+  const key = starterCacheKey(groups);
+
+  const cached = getCachedStarterTopics(groups);
+  if (cached && cached.length > 0) return cached;
+
+  const existing = inFlightStarterRequests.get(key);
+  if (existing) return existing;
+
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (groups) {
+    params.set('groups', Array.from(new Set(groups)).sort().join(','));
+  }
+
+  const request = (async () => {
+    try {
+      const res = await fetch(`/api/feed/starter?${params.toString()}`);
+      if (!res.ok) return [];
+      const data = (await res.json()) as { cards?: RiffleCard[] };
+      const rawCards = Array.isArray(data?.cards) ? data.cards : [];
+      const topics = rawCards
+        .map(transformCardToTopic)
+        .filter((t) => meetsMinFactCards(t));
+      if (topics.length > 0) {
+        if (starterClientCache.size >= STARTER_CLIENT_MAX_ENTRIES) {
+          const oldest = starterClientCache.keys().next().value;
+          if (oldest !== undefined) starterClientCache.delete(oldest);
+        }
+        starterClientCache.set(key, {
+          expiresAt: Date.now() + STARTER_CLIENT_TTL_MS,
+          topics,
+        });
+      }
+      return topics;
+    } catch {
+      return [];
+    }
+  })();
+
+  inFlightStarterRequests.set(key, request);
+  try {
+    return await request;
+  } finally {
+    inFlightStarterRequests.delete(key);
+  }
+}
+
 /**
  * Calls POST /api/feed to get recommended cards
  */

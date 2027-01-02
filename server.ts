@@ -1045,6 +1045,94 @@ async function startServer() {
     }
   });
 
+  // API Route: Cached, stateless starter feed drawn from the server's ~700-topic
+  // serving set (pool + archive). Rotates hourly and avoids per-user impressions
+  // or demand-queue side effects so CDNs can cache it and cold visits / onboarding
+  // transitions receive real DB topics immediately.
+  const STARTER_FEED_TTL_MS = 60 * 60 * 1000;
+  const STARTER_FEED_MAX_CACHE_KEYS = 64;
+  const starterFeedCache = new Map<
+    string,
+    { expiresAt: number; payload: { cards: RiffleCard[]; generatedAt: number; hourBucket: number } }
+  >();
+
+  app.get('/api/feed/starter', feedLimiter, async (req, res) => {
+    try {
+      const rawLimit = Number(req.query.limit);
+      const limit = Number.isFinite(rawLimit)
+        ? Math.min(20, Math.max(1, Math.floor(rawLimit)))
+        : 12;
+
+      const rawGroupsParam = typeof req.query.groups === 'string' ? req.query.groups : '';
+      const rawGroups = rawGroupsParam
+        ? rawGroupsParam
+            .split(',')
+            .map((g) => g.trim())
+            .filter(Boolean)
+            .slice(0, 16)
+        : [];
+      const topicFilter = rawGroups.length > 0 ? parseTopicFilter({ groups: rawGroups }) : undefined;
+      const normalizedGroups = topicFilter?.groups ? [...topicFilter.groups].sort() : [];
+
+      const now = Date.now();
+      const hourBucket = Math.floor(now / STARTER_FEED_TTL_MS);
+      const cacheKey = `${hourBucket}|${normalizedGroups.join(',')}|${limit}`;
+
+      const cached = starterFeedCache.get(cacheKey);
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=86400');
+
+      if (cached && cached.expiresAt > now) {
+        res.setHeader('X-Starter-Cache', 'HIT');
+        res.json(cached.payload);
+        return;
+      }
+
+      const feedResult = generateFeed(
+        {
+          curationType: 'automatic',
+          seenIds: [],
+          seenTitles: [],
+          skippedIds: [],
+          skippedTitles: [],
+          batchSeed: `starter_${hourBucket}`,
+          limit,
+          topicFilter,
+        },
+        now
+      );
+
+      let cards = await hydrateServingCards(feedResult.cards || []);
+      const videosEnabled = isVideosEnabled();
+      cards = cards.map((card) => {
+        const enriched = withRelatedTopics(card);
+        if (videosEnabled) return enriched;
+        return {
+          ...stripVideoToStill(enriched),
+          facts: (enriched.facts || []).map((fact) => stripVideoToStill(fact)),
+        };
+      });
+
+      const payload = { cards, generatedAt: now, hourBucket };
+      if (cards.length > 0) {
+        if (starterFeedCache.size >= STARTER_FEED_MAX_CACHE_KEYS) {
+          const oldestKey = starterFeedCache.keys().next().value;
+          if (oldestKey !== undefined) starterFeedCache.delete(oldestKey);
+        }
+        starterFeedCache.set(cacheKey, {
+          expiresAt: (hourBucket + 1) * STARTER_FEED_TTL_MS,
+          payload,
+        });
+      }
+
+      res.setHeader('X-Starter-Cache', 'MISS');
+      res.json(payload);
+    } catch (err: any) {
+      console.error('Starter feed generation error:', err);
+      res.status(500).json({ error: 'Failed to load starter feed' });
+    }
+  });
+
   // API Route: Recommendation / Dynamic Feed Generator (docs/feed.md)
   // Accepts: { curationType?: 'automatic' | 'user_theme', seenIds?: string[], limit?: number }
   // Returns: RiffleCard[] with assigned slotIndexes and narrative category balancing

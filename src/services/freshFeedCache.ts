@@ -141,6 +141,30 @@ export function pruneFreshCache(
 }
 
 /**
+ * Non-destructively reads up to `count` valid, unseen, non-downvoted topics
+ * from the local warm-start cache. Only expired/downvoted/excluded entries are
+ * pruned; returned topics stay cached until viewed (evictFromFreshCache) or
+ * downvoted so abandoned tabs do not collapse back to static seeds.
+ */
+export function peekWarmStartTopics(
+  count?: number,
+  opts: {
+    excludedIds?: Set<string>;
+    excludedTitles?: Set<string>;
+    now?: number;
+    config?: FeedConfig;
+  } = {}
+): TopicDirectoryItem[] {
+  const cfg = opts.config ?? getFeedConfig();
+  if (!cfg.flags.freshFeedCache) return [];
+
+  const targetCount = count ?? cfg.warmStartTopicCount;
+  const valid = pruneFreshCache(loadFreshCache(), { ...opts, config: cfg });
+  saveFreshCache(valid);
+  return valid.slice(0, targetCount).map((e) => stripSuppressedTopicMedia(e.topic));
+}
+
+/**
  * Pops up to `count` valid, unseen, non-downvoted topics from the local warm-start
  * cache so repeat opens land immediately on fresh varied content.
  */

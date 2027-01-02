@@ -22,7 +22,7 @@ const INTRO_ROW_INDEX = -1;
 // Start prefetching the next batch when the user is within this many topics
 // OR within PREFETCH_CARD_THRESHOLD horizontal cards of the end of the fetched
 // topics so new topics resolve before reaching the terminal loading slide.
-const PREFETCH_TOPIC_THRESHOLD = 1;
+const PREFETCH_TOPIC_THRESHOLD = 3;
 const PREFETCH_CARD_THRESHOLD = 3;
 
 /**

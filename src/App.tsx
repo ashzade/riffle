@@ -11,7 +11,7 @@ import {
   telemetryQueue,
   markSessionFromShare,
 } from './services/telemetryService';
-import { fetchRecommendationFeed, fetchSharedTopic } from './services/feedService';
+import { fetchRecommendationFeed, fetchSharedTopic, fetchStarterFeed, getCachedStarterTopics } from './services/feedService';
 import type { FeedExhaustion } from './services/feedService';
 import {
   onTopicFilterChange,
@@ -42,8 +42,8 @@ import { TopicPicker } from './components/TopicPicker';
 import type { NarrativeGroup } from './data/curationConfig';
 import { FEEDBACK_SYNC_EVENT } from './components/FeedbackButtons';
 
-/** Topics fetched per load-more batch (e14s01: 6 -> 4 to bound idle prefetch growth). */
-export const TARGET_BATCH_SIZE = 4;
+/** Topics fetched per load-more batch (raised from 4 -> 6 to stay ahead of fast scrolling). */
+export const TARGET_BATCH_SIZE = 6;
 /** Topics fetched by the initial boot batch (e14s01: 10 -> 6; still above the < 4 floor). */
 export const BOOT_BATCH_SIZE = 6;
 import {
@@ -66,7 +66,7 @@ import {
   recordSessionVisitStart,
 } from './services/visitMeta';
 import {
-  popWarmStartTopics,
+  peekWarmStartTopics,
   topUpFreshCache,
   evictFromFreshCache,
   loadLocalDownvotedCardIds,
@@ -223,6 +223,22 @@ export default function App() {
     return initGlobalMediaSuppression();
   }, []);
 
+  // Refresh the local warm-start cache from the CDN-cacheable starter snapshot
+  // so cold visits and abandoned tabs converge on real DB topics immediately.
+  useEffect(() => {
+    let cancelled = false;
+    void fetchStarterFeed({ limit: 12 }).then((starterTopics) => {
+      if (cancelled || starterTopics.length === 0) return;
+      topUpFreshCache(starterTopics, {
+        excludedIds: loadLocalDownvotedCardIds(),
+        excludedTitles: new Set(loadRecentTopicTitles()),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Load the live ranked/servable groups catalog on boot so LoadingSlide
   // shows accurate, ranked "Coming up" chips before the picker/editor opens.
   useEffect(() => {
@@ -261,7 +277,7 @@ export default function App() {
   const initialWarmTopics = useMemo(() => {
     const cfg = getFeedConfig();
     const downvoted = loadLocalDownvotedCardIds();
-    const cached = popWarmStartTopics(cfg.warmStartTopicCount, {
+    const cached = peekWarmStartTopics(cfg.warmStartTopicCount, {
       excludedIds: downvoted,
       excludedTitles: new Set(initialRecentTitles),
       config: cfg,
@@ -1117,17 +1133,46 @@ export default function App() {
     handleOnboardingCompleteRef.current = handleOnboardingComplete;
   }, [handleOnboardingComplete]);
 
+  const handleOnboardingSelectionChange = useCallback((groups: NarrativeGroup[]) => {
+    void fetchStarterFeed({
+      limit: BOOT_BATCH_SIZE,
+      groups: groups.length > 0 ? groups : undefined,
+    });
+  }, []);
+
   const handleTopicPickerDone = useCallback((filter: TopicFilter) => {
     // e12s04 D-f: clear the visible feed and its in-memory seen refs so the
     // unseen pre-picker batch (including Today's Topic) is not excluded from
     // the post-filter refetch. Lift the D10 suppression BEFORE saving so the
-    // subscription's fetch is not suppressed.
-    setTopics([]);
-    topicsRef.current = [];
+    // subscription's fetch is not suppressed. When we already prefetched
+    // stateless starter DB topics matching the chosen groups (without subtopic
+    // refinements), seed them immediately to eliminate the loading flash.
+    const hasSubtopicRefinement = Boolean(
+      filter.categories && Object.values(filter.categories).some((arr) => arr.length > 0)
+    );
+    const prefetched = !hasSubtopicRefinement
+      ? getCachedStarterTopics(filter.groups.length > 0 ? filter.groups : undefined)
+      : null;
+    const seeded = prefetched && prefetched.length > 0
+      ? prefetched.slice(0, BOOT_BATCH_SIZE).map((t) => stripSuppressedTopicMedia(t))
+      : [];
+
     seenCardIdsRef.current.clear();
     seenTopicSlugsRef.current.clear();
     seenTopicKeysRef.current.clear();
     seenTitlesRef.current.clear();
+
+    if (seeded.length > 0) {
+      setTopics(seeded);
+      topicsRef.current = seeded;
+      warmStartIdsRef.current = new Set(seeded.map((t) => t.id));
+      warmStartTouchedRef.current = false;
+      markTopicsSeen(seeded);
+    } else {
+      setTopics([]);
+      topicsRef.current = [];
+    }
+
     setTopicOverlayOpen(false);
     saveTopicFilter(filter);
     telemetryQueue.recordTopicsSaved({
@@ -1135,7 +1180,7 @@ export default function App() {
       source: 'onboarding',
     });
     setTopicPickerOpen(false);
-  }, []);
+  }, [markTopicsSeen]);
 
   // ── e12s05: topic editor + end-of-picks broadening ──────────────────────
   // The editor reuses the e12s04 picker in `edit` mode. Every persisting exit
@@ -1365,6 +1410,7 @@ export default function App() {
         servingGroups={topicServingGroups}
         rankedOrder={topicRankedOrder}
         onDone={handleTopicPickerDone}
+        onSelectionChange={handleOnboardingSelectionChange}
       />
 
       {/* e12s05: topic editor overlay — reuses the e12s04 picker in edit mode.

@@ -91,6 +91,10 @@ export interface TopicPickerProps {
   /** e12s05 edit mode only: the CANCEL exit. Discards the live selection
    *  without saving. Onboarding ignores it (SKIP mints `{ groups: [] }`). */
   onCancel?: () => void;
+  /** Optional listener for debounced group-selection changes (used in
+   *  onboarding mode to prefetch the stateless starter feed for the chosen
+   *  groups without invoking POST /api/feed while the overlay is open). */
+  onSelectionChange?: (groups: NarrativeGroup[]) => void;
   /** SSR test seam (ADR-0015 addendum): seed the picker into the refining
    *  state for this group so renderToStaticMarkup tests can pin the expanded
    *  card at mobile width. The app never passes it — refining is reached by
@@ -203,6 +207,7 @@ export function TopicPicker({
   rankedOrder = null,
   onDone,
   onCancel,
+  onSelectionChange,
   initialRefiningGroup,
 }: TopicPickerProps) {
   const [state, setState] = useState<TopicPickerState>(() =>
@@ -278,6 +283,19 @@ export function TopicPicker({
       return { visibleGroups, selection };
     });
   }, [servingGroups]);
+
+  // Debounced prefetch hook for onboarding mode (stateless starter endpoint only).
+  useEffect(() => {
+    if (!open || mode !== 'onboarding' || !onSelectionChange) return;
+    const allVisibleSelected =
+      state.visibleGroups.length > 0 &&
+      state.selection.selected.length === state.visibleGroups.length;
+    const effectiveGroups = allVisibleSelected ? [] : state.selection.selected;
+    const timer = window.setTimeout(() => {
+      onSelectionChange(effectiveGroups);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [open, mode, onSelectionChange, state.selection.selected, state.visibleGroups.length]);
 
   // Overlay containment: Tab stays inside the picker while open. The
   // background getter returns null because the picker renders inside the
