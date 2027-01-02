@@ -76,6 +76,46 @@ export interface SsrfCheckResult {
   url?: URL;
 }
 
+async function validatePublicDns(hostname: string): Promise<string | null> {
+  try {
+    const resolved = await dnsLookup(hostname, { all: true });
+    for (const { address } of resolved) {
+      if (isPrivateIp(address)) {
+        return `Host resolves to private IP: ${hostname} -> ${address}`;
+      }
+    }
+  } catch {
+    // DNS failure — let upstream fetch surface the error.
+  }
+  return null;
+}
+
+/**
+ * Validate URL syntax, http(s) scheme, and that the host does not resolve to a
+ * private/loopback/link-local address — without applying MEDIA_PROXY_ALLOWED_HOSTS.
+ * For routes that enforce their own strict host allowlist (such as /api/wikimedia).
+ */
+export async function assertPublicHostIp(rawUrl: string): Promise<SsrfCheckResult> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return { ok: false, reason: 'Invalid URL' };
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, reason: 'Invalid protocol' };
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+  const dnsError = await validatePublicDns(hostname);
+  if (dnsError) {
+    return { ok: false, reason: dnsError };
+  }
+
+  return { ok: true, url: parsed };
+}
+
 export async function assertPublicMediaUrl(rawUrl: string): Promise<SsrfCheckResult> {
   let parsed: URL;
   try {
@@ -93,15 +133,9 @@ export async function assertPublicMediaUrl(rawUrl: string): Promise<SsrfCheckRes
     return { ok: false, reason: `Host not allow-listed: ${hostname}` };
   }
 
-  try {
-    const resolved = await dnsLookup(hostname, { all: true });
-    for (const { address } of resolved) {
-      if (isPrivateIp(address)) {
-        return { ok: false, reason: `Host resolves to private IP: ${hostname} -> ${address}` };
-      }
-    }
-  } catch {
-    // DNS failure — let upstream fetch surface the error.
+  const dnsError = await validatePublicDns(hostname);
+  if (dnsError) {
+    return { ok: false, reason: dnsError };
   }
 
   return { ok: true, url: parsed };

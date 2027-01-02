@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { assertPublicMediaUrl, fetchGuardedChain, isPrivateIp } from '../server/ssrfGuard.ts';
+import { assertPublicHostIp, assertPublicMediaUrl, fetchGuardedChain, isPrivateIp } from '../server/ssrfGuard.ts';
 
 /**
  * story: e04s02 — the media proxy's SSRF guard, under test for the first time.
@@ -128,5 +128,51 @@ describe('SSRF guard (e04s02)', () => {
       assert.equal(isPrivateIp(blockedV4), true, `${blockedV4} must stay blocked`);
     }
   });
-});
 
+  test('assertPublicHostIp allows Wikimedia API hosts while blocking private IPs and non-http schemes', async () => {
+    for (const url of [
+      'https://en.wikipedia.org/w/api.php?action=query',
+      'https://www.wikidata.org/w/api.php?action=wbgetentities',
+      'https://query.wikidata.org/sparql',
+    ]) {
+      const r = await assertPublicHostIp(url);
+      assert.equal(r.ok, true, `${url} must not be rejected by the media-host allowlist`);
+    }
+
+    for (const blocked of [
+      'http://127.0.0.1:8080/internal',
+      'http://169.254.169.254/latest/meta-data/',
+    ]) {
+      const r = await assertPublicHostIp(blocked);
+      assert.equal(r.ok, false, `${blocked} must be blocked as a private IP`);
+      assert.match(r.reason ?? '', /private IP/);
+    }
+
+    const fileCheck = await assertPublicHostIp('file:///etc/passwd');
+    assert.equal(fileCheck.ok, false);
+    assert.match(fileCheck.reason ?? '', /protocol/);
+  });
+
+  test('/api/wikimedia validates hops with assertPublicHostIp and all guarded fetches disable auto-redirects', () => {
+    const src = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
+    const wikiStart = src.indexOf("app.all('/api/wikimedia'");
+    assert.ok(wikiStart >= 0, 'server.ts defines /api/wikimedia');
+    const wikiEnd = src.indexOf("app.post('/api/feed'", wikiStart);
+    assert.ok(wikiEnd > wikiStart);
+    const wikiRoute = src.slice(wikiStart, wikiEnd);
+
+    assert.ok(
+      wikiRoute.includes('assertPublicHostIp(url)'),
+      '/api/wikimedia must validate hops with assertPublicHostIp, not MEDIA_PROXY_ALLOWED_HOSTS'
+    );
+    assert.ok(
+      !wikiRoute.includes('assertPublicMediaUrl('),
+      '/api/wikimedia must not call assertPublicMediaUrl (it rejects en.wikipedia.org and Wikidata)'
+    );
+    const manualRedirectMatches = src.match(/redirect:\s*'manual'/g) ?? [];
+    assert.ok(
+      manualRedirectMatches.length >= 4,
+      'proxy-image, proxy-video, and wikimedia (GET/POST) must set redirect: manual for per-hop validation'
+    );
+  });
+});

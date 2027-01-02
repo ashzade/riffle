@@ -160,6 +160,11 @@ export default function App() {
   // startup; capture that at mount so the picker opens only if the intro
   // actually showed this session (a deep link never shows it).
   const introShowedThisSessionRef = useRef(cadence.shouldShowIntro);
+  // Defer persisting introSeenAt / evaluating needsTopicOnboarding until /api/flags
+  // settles, so a fast intro dismissal never permanently hides the topic picker.
+  const serverFlagsSettledRef = useRef(false);
+  const deferredOnboardingCheckRef = useRef(false);
+  const handleOnboardingCompleteRef = useRef<() => void>(() => {});
   // True only while the intro row is the active snap row (FeedContainer
   // reports it); hides the Saved chrome on the intro alone.
   const [isIntroVisible, setIsIntroVisible] = useState(cadence.shouldShowIntro);
@@ -183,20 +188,34 @@ export default function App() {
   // was evaluated during first render with client defaults, so re-evaluate
   // it once the server flags arrive.
   useEffect(() => {
+    let active = true;
     fetch('/api/flags')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const flags = d?.flags as Partial<FeedFeatureFlags> | undefined;
         if (!flags) return;
         configureFeedConfig({ flags });
-        setCadence(evaluateIntroCadence({
-          meta: loadVisitMeta(),
-          hasDeepLink: deepLink.cardId !== null,
-        }));
+        if (active) {
+          setCadence(evaluateIntroCadence({
+            meta: loadVisitMeta(),
+            hasDeepLink: deepLink.cardId !== null,
+          }));
+        }
       })
       .catch(() => {
         // Server unreachable — stay on client defaults (all OFF).
+      })
+      .finally(() => {
+        if (!active) return;
+        serverFlagsSettledRef.current = true;
+        if (deferredOnboardingCheckRef.current) {
+          deferredOnboardingCheckRef.current = false;
+          handleOnboardingCompleteRef.current();
+        }
       });
+    return () => {
+      active = false;
+    };
   }, [deepLink.cardId]);
 
   // Hydrate global reported-media suppression from the server on boot
@@ -1067,6 +1086,10 @@ export default function App() {
   );
 
   const handleOnboardingComplete = useCallback(() => {
+    if (!serverFlagsSettledRef.current) {
+      deferredOnboardingCheckRef.current = true;
+      return;
+    }
     markIntroSeen();
     // e12s04 (ADR-0013 §5.5): the picker follows the Row-0 intro on a true
     // first run only — the intro actually showed this session AND the prefs
@@ -1089,6 +1112,10 @@ export default function App() {
       }
     });
   }, []);
+
+  useEffect(() => {
+    handleOnboardingCompleteRef.current = handleOnboardingComplete;
+  }, [handleOnboardingComplete]);
 
   const handleTopicPickerDone = useCallback((filter: TopicFilter) => {
     // e12s04 D-f: clear the visible feed and its in-memory seen refs so the

@@ -168,3 +168,21 @@ test('the discovery/random top-up is skipped while a topic filter is active', ()
   assert.ok(handler.includes('fetchDiscoveryTopics'));
   assert.ok(handler.includes('fetchRandomHistoricalTopics'));
 });
+
+test('onboarding complete defers markIntroSeen and picker check until /api/flags settles', () => {
+  const handler = slice('const handleOnboardingComplete', 'const handleTopicPickerDone');
+  const deferGuardAt = handler.indexOf('if (!serverFlagsSettledRef.current)');
+  const markIntroAt = handler.indexOf('markIntroSeen()');
+  assert.ok(deferGuardAt >= 0, 'handleOnboardingComplete guards on serverFlagsSettledRef');
+  assert.ok(
+    handler.includes('deferredOnboardingCheckRef.current = true'),
+    'early intro dismissal is deferred rather than dropped'
+  );
+  assert.ok(markIntroAt > deferGuardAt, 'markIntroSeen runs only after server flags settle');
+
+  const flagsEffect = slice("fetch('/api/flags')", '// Hydrate global reported-media suppression');
+  assert.ok(flagsEffect.includes('if (!active) return;'), 'stale StrictMode unmount cannot settle flags');
+  assert.ok(flagsEffect.includes('serverFlagsSettledRef.current = true'));
+  assert.ok(flagsEffect.includes('handleOnboardingCompleteRef.current()'));
+});
+

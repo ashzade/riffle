@@ -117,7 +117,7 @@ import {
 } from './server/auth.js';
 import { optionalDeviceAuth, requireDeviceAuth } from './server/authMiddleware.js';
 import { requireAdminAuth } from './server/adminMiddleware.js';
-import { assertPublicMediaUrl, fetchGuardedChain } from './server/ssrfGuard.js';
+import { assertPublicHostIp, assertPublicMediaUrl, fetchGuardedChain } from './server/ssrfGuard.js';
 import { installGracefulShutdown } from './server/shutdown.js';
 import { logger } from './server/logger.js';
 import { closePool } from './src/db/index.js';
@@ -609,6 +609,7 @@ async function startServer() {
       // so a 302 from an allowlisted host to 169.254.169.254 was fetched unvalidated.
       const guarded = await fetchGuardedChain(decodedUrl, (url) =>
         fetchWithRetry(url, {
+          redirect: 'manual',
           headers: {
             'User-Agent': WIKIMEDIA_USER_AGENT,
             'Referer': 'https://en.wikipedia.org/',
@@ -886,7 +887,7 @@ async function startServer() {
       }
 
       // SEC-01: same per-hop policy as /api/proxy-image (server.ts:652 before this change).
-      const guardedVideo = await fetchGuardedChain(decodedUrl, (url) => fetch(url, { headers }));
+      const guardedVideo = await fetchGuardedChain(decodedUrl, (url) => fetch(url, { headers, redirect: 'manual' }));
       if (!guardedVideo.ok) {
         res.status(403).send(`Blocked: ${guardedVideo.reason}`);
         return;
@@ -982,7 +983,8 @@ async function startServer() {
       return;
     }
 
-    if (!WIKIMEDIA_ALLOWED_HOSTS.has(target.hostname)) {
+    const targetHost = target.hostname.toLowerCase();
+    if (!WIKIMEDIA_ALLOWED_HOSTS.has(targetHost)) {
       res.status(403).send('Host not allow-listed for Wikimedia middleware');
       return;
     }
@@ -990,22 +992,21 @@ async function startServer() {
     // Wikidata SPARQL requires the query in the POST body and accepts only
     // application/sparql-query body content; everything else is a GET with the
     // query params already present in the target URL.
-    const isSparql = target.hostname === 'query.wikidata.org';
+    const isSparql = targetHost === 'query.wikidata.org';
     const headers: Record<string, string> = {
       'User-Agent': WIKIMEDIA_USER_AGENT,
       'Accept': isSparql ? 'application/sparql-results+json' : 'application/json',
     };
 
-    let options: RequestInit = { method: 'GET', headers };
+    let options: RequestInit = { method: 'GET', headers, redirect: 'manual' };
     if (isSparql && typeof req.body === 'string' && req.body.length > 0) {
       headers['Content-Type'] = 'application/sparql-query';
-      options = { method: 'POST', headers, body: req.body };
+      options = { method: 'POST', headers, body: req.body, redirect: 'manual' };
     }
 
     try {
-      // SEC-03: this route has its own allowlist (WIKIMEDIA_ALLOWED_HOSTS) but never resolved the
-      // hostname, so a record pointing at a private address passed. Reuse this route's allowlist as the
-      // per-hop validator so the fix cannot narrow the working set of Wikimedia thumb URLs.
+      // SEC-03: this route has its own allowlist (WIKIMEDIA_ALLOWED_HOSTS) and must also verify the
+      // resolved IP is public without applying MEDIA_PROXY_ALLOWED_HOSTS (which excludes Wikipedia/Wikidata).
       const guardedWikimedia = await fetchGuardedChain(
         target.toString(),
         (url) => fetchWithRetry(url, options),
@@ -1013,9 +1014,10 @@ async function startServer() {
         async (url) => {
           try {
             const u = new URL(url);
+            const hopHost = u.hostname.toLowerCase();
             if (u.protocol !== 'https:' && u.protocol !== 'http:') return { ok: false, reason: 'Invalid protocol' };
-            if (!WIKIMEDIA_ALLOWED_HOSTS.has(u.hostname)) return { ok: false, reason: `Host not allow-listed: ${u.hostname}` };
-            return await assertPublicMediaUrl(url);
+            if (!WIKIMEDIA_ALLOWED_HOSTS.has(hopHost)) return { ok: false, reason: `Host not allow-listed: ${hopHost}` };
+            return await assertPublicHostIp(url);
           } catch {
             return { ok: false, reason: 'Invalid URL' };
           }
