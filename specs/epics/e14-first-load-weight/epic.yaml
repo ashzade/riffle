@@ -1,0 +1,12 @@
+id: e14
+title: First-load weight — prefetch window, batch size, and image sizing
+initiative: i05-mobile-user-test-2026-12-31
+status: active
+stories:
+  - id: e14s01
+    title: 'Measure first-load payload, then right-size the prefetch window, load-more batch, and served image widths'
+    status: backlog
+    delta: ADDED
+scope_source: specs/verifications/MOBILE-USER-TEST-2026-12-31.md (finding 2)
+decision_record: none (perf tuning; must preserve ADR-0013 D10 suppression window and the e13 warm-row reveal)
+maps_to_obligations: []

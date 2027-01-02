@@ -22,7 +22,7 @@ const INTRO_ROW_INDEX = -1;
 // Start prefetching the next batch when the user is within this many topics
 // OR within PREFETCH_CARD_THRESHOLD horizontal cards of the end of the fetched
 // topics so new topics resolve before reaching the terminal loading slide.
-const PREFETCH_TOPIC_THRESHOLD = 3;
+const PREFETCH_TOPIC_THRESHOLD = 1;
 const PREFETCH_CARD_THRESHOLD = 3;
 
 /**
@@ -550,7 +550,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   useEffect(() => {
     if (
       activeTopicIndex >= 0 &&
-      topics.length > 0 &&
+      topics.length >= 4 &&
       activeTopicIndex >= topics.length - PREFETCH_TOPIC_THRESHOLD
     ) {
       onLoadMoreTopicsRef.current();
@@ -642,8 +642,10 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             onActiveTopicChangeRef.current(activeTopic);
           }
 
-          // Prefetch check: When within PREFETCH_TOPIC_THRESHOLD topics of bottom, load more topics
-          if (topicIndex >= currentLength - PREFETCH_TOPIC_THRESHOLD) {
+          // Prefetch check: When within PREFETCH_TOPIC_THRESHOLD topics of bottom, load more topics.
+          // The >= 4 floor keeps the 2-row warm start from prefetching before the boot batch lands;
+          // the boot effect in App owns the < 4 proactive floor.
+          if (topics.length >= 4 && topicIndex >= currentLength - PREFETCH_TOPIC_THRESHOLD) {
             onLoadMoreTopicsRef.current();
           }
         }
@@ -917,8 +919,9 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
                   const totalCardsRemaining = remainingInCurrent + remainingInLaterTopics;
 
                   if (
-                    totalCardsRemaining <= PREFETCH_CARD_THRESHOLD ||
-                    currentIdx >= topics.length - PREFETCH_TOPIC_THRESHOLD
+                    topics.length >= 4 &&
+                    (totalCardsRemaining <= PREFETCH_CARD_THRESHOLD ||
+                      currentIdx >= topics.length - PREFETCH_TOPIC_THRESHOLD)
                   ) {
                     onLoadMoreTopicsRef.current();
                   }

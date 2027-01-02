@@ -41,6 +41,11 @@ import { FeedContainer } from './components/FeedContainer';
 import { TopicPicker } from './components/TopicPicker';
 import type { NarrativeGroup } from './data/curationConfig';
 import { FEEDBACK_SYNC_EVENT } from './components/FeedbackButtons';
+
+/** Topics fetched per load-more batch (e14s01: 6 -> 4 to bound idle prefetch growth). */
+export const TARGET_BATCH_SIZE = 4;
+/** Topics fetched by the initial boot batch (e14s01: 10 -> 6; still above the < 4 floor). */
+export const BOOT_BATCH_SIZE = 6;
 import {
   loadProgress,
   recordFactIndex,
@@ -540,7 +545,7 @@ export default function App() {
         const seed = `${batchSeedBase}_init`;
         let { topics: feedTopics } = await fetchRecommendationFeed(
           excl.seenIds,
-          10,
+          BOOT_BATCH_SIZE,
           'automatic',
           excl.seenTitles,
           {
@@ -562,7 +567,7 @@ export default function App() {
           const downvoted = Array.from(loadLocalDownvotedCardIds());
           const retry = await fetchRecommendationFeed(
             Array.from(new Set([...seenCardIdsRef.current, ...downvoted])),
-            10,
+            BOOT_BATCH_SIZE,
             'automatic',
             sessionOnlyTitles,
             {
@@ -718,7 +723,6 @@ export default function App() {
     // arrive (via onBatch) are already rendered.
     const loadingSafetyTimer = setTimeout(() => setIsLoadingMoreTopics(false), 25000);
 
-    const TARGET_BATCH_SIZE = 6;
     const CHUNK_SIZE = 2;
     let acceptedTotal = 0;
 

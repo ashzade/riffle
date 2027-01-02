@@ -1,0 +1,48 @@
+story: e14s01
+spec: e14s01-first-load-weight.md
+status: failing
+tasks:
+  - id: e14s01-t1
+    title: 'Baseline: reproduce finding 2 on current build (requests, bytes, image width vs display, idle scrollHeight)'
+    verify: 'specs/verifications/FIRST-LOAD-BASELINE-*.md exists with 0s/10s/30s idle samples'
+    status: passing
+  - id: e14s01-t2
+    title: 'RED: prefetch window / batch-size contract tests (threshold 1, TARGET_BATCH_SIZE 4, boot batch 6, length>=4 guard)'
+    verify: 'npm test -- tests/firstLoadWindow.test.ts'
+    risk: P1
+    status: passing
+    allure:
+      severity: high
+      categories: ["perf", "feed"]
+  - id: e14s01-t3
+    title: 'GREEN: right-size PREFETCH_TOPIC_THRESHOLD and/or TARGET_BATCH_SIZE / initial batch'
+    verify: 'npm test -- tests/firstLoadWindow.test.ts'
+    risk: P1
+    status: passing
+    allure:
+      severity: high
+      categories: ["perf", "feed"]
+  - id: e14s01-t4
+    title: 'RED: image-sizing contract tests (Wikimedia thumb rewrite + non-Wikimedia pass-through), only if baseline implicates widths'
+    verify: 'npm test -- tests/imageWidthSizing.test.ts'
+    risk: P2
+    status: passing
+    allure:
+      severity: normal
+      categories: ["perf", "media"]
+  - id: e14s01-t5
+    title: 'GREEN: apply evidence-gated image sizing (proxy boundary or call-site rewrite), or record no-change rationale'
+    verify: 'npm test -- tests/imageWidthSizing.test.ts'
+    risk: P2
+    status: passing
+    allure:
+      severity: normal
+      categories: ["perf", "media"]
+  - id: e14s01-t6
+    title: 'Preflight + mobile re-drive: payload/idle-growth targets met, feed advances past prefetch boundary'
+    verify: 'npm run typecheck && npm run lint && npm test'
+    risk: P1
+    status: passing
+    allure:
+      severity: high
+      categories: ["perf", "feed", "uat"]
